@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!--
+	  The App Sandbox is deliberately OFF for now.
+
+	  The app runs a Python sidecar as a child process and invokes a bundled
+	  ffmpeg. Under the sandbox both need com.apple.security.inherit on
+	  correctly-signed nested executables, which cannot be verified until
+	  Phase 4 assembles and signs the real bundle. Turning it on before then
+	  would mean debugging sandbox denials against a bundle layout that is
+	  still changing.
+
+	  This is a direct-download app, not Mac App Store, so the sandbox is not
+	  mandatory - but it should still be revisited in Phase 4.
+	-->
+	<key>com.apple.security.app-sandbox</key>
+	<false/>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- onnxruntime maps executable pages for its kernels. -->
+	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+	<true/>
+</dict>
+</plist>

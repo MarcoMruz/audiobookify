@@ -1,0 +1,95 @@
+# Everything here is produced by building, running or testing the project.
+# A fresh clone plus the commands in CLAUDE.md reproduces all of it, so none
+# of it belongs in the repository.
+
+# --- macOS ---------------------------------------------------------------
+.DS_Store
+
+# --- Python: the converter ----------------------------------------------
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# `cli --out` writes audio here while working by hand.
+cli/out/
+out/
+
+# --- Swift / Xcode: the app ---------------------------------------------
+# `-derivedDataPath build` and the release build in packaging/.
+app/build/
+app/build-release/
+DerivedData/
+*.xcuserdatad/
+xcuserdata/
+*.xcuserstate
+
+# --- Packaging output ----------------------------------------------------
+# The signed bundle and the disk image: 313 MB and 128 MB of build product.
+# `cd packaging && ./build-release.sh` makes them again.
+dist/
+*.dmg
+packaging/staging/
+
+# --- Voices --------------------------------------------------------------
+# Downloaded on first run into ~/Library/Application Support/Audiobookify,
+# not into the repo. Ignored here in case anyone points them at it.
+voices/
+*.onnx
+*.onnx.json
+
+# --- Generated samples ---------------------------------------------------
+# `samples/make_*.py` regenerates these fixtures; the scripts are what matter.
+samples/*.epub
+samples/*.pdf
+samples/*.md
+!samples/slovak-notes.md
+samples/*.wav
+samples/*.mp3
+
+# --- Agentic coding scratch ----------------------------------------------
+# None of this is the project. It is whatever the assistant happened to be
+# holding at the time: session state, replay logs, notepads, plans, run
+# artefacts. It changes on every session and means nothing to anyone else.
+
+# oh-my-claudecode, at any depth -- there is one of these per directory the
+# assistant has worked in (./.omc, app/.omc, cli/.omc, packaging/.omc, ...).
+# If project-scoped skills are ever added under .omc/skills/, commit them
+# deliberately with `git add -f`.
+.omc/
+.omc-workspace
+prd.json
+progress.txt
+
+# Claude Code: machine-local settings, transcripts and scratch. A shared
+# .claude/settings.json or .claude/skills/ can still be added with `git add -f`.
+.claude/settings.local.json
+.claude/.credentials.json
+.claude/state/
+.claude/todos/
+.claude/shell-snapshots/
+.claude/statsig/
+.claude/projects/
+CLAUDE.local.md
+
+# MCP: server config often carries local paths and tokens.
+.mcp.json
+mcp.json
+
+# Playwright, including the MCP server's own output directory (screenshots,
+# traces, downloads, the user-data-dir it drives a browser out of).
+.playwright-mcp/
+playwright-mcp-output/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+playwright/.auth/
+*.webm
+trace.zip
+
+# Other assistants, for the same reason.
+.cursor/
+.aider*
+.windsurf/
+.continue/

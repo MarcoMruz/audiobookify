@@ -1,0 +1,243 @@
+"""Several books converting at once, and the state the app shows for each.
+
+Up to `MAX_CONCURRENT` run at a time and the rest wait their turn. A waiting
+book reports itself as waiting, with its place in the line — never as
+converting. Showing a queued book as "converting" is a lie the reader notices
+within seconds, because its progress bar never moves.
+
+Every change to a job emits the job's *whole* state rather than a delta, so the
+app never has to reconstruct anything from a stream of partial updates; it just
+replaces what it holds by id.
+"""
+
+from __future__ import annotations
+
+import itertools
+import queue
+import threading
+from dataclasses import dataclass, field
+from typing import Callable
+
+#: How many books convert at once. The rest wait in the queue.
+#:
+#: Two, because two is measurably the fastest. On this ten-core machine, with
+#: every voice warmed, throughput is 0.35 books/s at one worker, **0.52 at
+#: two**, and 0.40 at three: past two, onnxruntime's own threads contend and
+#: both the total and the time to finish any single book get worse. Two also
+#: holds two copies of the voice rather than three, about 800 MB instead of
+#: 1.2 GB.
+#:
+#: Raising this does not convert a stack of books sooner -- it converts them
+#: later, and uses more memory doing it. Re-measure before changing it.
+MAX_CONCURRENT = 2
+
+QUEUED = "queued"
+READING = "reading"
+CONVERTING = "converting"
+SAVING = "saving"
+DONE = "done"
+FAILED = "failed"
+CANCELLED = "cancelled"
+
+#: States in which a job is finished and will never change again.
+SETTLED = (DONE, FAILED, CANCELLED)
+
+
+@dataclass
+class Job:
+    id: str
+    source: str
+    output_dir: str
+    speed: str = "normal"
+    single_file: bool = False
+    language: str | None = None
+    chapters: list[int] | None = None
+    allow_download: bool = True
+
+    state: str = QUEUED
+    title: str = ""
+    author: str = ""
+    chapter_count: int = 0
+    scanned: bool = False
+    fraction: float = 0.0
+    seconds_remaining: float | None = None
+    message: str = "Waiting to start"
+    outputs: list[str] = field(default_factory=list)
+    audio_seconds: float = 0.0
+    error: dict | None = None
+    #: 1 for the next book in line, 2 for the one after it. 0 once a worker has
+    #: picked the job up, or once it has finished.
+    queue_position: int = 0
+
+    @property
+    def is_settled(self) -> bool:
+        return self.state in SETTLED
+
+    @property
+    def display_name(self) -> str:
+        """Something to show before the book has even been opened."""
+        from pathlib import Path
+        return self.title or Path(self.source).stem
+
+    def as_dict(self) -> dict:
+        return {
+            "id": self.id,
+            "state": self.state,
+            "title": self.display_name,
+            "author": self.author,
+            "chapter_count": self.chapter_count,
+            "scanned": self.scanned,
+            "fraction": round(self.fraction, 4),
+            "seconds_remaining": (round(self.seconds_remaining, 1)
+                                  if self.seconds_remaining is not None else None),
+            "message": self.message,
+            "outputs": list(self.outputs),
+            "audio_seconds": round(self.audio_seconds, 2),
+            "single_file": self.single_file,
+            "error": self.error,
+            "queue_position": self.queue_position,
+        }
+
+
+class JobBoard:
+    """Everything currently known about every conversion.
+
+    Deliberately the only place job state is written. Two worker threads and
+    the request reader all touch it, and scattering that would be the easiest
+    way to produce a progress bar that disagrees with itself.
+    """
+
+    def __init__(self, on_change: Callable[[Job], None]) -> None:
+        self._jobs: dict[str, Job] = {}
+        self._order: list[str] = []
+        self._cancels: dict[str, threading.Event] = {}
+        self._lock = threading.Lock()
+        self._ids = itertools.count(1)
+        self._on_change = on_change
+
+    def add(self, **fields) -> Job:
+        with self._lock:
+            job = Job(id=f"job-{next(self._ids)}", **fields)
+            self._jobs[job.id] = job
+            self._order.append(job.id)
+            self._cancels[job.id] = threading.Event()
+            moved = self._renumber()
+        self._announce(job, moved)
+        return job
+
+    def update(self, job_id: str, **fields) -> Job | None:
+        """Change a job and announce it. Settled jobs never change again."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            # Once a job is done, failed or stopped it is final. A worker that
+            # finishes a chunk just after the reader hit Stop must not drag it
+            # back to "converting".
+            if job is None or job.is_settled:
+                return job
+            for key, value in fields.items():
+                setattr(job, key, value)
+            moved = self._renumber()
+        self._announce(job, moved)
+        return job
+
+    def _renumber(self) -> list[Job]:
+        """Re-number the waiting books and return the ones that moved.
+
+        Called with the lock held. A book moving from third to second in the
+        line has changed as far as the reader is concerned, and the app only
+        learns about a job when it is announced -- so the movers have to be
+        announced too, not just the job that triggered the change.
+        """
+        moved: list[Job] = []
+        position = 0
+        for job_id in self._order:
+            job = self._jobs.get(job_id)
+            if job is None:
+                continue
+            wanted = 0
+            if job.state == QUEUED:
+                position += 1
+                wanted = position
+            if job.queue_position != wanted:
+                job.queue_position = wanted
+                moved.append(job)
+        return moved
+
+    def _announce(self, job: Job, moved: list[Job]) -> None:
+        self._on_change(job)
+        for other in moved:
+            if other.id != job.id:
+                self._on_change(other)
+
+    def get(self, job_id: str) -> Job | None:
+        with self._lock:
+            return self._jobs.get(job_id)
+
+    def all(self) -> list[Job]:
+        with self._lock:
+            return [self._jobs[i] for i in self._order if i in self._jobs]
+
+    def active(self) -> list[Job]:
+        return [job for job in self.all() if not job.is_settled]
+
+    # -- cancellation ----------------------------------------------------
+
+    def cancel(self, job_id: str | None) -> None:
+        """Stop one job, or every unfinished job when given nothing."""
+        with self._lock:
+            targets = ([job_id] if job_id else
+                       [i for i, j in self._jobs.items() if not j.is_settled])
+            events = [self._cancels[i] for i in targets if i in self._cancels]
+        for event in events:
+            event.set()
+
+    def is_cancelled(self, job_id: str) -> bool:
+        with self._lock:
+            event = self._cancels.get(job_id)
+        return event.is_set() if event else False
+
+    def forget_settled(self) -> None:
+        """Drop finished jobs, so the list does not grow without end."""
+        with self._lock:
+            keep = [i for i in self._order
+                    if i in self._jobs and not self._jobs[i].is_settled]
+            self._jobs = {i: self._jobs[i] for i in keep}
+            self._order = keep
+            self._cancels = {i: self._cancels[i] for i in keep if i in self._cancels}
+
+
+class JobRunner:
+    """A small pool of workers pulling jobs off a queue."""
+
+    def __init__(self, board: JobBoard, convert: Callable[[Job], None],
+                 workers: int = MAX_CONCURRENT) -> None:
+        self._board = board
+        self._convert = convert
+        self._queue: queue.Queue[str | None] = queue.Queue()
+        self._workers = [
+            threading.Thread(target=self._work, daemon=True, name=f"convert-{n}")
+            for n in range(max(1, workers))
+        ]
+        for worker in self._workers:
+            worker.start()
+
+    def submit(self, job: Job) -> None:
+        self._queue.put(job.id)
+
+    def stop(self) -> None:
+        for _ in self._workers:
+            self._queue.put(None)
+
+    def _work(self) -> None:
+        while True:
+            job_id = self._queue.get()
+            if job_id is None:
+                return
+            job = self._board.get(job_id)
+            if job is None or job.is_settled:
+                continue
+            # A job cancelled while still queued never starts at all.
+            if self._board.is_cancelled(job_id):
+                self._board.update(job_id, state=CANCELLED, message="Stopped")
+                continue
+            self._convert(job)
