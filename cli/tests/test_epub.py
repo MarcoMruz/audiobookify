@@ -131,3 +131,75 @@ def test_epub_with_no_readable_chapters_raises(tmp_path):
         zf.writestr("OEBPS/tiny.xhtml", chapter_html("Three", "tiny"))
     with pytest.raises(NoTextFoundError):
         extract_epub(str(path))
+
+
+# --- non-narrative text ------------------------------------------------------
+
+COPYRIGHT_OPF = OPF.replace(
+    '<itemref idref="c1"/>',
+    '<itemref idref="legal"/>\n    <itemref idref="toc"/>\n    <itemref idref="c1"/>'
+).replace(
+    '<item id="c1"',
+    '<item id="legal" href="legal.xhtml" media-type="application/xhtml+xml"/>\n'
+    '    <item id="toc" href="toc.xhtml" media-type="application/xhtml+xml"/>\n'
+    '    <item id="c1"'
+)
+
+LEGAL_BODY = (
+    "© 2026 Books Publishing Inc. All rights reserved. "
+    "ISBN 978-0-00-000000-0. "
+    "No part of this book may be reproduced, stored in a retrieval system, or "
+    "transmitted in any form or by any means, electronic, mechanical, "
+    "photocopying, recording or otherwise, without the prior written "
+    "permission of the publisher, which is a sentence that exists here only to "
+    "push this page over the minimum chapter length so the reader cannot rely "
+    "on shortness to throw it away for us, because a page that is merely "
+    "short is already handled and would prove nothing about this filter. "
+    "Printed in Slovakia. First published 2026 by Books Publishing Inc. "
+)
+
+TOC_BODY = "".join(f"<p>{n}. Chapter {n} . . . . . {n * 10}</p>" for n in range(1, 40))
+
+
+@pytest.fixture
+def epub_with_front_matter(tmp_path):
+    path = tmp_path / "book.epub"
+    body = ("Alpha. " * 200) + "</p><p>48 | The Test Book</p><p>12</p><p>"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("mimetype", "application/epub+zip")
+        zf.writestr("META-INF/container.xml", CONTAINER)
+        zf.writestr("OEBPS/content.opf", COPYRIGHT_OPF)
+        zf.writestr("OEBPS/nav.xhtml", NAV)
+        zf.writestr("OEBPS/legal.xhtml", chapter_html("Copyright", LEGAL_BODY))
+        zf.writestr("OEBPS/toc.xhtml",
+                    '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+                    f"<h1>Contents</h1>{TOC_BODY}</body></html>")
+        zf.writestr("OEBPS/c1.xhtml", chapter_html("Chapter One", body))
+        zf.writestr("OEBPS/c2.xhtml", chapter_html("Chapter Two", "Beta. " * 200))
+        zf.writestr("OEBPS/tiny.xhtml", chapter_html("Half Title", "short"))
+        zf.writestr("OEBPS/cover.jpg", b"\xff\xd8\xff\xd9")
+    return str(path)
+
+
+def test_a_copyright_page_is_not_a_chapter(epub_with_front_matter):
+    book = extract_epub(epub_with_front_matter)
+    spoken = " ".join(chapter.text for chapter in book.chapters)
+    assert "ISBN" not in spoken
+    assert "All rights reserved" not in spoken
+
+
+def test_a_contents_page_is_not_a_chapter(epub_with_front_matter):
+    titles = [c.title for c in extract_epub(epub_with_front_matter).chapters]
+    assert "Contents" not in titles
+
+
+def test_page_numbers_and_running_headers_are_not_read_aloud(epub_with_front_matter):
+    spoken = " ".join(c.text for c in extract_epub(epub_with_front_matter).chapters)
+    assert "48 | The Test Book" not in spoken
+    assert "\n12\n" not in spoken
+
+
+def test_the_real_chapters_still_arrive_intact(epub_with_front_matter):
+    book = extract_epub(epub_with_front_matter)
+    assert [c.title for c in book.chapters] == ["The Arrival", "The Departure"]
+    assert book.chapters[0].text.count("Alpha.") == 200

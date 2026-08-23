@@ -17,10 +17,10 @@ to justify itself.
 ```
 cli/         the converter: parsing, speech, audio. Python. All the real logic.
   audiobookify/
-  tests/                       179 tests
+  tests/                       285 tests
 app/         the Mac app: SwiftUI window around the converter.
   Audiobookify/
-  Tests/main.swift             53 assertions
+  Tests/main.swift             162 assertions
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them
 ```
@@ -69,6 +69,7 @@ epub.py       zipfile + lxml off the OPF spine
 pdf.py        pypdf text layer -> scanned detection -> OCR fallback
 markdown.py   markdown-it -> HTML -> the shared extractor
 htmltext.py   shared markup-to-prose extraction (EPUB + Markdown)
+narrative.py  what is never read aloud: copyright, page numbers, footnotes, contents
 ocr.py        Core Graphics rasterise -> Vision, plus the Slovak repair pass
 chunking.py   sentence-aware split; Slovak abbreviations and ordinals
 jobs.py       several conversions at once: the job board and worker pool
@@ -126,6 +127,24 @@ opposite of an intuitive speed number.
 **Signing order is not negotiable.** Nested code must be signed before the thing
 containing it. Never `codesign --deep` a shipping build.
 
+**Roman numerals are page numbers in lower case and chapters in upper.** `iv`
+alone on a line is front-matter pagination; `IV` alone is a chapter heading, and
+dropping it leaves the listener with no idea which chapter began. Matching any
+run of `ivxlcdm` also eats `mix`, `civil` and `vivid`, so `narrative.py` uses
+real roman grammar capped at `l`, lower case only.
+
+**Apple Books only takes the joined file.** Handed a folder of numbered
+chapter files, Books ignores it and Music claims the files as an album, so the
+"Add to Apple Books" button appears only for a one-joined-file audiobook. Books
+copies what it is given into its own library and leaves the original in
+`~/Music/Audiobookify/`, so adding can never overwrite an audiobook.
+
+**Books is opened with `NSWorkspace`, not driven by AppleScript.** An Apple
+Event needs `NSAppleEventsUsageDescription` and shows a system consent panel
+worded around "controlling another application" — jargon this app cannot
+rewrite. Opening the file *with* Books needs no permission and is the same
+gesture as double-clicking it.
+
 **`ebooklib` and PyMuPDF are AGPL** and are deliberately not used.
 
 ## Non-negotiables
@@ -156,6 +175,7 @@ containing it. Never `codesign --deep` a shipping build.
 | Loudness | −18.7 LUFS against a −18 target |
 | Slovak OCR | 94.2% words (repaired), synthetic fixture |
 | Language detection | 9/10 adversarial, 3/3 real books |
+| Non-narrative text removed | 0.13% of Alice, 0.04% of Sherlock, 0% of the Slovak samples |
 | App bundle | 313 MB; DMG 128 MB |
 
 Numbers in docs come from an actual run. If you change something that moves

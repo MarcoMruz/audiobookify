@@ -17,6 +17,7 @@ from .book import Book, Chapter, normalise_whitespace
 from .errors import DrmProtectedError, NoTextFoundError, UnreadableFileError
 from .htmltext import document_text
 from .language import resolve_language
+from .narrative import is_contents_chapter, strip_non_narrative
 
 _CONTAINER = "META-INF/container.xml"
 _ENCRYPTION = "META-INF/encryption.xml"
@@ -79,9 +80,15 @@ def _read(zf: zipfile.ZipFile) -> Book:
             continue
 
         text, heading = document_text(raw)
+        title = titles.get(href) or heading or f"Chapter {len(chapters) + 1}"
+        if is_contents_chapter(title, text):
+            continue
+
+        # The length test runs *after* the filter, not before: a copyright page
+        # is long enough to look like a chapter until its small print is gone.
+        text = strip_non_narrative(text)
         if len(text) < MIN_CHAPTER_CHARACTERS:
             continue
-        title = titles.get(href) or heading or f"Chapter {len(chapters) + 1}"
         chapters.append(Chapter(title=title, text=text))
 
     if not chapters:

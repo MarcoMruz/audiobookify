@@ -209,3 +209,31 @@ def test_a_deliberately_short_section_is_still_its_own_chapter(tmp_path):
     book = extract_markdown(write(tmp_path, (
         f"# One\n\n{PARAGRAPH}\n\n# Two\n\n{short}\n")))
     assert [c.title for c in book.chapters] == ["One", "Two"]
+
+
+# --- non-narrative text ------------------------------------------------------
+
+def test_page_numbers_and_copyright_lines_are_not_read_aloud(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\n{PARAGRAPH}\n\n12\n\n"
+        "© 2026 Books Publishing Inc. All rights reserved.\n\n"
+        f"# Two\n\n{PARAGRAPH}\n")))
+    spoken = " ".join(c.text for c in book.chapters)
+    assert "rights reserved" not in spoken
+    assert PARAGRAPH.strip() in spoken
+
+
+def test_a_contents_section_is_not_read_aloud(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        "# Contents\n\n1. One\n2. Two\n3. Three\n4. Four\n5. Five\n\n"
+        f"# One\n\n{PARAGRAPH}\n\n# Two\n\n{PARAGRAPH}\n")))
+    assert [c.title for c in book.chapters] == ["One", "Two"]
+
+
+def test_a_web_address_is_dropped_and_its_sentence_survives(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\n{PARAGRAPH} See <https://example.com/source> for more.\n\n"
+        f"# Two\n\n{PARAGRAPH}\n")))
+    spoken = " ".join(c.text for c in book.chapters)
+    assert "example.com" not in spoken
+    assert "for more." in spoken

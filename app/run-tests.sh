@@ -14,6 +14,7 @@ xcrun swiftc -O -o "$OUT/run" \
   Audiobookify/Services/Sidecar.swift \
   Audiobookify/Services/Notifier.swift \
   Audiobookify/Services/Sharing.swift \
+  Audiobookify/Services/AppleBooks.swift \
   Tests/main.swift \
   -framework Foundation -framework AppKit -framework SwiftUI
 "$OUT/run"

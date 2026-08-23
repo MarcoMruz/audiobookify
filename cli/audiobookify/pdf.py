@@ -11,6 +11,7 @@ from pypdf.errors import PdfReadError
 from .book import Book, Chapter, normalise_whitespace
 from .errors import DrmProtectedError, NoTextFoundError, UnreadableFileError
 from .language import detect_language, normalise_code, resolve_language
+from .narrative import clean_chapters, drop_running_lines
 from .ocr import ocr_pdf
 
 #: A typeset page of prose carries well over a thousand characters. A scanned
@@ -70,12 +71,16 @@ def extract_pdf(path: str, on_ocr_page: ProgressFn | None = None) -> Book:
     if not any(page_texts):
         raise NoTextFoundError()
 
+    # Only a print layout repeats a line at the same edge of many pages, so
+    # this has to happen while the pages are still separate things.
+    page_texts = drop_running_lines(page_texts)
+
     metadata = reader.metadata or {}
     sample = "\n".join(page_texts[:10])
     book = Book(
         title=_clean(metadata.get("/Title")) or "Audiobook",
         author=_clean(metadata.get("/Author")) or "Unknown",
-        chapters=_chapters(reader, page_texts, use_outline=not was_scanned),
+        chapters=clean_chapters(_chapters(reader, page_texts, use_outline=not was_scanned)),
         language=resolve_language(_pdf_language(reader), sample),
         was_scanned=was_scanned,
     )

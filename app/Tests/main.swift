@@ -105,14 +105,68 @@ for (input, expected) in cases {
 
 print("\n=== no jargon in user-facing strings ===")
 let banned = ["piper", "onnx", "kokoro", "mlx", "espeak", "sidecar", "python", "json", "stdout"]
-let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedFile]
+let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedFile,
+               .appleBooksMissing, .notAJoinedFile, .joinedFileMissing,
+               .appleBooksRefused]
     .flatMap { [$0.message, $0.suggestion] }
+    + [AppleBooks.addButtonTitle]
     + ReadingSpeed.allCases.map(\.label)
     + OutputStyle.allCases.flatMap { [$0.label, $0.explanation] }
 for text in strings {
     let lower = text.lowercased()
     check("clean: \"\(text)\"", !banned.contains { lower.contains($0) })
 }
+
+print("\n=== adding a finished audiobook to Apple Books ===")
+
+func book(kind: String) -> SidecarEvent.Library.Book {
+    let json = """
+    {"title":"Alicine dobrodružstvá","author":"Lewis Carroll",\
+    "folder":"/Users/x/Music/Audiobookify/Alicine dobrodružstvá","kind":"\(kind)",\
+    "chapter_count":2,"total_seconds":600.0,"created":"2026-08-22"}
+    """
+    return try! JSONDecoder().decode(SidecarEvent.Library.Book.self,
+                                     from: Data(json.utf8))
+}
+
+check("the joined file is the one Apple Books can take",
+      AppleBooks.audiobookFile(among: ["audiobook.json", "Alice.m4b"]) == "Alice.m4b")
+
+check("a folder of chapters offers nothing to Apple Books",
+      AppleBooks.audiobookFile(among: ["audiobook.json", "01 Prvá.mp3", "02 Druhá.mp3"]) == nil)
+
+check("a zip beside the joined file does not win",
+      AppleBooks.audiobookFile(among: ["Alice.zip", "Alice.m4b"]) == "Alice.m4b")
+
+check("upper-case naming is still recognised",
+      AppleBooks.audiobookFile(among: ["ALICE.M4B"]) == "ALICE.M4B")
+
+check("the joined file is ready to add",
+      AppleBooks.readiness(for: book(kind: "single"),
+                           contents: ["Alice.m4b"],
+                           booksInstalled: true)
+      == .ready(URL(fileURLWithPath:
+          "/Users/x/Music/Audiobookify/Alicine dobrodružstvá/Alice.m4b")))
+
+if case .notPossible(let why) = AppleBooks.readiness(
+    for: book(kind: "chapters"), contents: ["01 Prvá.mp3"], booksInstalled: true) {
+    check("a folder of chapters explains itself and says what to do next",
+          !why.message.isEmpty && !why.suggestion.isEmpty)
+} else { check("a folder of chapters cannot be added", false) }
+
+if case .notPossible(let why) = AppleBooks.readiness(
+    for: book(kind: "single"), contents: ["Alice.m4b"], booksInstalled: false) {
+    check("a missing Apple Books is a plain sentence, not a failure",
+          why.message.contains("Apple Books"))
+} else { check("no Apple Books means it cannot be added", false) }
+
+if case .notPossible = AppleBooks.readiness(for: book(kind: "single"),
+                                           contents: [], booksInstalled: true) {
+    check("an audiobook whose file has vanished is not offered", true)
+} else { check("a vanished file cannot be added", false) }
+
+check("adding never overwrites: Apple Books keeps its own copy",
+      AppleBooks.leavesTheOriginalWhereItIs)
 
 print("\n=== conversion jobs ===")
 

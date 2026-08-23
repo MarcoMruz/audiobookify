@@ -106,3 +106,28 @@ def test_repair_leaves_correct_slovak_alone():
 
 def test_repair_does_not_touch_other_letters():
     assert repair_slovak("n'a s'o") == "n'a s'o"
+
+
+# --- non-narrative text ------------------------------------------------------
+
+def test_a_real_pdf_of_clean_prose_survives_the_filter_word_for_word():
+    from pathlib import Path
+
+    from audiobookify.pdf import extract_pdf
+
+    fixture = Path(__file__).resolve().parents[2] / "samples" / "fixture_text.pdf"
+    book = extract_pdf(str(fixture))
+    spoken = " ".join(chapter.text for chapter in book.chapters)
+    assert "The lighthouse keeper woke before dawn" in spoken
+    assert "he watched the water anyway until the sky turned grey" in spoken
+
+
+def test_a_header_repeated_on_every_page_never_reaches_the_chapters():
+    from audiobookify.narrative import drop_running_lines
+
+    pages = [f"The Long Winter\nPage {n}\nReal prose on page {n}." for n in range(1, 9)]
+    chapters = _split_into_parts([
+        page for page in drop_running_lines(pages)])
+    text = chapters[0].text
+    assert "The Long Winter" not in text
+    assert "Real prose on page 4." in text

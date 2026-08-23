@@ -18,6 +18,7 @@ from .errors import NoTextFoundError, UnreadableFileError
 from .htmltext import (CODE_TAGS, STRIP_TAGS, first_heading, mark_block_breaks,
                        parse_fragment, strip, text_of)
 from .language import resolve_language
+from .narrative import clean_chapters
 
 SUFFIXES = (".md", ".markdown", ".mdown", ".mkd")
 
@@ -49,7 +50,7 @@ def extract_markdown(path: str) -> Book:
     doc = _render(body)
 
     title = metadata.get("title") or _title_from(doc) or Path(path).stem
-    chapters = _chapters(doc)
+    chapters = clean_chapters(_chapters(doc))
     if not chapters:
         raise NoTextFoundError()
 
