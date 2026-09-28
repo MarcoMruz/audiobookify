@@ -1,0 +1,16 @@
+{
+  "sk_SK-lili-medium": [
+    {"name": "diacritics", "text": "Ľudia v dedine hovorili o tom celé týždne. Bôľ v jej srdci bol veľký, no vôľa ešte väčšia."},
+    {"name": "question", "text": "Kto je tam? Ja som tu!"},
+    {"name": "clauses", "text": "Ráno sme vyrazili skoro: cesta viedla popri rieke; vzduch bol chladný, hmla ležala nad lesom."},
+    {"name": "no_terminator", "text": "Starý mlyn pri rieke už dávno nemlel"},
+    {"name": "long", "text": "Národy slovanské vládnu napospol velikými a drahocennými pokladmi svojej zvláštnej národnej poézie, sú to samorodé, rýdze ako zlato výtvory ducha poetičného, v hojnej miere na tieto národy vyliateho, a obrazotvornosti na krásu a veľkosť bohatej a len týmto národom v istom spôsobe vlastnej, ony záležajú v hrdinských i milostných, smutných i veselých piesňach, bájach a povestiach, každý kmeň a národ v Slovanstve má ich svoje vlastné, staroveké i novšie, staroveké prechoval a prechováva z vekov na veky, z pokolenia na pokolenie skrze ústno podanie, a tie nové vždy ešte tvorí, sem vlastne padajú spevy a piesne prostonárodné, rozličného druhu a spôsobu, ale medzi ostatnými vynikajú jak milostné tak i hrdinské piesne južných Slovanov, maloruské dumy a dumky a tiché milostné piesničky Slovákov, a ku boku týmto krásnym výtvorom a neoceniteľným pokladom poézie slovanskej smelo sa postaviť môžu slovenské povesti."},
+    {"name": "punctuation_only", "text": "…"},
+    {"name": "emoji", "text": "Dobrý deň 🙂 priateľu."}
+  ],
+  "en_US-lessac-medium": [
+    {"name": "plain", "text": "Alice was beginning to get very tired of sitting by her sister on the bank."},
+    {"name": "dialogue", "text": "“Curiouser and curiouser!” cried Alice. Why, she thought, would anyone?"},
+    {"name": "no_terminator", "text": "The rain fell heavily against the glass"}
+  ]
+}
