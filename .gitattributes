@@ -1,0 +1,2 @@
+# espeak-ng reads these byte for byte; git must not touch line endings.
+kit/Sources/AudiobookifyKit/Resources/espeak-ng-data/** -text
