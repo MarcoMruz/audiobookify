@@ -6,19 +6,18 @@ enum PhonemizerError: Error { case initialiseFailed, voiceNotFound(String) }
 /// Text to phonemes, sentence by sentence, exactly as Piper's Python does it
 /// (piper/phonemize_espeak.py). An actor because espeak-ng's state is global:
 /// one voice at a time, one call at a time.
-actor Phonemizer {
+public actor Phonemizer {
     private static let languageSwitch = try! NSRegularExpression(pattern: #"\([^)]+\)"#)
 
-    init(dataDirectory: URL) throws {
-        let short = FileManager.default.temporaryDirectory.appendingPathComponent("abk")
-        let data = try EspeakData.resolve(bundled: dataDirectory, shortRoot: short)
+    public init(dataDirectory: URL) throws {
+        let data = try EspeakData.resolve(bundled: dataDirectory)
         // espeak-ng wants the folder that contains `espeak-ng-data`.
         guard abk_initialize(data.deletingLastPathComponent().path) == 0 else {
             throw PhonemizerError.initialiseFailed
         }
     }
 
-    func phonemize(_ text: String, voice: String) throws -> [[String]] {
+    public func phonemize(_ text: String, voice: String) throws -> [[String]] {
         guard abk_set_voice(voice) == 0 else { throw PhonemizerError.voiceNotFound(voice) }
 
         var sentences: [[String]] = []
@@ -56,7 +55,7 @@ actor Phonemizer {
 
 extension Phonemizer {
     /// The espeak-ng data that ships inside the kit.
-    static var bundledData: URL {
+    public static var bundledData: URL {
         Bundle.module.url(forResource: "espeak-ng-data", withExtension: nil)!
     }
 }

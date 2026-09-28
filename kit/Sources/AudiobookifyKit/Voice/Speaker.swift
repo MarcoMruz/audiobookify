@@ -1,20 +1,20 @@
 import Foundation
 
 /// Text in, samples out: phonemes, then ids, then the model, for each sentence.
-final class Speaker {
-    let sampleRate: Int
+public final class Speaker {
+    public let sampleRate: Int
     private let model: PiperModel
     private let config: VoiceConfig
     private let phonemizer: Phonemizer
 
-    init(modelURL: URL, phonemizer: Phonemizer, threads: Int = 2) async throws {
+    public init(modelURL: URL, phonemizer: Phonemizer, threads: Int = 2) async throws {
         config = try VoiceConfig.load(URL(fileURLWithPath: modelURL.path + ".json"))
         model = try PiperModel(modelURL: modelURL, config: config, threads: threads)
         sampleRate = config.sampleRate
         self.phonemizer = phonemizer
     }
 
-    func say(_ text: String, lengthScale: Float = 1.0) async throws -> [Float] {
+    public func say(_ text: String, lengthScale: Float = 1.0) async throws -> [Float] {
         let sentences = try await phonemizer.phonemize(text, voice: config.espeakVoice)
         return try sentences.filter { !$0.isEmpty }.flatMap { phonemes in
             let raw = try model.samples(ids: PhonemeIDs.ids(for: phonemes, map: config.phonemeIDMap),

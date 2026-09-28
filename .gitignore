@@ -99,3 +99,6 @@ trace.zip
 kit/Vendor/espeak-ng.xcframework/
 kit/Vendor/build/
 kit/.build/
+ios/VoiceProbe/Voice/
+ios/VoiceProbe/*.xcodeproj/
+ios/VoiceProbe/build/
