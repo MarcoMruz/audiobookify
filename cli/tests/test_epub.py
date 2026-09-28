@@ -172,6 +172,7 @@ def epub_with_front_matter(tmp_path):
         zf.writestr("OEBPS/nav.xhtml", NAV)
         zf.writestr("OEBPS/legal.xhtml", chapter_html("Copyright", LEGAL_BODY))
         zf.writestr("OEBPS/toc.xhtml",
+                    '<?xml version="1.0" encoding="utf-8"?>'
                     '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
                     f"<h1>Contents</h1>{TOC_BODY}</body></html>")
         zf.writestr("OEBPS/c1.xhtml", chapter_html("Chapter One", body))
@@ -203,3 +204,38 @@ def test_the_real_chapters_still_arrive_intact(epub_with_front_matter):
     book = extract_epub(epub_with_front_matter)
     assert [c.title for c in book.chapters] == ["The Arrival", "The Departure"]
     assert book.chapters[0].text.count("Alpha.") == 200
+
+
+# --- what is heard at the start of a chapter, and between paragraphs ---------
+
+def _single_chapter_epub(tmp_path, body_html, nav_label):
+    opf = OPF.replace('<itemref idref="tiny"/>', "").replace('<itemref idref="c2"/>', "")
+    nav = '<?xml version="1.0" encoding="utf-8"?>' + NAV.replace("The Arrival", nav_label)
+    path = tmp_path / "single.epub"
+    with zipfile.ZipFile(path, "w") as zf:
+        zf.writestr("mimetype", "application/epub+zip")
+        zf.writestr("META-INF/container.xml", CONTAINER)
+        zf.writestr("OEBPS/content.opf", opf)
+        zf.writestr("OEBPS/nav.xhtml", nav)
+        zf.writestr("OEBPS/c1.xhtml",
+                    '<?xml version="1.0" encoding="utf-8"?>'
+                    '<html xmlns="http://www.w3.org/1999/xhtml"><body>'
+                    f"{body_html}</body></html>")
+    return str(path)
+
+
+def test_the_chapter_heading_is_not_read_again_after_it_is_announced(tmp_path):
+    path = _single_chapter_epub(
+        tmp_path, "<h2>Prvá kapitola</h2><p>" + "Alica sedela pri rieke. " * 40 + "</p>",
+        "Prvá kapitola")
+    chapter = extract_epub(path).chapters[0]
+    assert chapter.title == "Prvá kapitola"
+    assert chapter.text.startswith("Alica sedela")
+
+
+def test_epub_paragraphs_are_separated_and_source_line_wraps_are_joined(tmp_path):
+    body = ("<p>Alica sedela vedľa svojej\nsestry na brehu rieky.</p>\n"
+            "<p>" + "Nemala čo robiť. " * 40 + "</p>")
+    chapter = extract_epub(_single_chapter_epub(tmp_path, body, "Kapitola")).chapters[0]
+    assert chapter.text.startswith(
+        "Alica sedela vedľa svojej sestry na brehu rieky.\n\nNemala čo robiť.")

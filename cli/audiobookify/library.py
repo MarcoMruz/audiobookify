@@ -15,6 +15,7 @@ detail.
 from __future__ import annotations
 
 import json
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
@@ -35,9 +36,19 @@ class LibraryEntry:
     total_seconds: float
     created: str
     audio_files: list[str] = field(default_factory=list)
+    #: One entry per audio file, in playing order: the title the reader sees,
+    #: how long it runs, and the file it actually is. Paired here rather than in
+    #: the app so there is one answer to "which file is chapter 2".
+    chapters: list[dict] = field(default_factory=list)
+    #: Given once, when the book is made, and never reused -- unlike the folder
+    #: name, which the next book of the same title may take. It is what the app
+    #: keys favourites and listened-to marks on. Empty for a book made before
+    #: ids existed.
+    id: str = ""
 
     def as_dict(self) -> dict:
         return {
+            "id": self.id,
             "title": self.title,
             "author": self.author,
             "folder": str(self.folder),
@@ -46,6 +57,7 @@ class LibraryEntry:
             "total_seconds": round(self.total_seconds, 2),
             "created": self.created,
             "audio_files": list(self.audio_files),
+            "chapters": [dict(chapter) for chapter in self.chapters],
         }
 
 
@@ -55,6 +67,7 @@ def write_manifest(folder: Path, *, title: str, author: str, language: str,
     path = folder / MANIFEST_NAME
     path.write_text(json.dumps({
         "version": 1,
+        "id": uuid.uuid4().hex,
         "title": title,
         "author": author,
         "language": language,
@@ -104,7 +117,34 @@ def read_entry(folder: Path) -> LibraryEntry | None:
         total_seconds=float(manifest.get("total_seconds") or 0.0),
         created=created,
         audio_files=audio,
+        chapters=_chapters(audio, manifest.get("chapters") or []),
+        id=str(manifest.get("id") or ""),
     )
+
+
+def _chapters(audio: list[str], described: list[dict]) -> list[dict]:
+    """Pair each audio file with the title and length the manifest recorded.
+
+    The files on disk are the truth: they are what can actually be shared. A
+    manifest that lists a different number of chapters is stale — a half-written
+    conversion, or a file since deleted — and trusting it would offer the reader
+    a chapter that no longer exists. In that case the filenames are used, which
+    are a poorer title and a perfectly good one.
+    """
+    titles = ([str(chapter.get("title") or "") for chapter in described]
+              if len(described) == len(audio) else [])
+    seconds = ([float(chapter.get("seconds") or 0.0) for chapter in described]
+               if len(described) == len(audio) else [])
+
+    return [
+        {
+            "title": (titles[index] if index < len(titles) and titles[index]
+                      else Path(name).stem),
+            "seconds": round(seconds[index], 2) if index < len(seconds) else 0.0,
+            "file": name,
+        }
+        for index, name in enumerate(audio)
+    ]
 
 
 def _read_manifest(folder: Path) -> dict:

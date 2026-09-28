@@ -159,3 +159,96 @@ def test_a_conversion_still_in_progress_is_not_listed(tmp_path):
     must not appear in the library."""
     make_book(tmp_path, ".Kniha-working")
     assert list_library(tmp_path) == []
+
+
+# --- chapters, so the app can list them ---------------------------------------
+
+def _write(folder, chapters, files):
+    folder.mkdir(parents=True, exist_ok=True)
+    for name in files:
+        (folder / name).write_bytes(b"audio")
+    write_manifest(folder, title="Kniha", author="A. Writer", language="sk",
+                   kind="chapters", chapters=chapters, total_seconds=720.0)
+
+
+def test_a_chapter_carries_the_title_the_reader_will_see(tmp_path):
+    """The file is `01 Prvá kapitola.mp3`; the reader should hear about
+    "Prvá kapitola". The manifest already knows both."""
+    folder = tmp_path / "Kniha"
+    _write(folder,
+           [{"title": "Prvá kapitola", "seconds": 240.0},
+            {"title": "Druhá kapitola", "seconds": 480.0}],
+           ["01 Prvá kapitola.mp3", "02 Druhá kapitola.mp3"])
+
+    entry = read_entry(folder).as_dict()
+    assert [c["title"] for c in entry["chapters"]] == ["Prvá kapitola", "Druhá kapitola"]
+    assert [c["seconds"] for c in entry["chapters"]] == [240.0, 480.0]
+    assert [c["file"] for c in entry["chapters"]] == ["01 Prvá kapitola.mp3",
+                                                      "02 Druhá kapitola.mp3"]
+
+
+def test_a_book_with_no_manifest_still_lists_its_chapters(tmp_path):
+    """A damaged manifest must never cost the reader the chapter list; the
+    filenames are a worse title than the manifest's, and far better than none."""
+    folder = tmp_path / "Kniha"
+    folder.mkdir()
+    for name in ("01 One.mp3", "02 Two.mp3"):
+        (folder / name).write_bytes(b"audio")
+
+    entry = read_entry(folder).as_dict()
+    assert [c["title"] for c in entry["chapters"]] == ["01 One", "02 Two"]
+    assert [c["file"] for c in entry["chapters"]] == ["01 One.mp3", "02 Two.mp3"]
+    assert all(c["seconds"] == 0.0 for c in entry["chapters"])
+
+
+def test_a_manifest_that_disagrees_with_the_files_falls_back_to_the_files(tmp_path):
+    """Trusting a stale manifest would offer a chapter that cannot be shared."""
+    folder = tmp_path / "Kniha"
+    _write(folder,
+           [{"title": "Only One", "seconds": 240.0}],
+           ["01 One.mp3", "02 Two.mp3"])
+
+    entry = read_entry(folder).as_dict()
+    assert [c["title"] for c in entry["chapters"]] == ["01 One", "02 Two"]
+
+
+def test_a_single_file_audiobook_has_one_chapter_entry(tmp_path):
+    folder = tmp_path / "Kniha"
+    folder.mkdir()
+    (folder / "Kniha.m4b").write_bytes(b"audio")
+
+    entry = read_entry(folder).as_dict()
+    assert [c["file"] for c in entry["chapters"]] == ["Kniha.m4b"]
+
+
+# --- the book's own identity ----------------------------------------------------
+
+def test_every_new_audiobook_is_given_its_own_id(tmp_path):
+    first, second = make_book(tmp_path, "Audiobook"), make_book(tmp_path, "Audiobook (2)")
+    ids = [read_entry(first).id, read_entry(second).id]
+    assert all(ids) and ids[0] != ids[1]
+
+
+def test_the_id_stays_the_same_every_time_the_library_is_read(tmp_path):
+    folder = make_book(tmp_path, "Povesti")
+    assert read_entry(folder).id == read_entry(folder).id
+
+
+def test_the_id_travels_with_a_copied_folder(tmp_path):
+    import shutil
+    folder = make_book(tmp_path / "one", "Povesti")
+    copy = tmp_path / "two" / "Povesti"
+    shutil.copytree(folder, copy)
+    assert read_entry(copy).id == read_entry(folder).id
+
+
+def test_a_book_made_before_ids_existed_has_none_and_is_still_listed(tmp_path):
+    folder = tmp_path / "Old"
+    folder.mkdir()
+    (folder / "01 One.mp3").write_bytes(b"x")
+    assert read_entry(folder).id == ""
+
+
+def test_the_id_is_sent_to_the_app(tmp_path):
+    folder = make_book(tmp_path, "Povesti")
+    assert read_entry(folder).as_dict()["id"] == read_entry(folder).id

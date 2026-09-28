@@ -237,3 +237,55 @@ def test_a_web_address_is_dropped_and_its_sentence_survives(tmp_path):
     spoken = " ".join(c.text for c in book.chapters)
     assert "example.com" not in spoken
     assert "for more." in spoken
+
+
+# --- paragraphs --------------------------------------------------------------
+
+def test_paragraphs_stay_apart_so_the_reading_can_pause_between_them(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\nFirst paragraph here.\n\nSecond paragraph here.\n\n{PARAGRAPH}\n\n"
+        f"# Two\n\n{PARAGRAPH}\n")))
+    assert "First paragraph here.\n\nSecond paragraph here." in book.chapters[0].text
+
+
+def test_a_line_wrapped_in_the_source_is_one_line_when_read(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\nThe road ran beside\nthe river all morning.\n\n{PARAGRAPH}\n\n"
+        f"# Two\n\n{PARAGRAPH}\n")))
+    assert "The road ran beside the river all morning." in book.chapters[0].text
+
+
+def test_text_right_after_a_line_break_starts_a_new_line():
+    from audiobookify.htmltext import document_text
+    text, _ = document_text("<html><body><p>Line a<br/>\nLine b<br/>\nLine c</p></body></html>")
+    assert text == "Line a\nLine b\nLine c"
+
+
+def test_text_after_a_paragraph_is_not_glued_to_it():
+    from audiobookify.htmltext import document_text
+    text, _ = document_text("<html><body><p>End of p</p>stray tail<p>Next</p></body></html>")
+    assert "End of pstray" not in text
+
+
+@pytest.mark.parametrize("markup", [
+    "<pre>verse one\nverse two</pre>\n<p>Next para.</p>",
+    "<dl><dt>Term</dt><dd>Meaning here.</dd></dl><p>Next para.</p>",
+    "<figure><figcaption>Caption</figcaption></figure><p>Next para.</p>",
+])
+def test_block_elements_end_their_paragraph(markup):
+    from audiobookify.htmltext import document_text
+    text, _ = document_text(f"<html><body>{markup}</body></html>")
+    assert "\n\nNext para." in text
+
+
+def test_text_directly_inside_a_block_is_not_glued_to_the_next_block():
+    from audiobookify.htmltext import document_text
+    text, _ = document_text("<html><body><div>Intro text<p>Para</p></div></body></html>")
+    assert text == "Intro text\n\nPara"
+
+
+def test_a_heading_with_a_line_break_is_one_line_as_a_title():
+    from audiobookify.htmltext import document_text
+    _, heading = document_text(
+        "<html><body><h1>CHAPTER I.<br/>Down the Rabbit-Hole</h1><p>x</p></body></html>")
+    assert heading == "CHAPTER I. Down the Rabbit-Hole"

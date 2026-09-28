@@ -81,10 +81,20 @@ _DOUBLE_SPACE = re.compile(r" {2,}")
 #: Phrases that appear on a copyright page and essentially nowhere else, at any
 #: length -- the reproduction clause runs to several lines of small print.
 _LEGAL_ANYWHERE = (
-    "©", "all rights reserved", "no part of this", "library of congress",
-    "cataloguing-in-publication", "cataloging-in-publication", "isbn", "issn",
-    "všetky práva vyhradené", "autorské práva", "vytlačené v",
+    "©", "library of congress",
+    "cataloguing-in-publication", "cataloging-in-publication",
 )
+#: Legal phrases that are also ordinary words, so each is pinned to the shape
+#: it takes on a copyright page: "no part of this book may", an ISBN with its
+#: number, "all rights reserved" closing the line.
+_LEGAL_PATTERN = re.compile(
+    r"no part of this \w+ may"
+    r"|\bis[bs]n\b[\s:-]*(?:\d[\s-]?){7,12}[\dX]",
+    re.IGNORECASE)
+_RIGHTS_RESERVED = re.compile(
+    r"(?:all rights reserved|všetky práva vyhradené)\.?\s*$", re.IGNORECASE)
+#: Legal on a short line, but ordinary words inside a sentence of prose.
+_LEGAL_IN_SHORT_LINE = ("autorské práva", "vytlačené v")
 
 #: Phrases that are only publisher furniture when they *open* the line. In the
 #: middle of a line they are ordinary prose: "The book was first published in
@@ -116,9 +126,30 @@ _CONTENTS_MIN_LINES = 3
 
 _TITLE_PUNCTUATION = re.compile(r"[^\w\s]", re.UNICODE)
 
+#: A heading that is only a chapter number. A bare numeral needs its full stop,
+#: because "I" on its own line is as likely the first word of a sentence.
+#: Upper case, real roman grammar and no M or D -- no book has 500 chapters --
+#: or "Mild.", "MIX." and "CD." would count.
+_NUMERAL = r"(?:(?=[CLXVI])C{0,2}(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})|\d+)"
+_CHAPTER_NUMBER = re.compile(
+    rf"^(?:(?i:chapter|part|book|kapitola|časť|kniha|diel)\s+{_NUMERAL}\.?|{_NUMERAL}\.)$")
+
+# --- Project Gutenberg -------------------------------------------------------
+
+#: Gutenberg wraps every book in a licence header and a licence of about
+#: seventeen minutes read aloud. Both are fenced by these marker lines, which is
+#: what makes dropping them safe: prose never contains one.
+_GUTENBERG_START = re.compile(
+    r"^\*{3}\s*START OF (?:THE|THIS) PROJECT GUTENBERG EBOOK\b[^*\n]*\**\s*",
+    re.IGNORECASE | re.MULTILINE)
+_GUTENBERG_END = re.compile(
+    r"^\*{3}\s*END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK\b.*$",
+    re.IGNORECASE | re.MULTILINE)
+
 
 def strip_non_narrative(text: str) -> str:
     """Remove everything in `text` that is not meant to be read aloud."""
+    text = _strip_gutenberg(text)
     # Classified before cleaning, never after: a footnote block is recognised
     # by the marker that opens it, and a line that is only a web address is
     # recognised by there being nothing left of it once the address is gone.
@@ -131,11 +162,58 @@ def strip_non_narrative(text: str) -> str:
     for index, line in enumerate(lines):
         if dropped[index] or not _NUMBERED_ENTRY.match(line):
             continue
-        if _dropped_neighbour(dropped, index):
+        if _dropped_neighbour(lines, dropped, index):
             dropped[index] = True
 
     kept = [line for index, line in enumerate(lines) if not dropped[index]]
     return normalise_whitespace("\n".join(kept))
+
+
+def _strip_gutenberg(text: str) -> str:
+    end = _GUTENBERG_END.search(text)
+    if end:
+        text = text[:end.start()]
+    start = _GUTENBERG_START.search(text)
+    return text[start.end():] if start else text
+
+
+def drop_repeated_title(title: str, text: str) -> str:
+    """Drop the heading at the top of `text` when it is the announced title.
+
+    The title is spoken before every chapter, and most books also print it as
+    the first line -- so without this, every chapter opens by saying its name
+    twice. A printed heading often breaks over two lines ("CHAPTER I." /
+    "Down the Rabbit-Hole"), so leading lines are joined until they spell the
+    title. Stopping short of the whole title only counts for a chapter number
+    ("I.", "Kapitola 3"): a first line of prose often starts with the very words
+    the chapter is named after.
+    """
+    wanted = _comparable(title)
+    if not wanted:
+        return text
+
+    lines = text.split("\n")
+    heard, last_heading_line = "", None
+    for index, line in enumerate(lines):
+        if not line.strip():
+            continue
+        candidate = f"{heard} {_comparable(line)}".strip()
+        if candidate != wanted and not wanted.startswith(f"{candidate} "):
+            break
+        heard, last_heading_line = candidate, index
+        if heard == wanted:
+            break
+
+    if last_heading_line is None:
+        return text
+    if heard != wanted and not _CHAPTER_NUMBER.match(
+            " ".join(line.strip() for line in lines[:last_heading_line + 1] if line.strip())):
+        return text
+    return normalise_whitespace("\n".join(lines[last_heading_line + 1:]))
+
+
+def _comparable(text: str) -> str:
+    return " ".join(_normalised_title(text).split())
 
 
 def drop_running_lines(page_texts: list[str]) -> list[str]:
@@ -210,15 +288,26 @@ def _is_furniture(line: str) -> bool:
     lowered = line.casefold()
     if any(phrase in lowered for phrase in _LEGAL_ANYWHERE):
         return True
+    if _LEGAL_PATTERN.search(line):
+        return True
+    if len(line) <= _LEGAL_AT_START_MAX and _RIGHTS_RESERVED.search(line):
+        return True
+    if len(line) <= _LEGAL_AT_START_MAX and any(
+            phrase in lowered for phrase in _LEGAL_IN_SHORT_LINE):
+        return True
     if len(line) <= _LEGAL_AT_START_MAX and lowered.startswith(_LEGAL_AT_START):
         return True
 
     return False
 
 
-def _dropped_neighbour(dropped: list[bool], index: int) -> bool:
-    return ((index > 0 and dropped[index - 1])
-            or (index + 1 < len(dropped) and dropped[index + 1]))
+def _dropped_neighbour(lines: list[str], dropped: list[bool], index: int) -> bool:
+    """Whether the nearest real line on either side was dropped; a blank line
+    between paragraphs is not a neighbour."""
+    def nearest(indices) -> bool:
+        return next((dropped[i] for i in indices if lines[i]), False)
+    return (nearest(range(index - 1, -1, -1))
+            or nearest(range(index + 1, len(lines))))
 
 
 def _edge_lines(page: str) -> set[str]:
@@ -243,11 +332,242 @@ def clean_chapters(chapters: list[Chapter]) -> list[Chapter]:
     for chapter in chapters:
         if is_contents_chapter(chapter.title, chapter.text):
             continue
-        text = strip_non_narrative(chapter.text)
+        text = drop_repeated_title(chapter.title, strip_non_narrative(chapter.text))
         if text:
             cleaned.append(Chapter(title=chapter.title, text=text))
     return cleaned
 
 
-__all__ = ["clean_chapters", "drop_running_lines", "is_contents_chapter",
-           "strip_non_narrative"]
+# --- title pages, imprints, contents -----------------------------------------
+#
+# Every rule here needs positive evidence of furniture. "This page has little
+# prose on it" is not evidence: a chapter's first page, a short last page, a
+# poem and a line of dialogue all look like that.
+
+#: A contents heading may follow a few short lines of title page, no more.
+_CONTENTS_HEADING_WITHIN = 6
+_CONTENTS_PREAMBLE_MAX = 300
+_CONTENTS_MIN_ENTRIES = 3
+_CONTENTS_ENTRY_MAX = 70
+_CONTENTS_ENTRY_SHARE = 0.8
+#: Page numbers on this share of entries make a list a contents list anywhere.
+#: OCR often puts the number on a line of its own, which halves the share.
+_CONTENTS_NUMBERED_SHARE = 0.4
+#: Without page numbers, a contents list may have the odd entry that reads like
+#: a sentence; a page of story has dozens.
+_CONTENTS_MAX_SENTENCES = 2
+#: A misread digit in a scan can put one page number out of order.
+_CONTENTS_MAX_DESCENTS = 1
+_LEADER_SHARE = 0.6
+_CONTINUATION_MAX_JUMP = 3
+
+_TRAILING_PAGE = re.compile(r"(?:\s*(?:[.·…]\s*){3,}|\s+)(\d{1,4})$")
+#: Dot leaders with no page after them: OCR puts the page on the next line and
+#: often misreads some of the dots.
+_TRAILING_LEADER = re.compile(r"[\s.·…*]{3,}$")
+_LEADER_ENTRY = re.compile(r"\S.*?(?:[.·…]\s*){3,}\d{1,4}$")
+_BARE_NUMBER = re.compile(r"^\d{1,4}$")
+_NUMERAL_LINE = re.compile(r"^(?:[IVXLC]+|\d{1,3})\.$")
+_SENTENCE_END_LINE = re.compile(r"[.!?…][\"'”“’»]*$")
+#: A full stop after a lower-case word, mid-line: wrapped prose, not a title.
+#: ("XII. The Adventure" is a numbered title and does not match.)
+_SENTENCE_INSIDE = re.compile(r"[^\W\d_A-ZÁÄČĎÉÍĹĽŇÓÔŔŠŤÚÝŽ]{2}[.!?…]\s+\S")
+
+#: A title page or dedication: a few short lines, at most one of them a sentence
+#: ("Povesť.", "Mojej matke.").
+_TITLE_PAGE_LINES = 8
+_TITLE_PAGE_LINE_MAX = 50
+_TITLE_PAGE_MAX_SENTENCES = 1
+
+#: Where furniture can be at all: before the story starts, within the first
+#: pages, and after it ends, within the last.
+_FRONT_MATTER_PAGES = 5
+_BACK_MATTER_PAGES = 3
+#: A page of story: several sentences, or plenty of long lines.
+_STORY_SENTENCES = 3
+_PROSE_LINE = 40
+_PROSE_CHARACTERS = 400
+
+#: Evidence of an imprint. Loose words at the start of a line are only weak
+#: evidence -- "Vydala sa na cestu" is someone setting off, not a publisher --
+#: so an imprint needs either an anchor (©, an ISBN, a rights line) or two
+#: labelled lines of the "Sadzba: ..." kind.
+_IMPRINT_ANCHOR = re.compile(
+    r"©|\bISBN[\s:-]*\d|\bCIP\b|catalogu?e record|library of congress"
+    r"|all rights reserved|všetky práva vyhradené", re.IGNORECASE)
+_IMPRINT_LABEL = re.compile(r"^([^:\n]{1,30}):\s*\S")
+_IMPRINT_KEYWORD = re.compile(
+    r"vydal|vydav|vydan|sadzb|tlač|zdroj|prekl|ilustr|obálk|redakt|korekt|grafi|"
+    r"návrh|editor|publish|print|cover|translat|typeset|design", re.IGNORECASE)
+_IMPRINT_START = re.compile(
+    r"^(?:vydal[oa]?|vydavateľstvo|\S+ vydanie|tlačiareň|vytlačil[oa]?|"
+    r"published|printed|first published|typeset)\b", re.IGNORECASE)
+_IMPRINT_MAX_CHARACTERS = 800
+_IMPRINT_OTHER_SHARE = 0.5
+
+
+def _lines(text: str) -> list[str]:
+    return [line.strip() for line in text.split("\n") if line.strip()]
+
+
+def _ends_sentence(line: str) -> bool:
+    return bool(_SENTENCE_END_LINE.search(line)) and not _NUMERAL_LINE.match(line)
+
+
+def _is_sentence(line: str) -> bool:
+    return bool(_SENTENCE_INSIDE.search(line)) or _ends_sentence(line)
+
+
+def is_contents_page(text: str, allow_unnumbered: bool = False) -> bool:
+    """A contents page: a heading, then a list of titles pointing at pages.
+
+    A list with no page numbers only counts where the caller knows it is at the
+    edge of the book: in the middle, a poem titled "Obsah" looks the same.
+    """
+    lines = _lines(text)
+    heading = next((index for index, line in enumerate(lines[:_CONTENTS_HEADING_WITHIN])
+                    if _normalised_title(line) in _CONTENTS_TITLES
+                    and not line.endswith((".", ",", ";", "?", "!", "…"))), None)
+    if heading is None:
+        leaders = sum(1 for line in lines if _LEADER_ENTRY.match(line))
+        return len(lines) >= _CONTENTS_MIN_ENTRIES and leaders / len(lines) >= _LEADER_SHARE
+
+    if sum(len(line) for line in lines[:heading]) > _CONTENTS_PREAMBLE_MAX:
+        return False
+    entries = lines[heading + 1:]
+    if len(entries) < _CONTENTS_MIN_ENTRIES:
+        return False
+    short = sum(1 for line in entries if len(line) <= _CONTENTS_ENTRY_MAX)
+    if short / len(entries) < _CONTENTS_ENTRY_SHARE:
+        return False
+
+    numbered = sum(1 for line in entries
+                   if _TRAILING_PAGE.search(line) or _BARE_NUMBER.match(line))
+    if numbered >= max(2, _CONTENTS_NUMBERED_SHARE * len(entries)):
+        # Old contents pages describe each chapter in a sentence; the ascending
+        # page numbers are what make them a list.
+        return _pages_ascend(entries)
+    if not allow_unnumbered:
+        return False
+    titles = [_TRAILING_LEADER.sub("", line) for line in entries]
+    return sum(1 for title in titles if _is_sentence(title)) <= _CONTENTS_MAX_SENTENCES
+
+
+def _page_numbers(lines: list[str]) -> list[int]:
+    return [int(match.group(1) if match.lastindex else match.group(0))
+            for line in lines
+            for match in [_TRAILING_PAGE.search(line) or _BARE_NUMBER.match(line)]
+            if match]
+
+
+def _pages_ascend(lines: list[str], after: int = 0) -> bool:
+    pages = [after, *_page_numbers(lines)]
+    descents = sum(1 for earlier, later in zip(pages, pages[1:]) if later < earlier)
+    return descents <= _CONTENTS_MAX_DESCENTS
+
+
+def _continues_contents(text: str, previous: str) -> bool:
+    """The next page of a contents list: no heading, just more entries."""
+    lines = _lines(text)
+    if len(lines) < _CONTENTS_MIN_ENTRIES:
+        return False
+    def is_entry(line: str) -> bool:
+        return len(line) <= _CONTENTS_ENTRY_MAX and bool(_TRAILING_PAGE.search(line))
+
+    earlier, later = _page_numbers(_lines(previous)), _page_numbers(lines)
+    if not (earlier and later and is_entry(lines[0])):
+        return False
+    # Years listed after a contents page also ascend; a continuation's pages
+    # carry on from where the contents stopped.
+    return (sum(map(is_entry, lines)) / len(lines) >= _CONTENTS_ENTRY_SHARE
+            and later[0] <= earlier[-1] * _CONTINUATION_MAX_JUMP
+            and _pages_ascend(lines, after=earlier[-1]))
+
+
+def _is_title_page(text: str) -> bool:
+    lines = _lines(text)
+    return (0 < len(lines) <= _TITLE_PAGE_LINES
+            and all(len(line) <= _TITLE_PAGE_LINE_MAX for line in lines)
+            and sum(map(_ends_sentence, lines)) <= _TITLE_PAGE_MAX_SENTENCES)
+
+
+def _is_imprint(text: str) -> bool:
+    if len(text) > _IMPRINT_MAX_CHARACTERS:
+        return False
+    anchors = weak = 0
+    labels: set[str] = set()
+    other_sentences = others = 0
+    lines = _lines(text)
+    for line in lines:
+        label = _IMPRINT_LABEL.match(line)
+        if _IMPRINT_ANCHOR.search(line):
+            anchors += 1
+        elif label and _IMPRINT_KEYWORD.search(label.group(1)):
+            labels.add(label.group(1).casefold())
+        elif _IMPRINT_START.match(line):
+            weak += 1
+        else:
+            others += 1
+            other_sentences += _is_sentence(line)
+    if anchors:
+        # An anthology prints a source and a © line under a poem; an imprint is
+        # mostly lines like those.
+        return (anchors + len(labels) + weak >= 2
+                and others <= len(lines) * _IMPRINT_OTHER_SHARE)
+    # Without an anchor, labels are all there is, and a play or an interview is
+    # labelled too -- but its other lines are speech.
+    return len(labels) >= 2 and not other_sentences
+
+
+def _is_story(text: str) -> bool:
+    lines = _lines(text)
+    return (sum(map(_is_sentence, lines)) >= _STORY_SENTENCES
+            or sum(len(line) for line in lines if len(line) >= _PROSE_LINE)
+            >= _PROSE_CHARACTERS)
+
+
+def book_matter(texts: list[str]) -> list[bool]:
+    """Which pages (or sections) are the book's furniture rather than the book.
+
+    Skipped: a numbered contents page anywhere, with the pages that continue
+    it; before the story, the imprint, an unnumbered contents list, and the
+    title page and dedication ahead of the imprint; after the story, the
+    imprint and contents. Positions are kept so a caller can blank pages
+    without moving bookmarks.
+    """
+    count = len(texts)
+    contents = [is_contents_page(text) for text in texts]
+    story = [index for index, text in enumerate(texts)
+             if _is_story(text) and not contents[index]]
+    front = range(min(story[0] if story else count, _FRONT_MATTER_PAGES))
+    back = range(max(story[-1] + 1, count - _BACK_MATTER_PAGES), count) if story else range(0)
+
+    matter = list(contents)
+    for index in range(1, count):
+        if matter[index - 1] and not matter[index]:
+            matter[index] = _continues_contents(texts[index], texts[index - 1])
+
+    imprints = [index for index in [*front, *back] if _is_imprint(texts[index])]
+    for index in imprints:
+        matter[index] = True
+
+    # An unnumbered list under "Obsah" is a contents list only in a book with a
+    # story in it. In a book of poems it may be a poem called "Obsah".
+    if story:
+        for index in [*front, *back]:
+            matter[index] = matter[index] or is_contents_page(texts[index],
+                                                              allow_unnumbered=True)
+
+    # A title page or dedication is recognised by where it stands: ahead of the
+    # imprint. Without an imprint, a short first page may just as well be a poem.
+    front_imprints = [index for index in imprints if index in front]
+    if front_imprints:
+        for index in range(front_imprints[0]):
+            matter[index] = matter[index] or _is_title_page(texts[index])
+
+    if all(matter[index] for index, text in enumerate(texts) if text.strip()):
+        return [False] * count
+    return matter
+
+__all__ = ["book_matter", "clean_chapters", "drop_repeated_title", "drop_running_lines",
+           "is_contents_chapter", "is_contents_page", "strip_non_narrative"]

@@ -20,8 +20,9 @@ from typing import Callable
 import numpy as np
 
 from .book import Book
-from .chunking import chunk_text
+from .chunking import Chunk, chunk_text
 from .language import DEFAULT_LANGUAGE
+from .speech import speak
 from .voices import VOICE_DIR, Voice, ensure_voice, voice_for_language
 
 #: Piper's `length_scale` is a duration multiplier: larger is slower. The
@@ -34,10 +35,22 @@ SPEED_PRESETS: dict[str, float] = {
 }
 DEFAULT_SPEED = "normal"
 
-#: A breath between chunks, so sentences don't collide at the seams.
-PAUSE_BETWEEN_CHUNKS = 0.18
-#: A longer beat after a chapter title.
+#: How long to stay quiet after a chunk, in seconds.
+#:
+#: One length for every seam is what makes a synthetic reading sound like a
+#: machine working through a list. A person reading aloud rests differently at
+#: the end of a paragraph than at the end of a sentence, and barely at all in
+#: the middle of one. These four are the shape of that, not a measurement --
+#: they are meant to be judged by ear and adjusted here, in one place.
 PAUSE_AFTER_TITLE = 0.45
+PAUSE_AFTER_PARAGRAPH = 0.55
+PAUSE_AFTER_SENTENCE = 0.30
+#: A chunk that stops mid-sentence: the thought is unfinished, so this is only
+#: enough to keep the two halves from colliding.
+PAUSE_MID_SENTENCE = 0.05
+
+#: Kept for anything still asking for a single uniform gap.
+PAUSE_BETWEEN_CHUNKS = PAUSE_AFTER_SENTENCE
 
 ProgressFn = Callable[[str, int, int], None]
 
@@ -187,18 +200,19 @@ def synthesise_book(book: Book, speaker: Speaker, *, speed: str = DEFAULT_SPEED,
     for chapter in book.chapters:
         chunks = chunk_text(chapter.text, language=book.language)
         if announce_titles:
-            chunks.insert(0, chapter.title.rstrip(".") + ".")
+            chunks.insert(0, Chunk(chapter.title.rstrip(".") + "."))
 
         segments: list[np.ndarray] = []
         started = time.monotonic()
 
         for index, chunk in enumerate(chunks, start=1):
-            spoken = chunk.replace("\n", " ").strip()
+            spoken = speak(chunk.text.replace("\n", " ").strip(), book.language)
             if not spoken:
                 continue
             segments.append(speaker.say(spoken, length_scale))
-            pause = PAUSE_AFTER_TITLE if index == 1 else PAUSE_BETWEEN_CHUNKS
-            segments.append(_silence(speaker.sample_rate, pause))
+            segments.append(_silence(
+                speaker.sample_rate,
+                pause_after(chunk, is_title=announce_titles and index == 1)))
             if on_progress:
                 on_progress(chapter.title, index, len(chunks))
 
@@ -214,6 +228,15 @@ def synthesise_book(book: Book, speaker: Speaker, *, speed: str = DEFAULT_SPEED,
         ))
 
     return result
+
+
+def pause_after(chunk: Chunk, is_title: bool = False) -> float:
+    """The silence that should follow one chunk."""
+    if is_title:
+        return PAUSE_AFTER_TITLE
+    if not chunk.ends_sentence:
+        return PAUSE_MID_SENTENCE
+    return PAUSE_AFTER_PARAGRAPH if chunk.ends_paragraph else PAUSE_AFTER_SENTENCE
 
 
 def _silence(sample_rate: int, seconds: float) -> np.ndarray:

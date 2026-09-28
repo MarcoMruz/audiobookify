@@ -62,3 +62,30 @@ def normalise_whitespace(text: str) -> str:
     text = _WS.sub(" ", text)
     text = "\n".join(line.strip() for line in text.split("\n"))
     return _BLANKS.sub("\n\n", text).strip()
+
+
+#: The titles a reader makes up when the book has none, in English because the
+#: reader does not know the language yet. Matched whole, so an author's own
+#: "Part 1: The Road North" is never touched.
+_INVENTED_TITLE = re.compile(r"^(Beginning|Part|Chapter)(?: (\d+))?$")
+_INVENTED_WORDS = {
+    "sk": {"Beginning": "Začiatok", "Part": "Časť", "Chapter": "Kapitola"},
+}
+
+
+def localise_titles(chapters: list[Chapter], language: str) -> list[Chapter]:
+    """Say invented titles in the book's language; a Slovak voice reading
+    "Part 1" is the only English the listener would hear."""
+    words = _INVENTED_WORDS.get(language)
+    if not words:
+        return chapters
+
+    def localise(title: str) -> str:
+        match = _INVENTED_TITLE.match(title)
+        if not match:
+            return title
+        word = words[match.group(1)]
+        return f"{word} {match.group(2)}" if match.group(2) else word
+
+    return [Chapter(title=localise(chapter.title), text=chapter.text)
+            for chapter in chapters]

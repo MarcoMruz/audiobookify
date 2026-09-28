@@ -131,3 +131,23 @@ def test_a_header_repeated_on_every_page_never_reaches_the_chapters():
     text = chapters[0].text
     assert "The Long Winter" not in text
     assert "Real prose on page 4." in text
+
+
+def test_a_slovak_pdf_without_bookmarks_names_its_parts_in_slovak():
+    from pathlib import Path
+    from audiobookify.pdf import extract_pdf
+    fixture = Path(__file__).resolve().parents[2] / "samples" / "slovak_text.pdf"
+    book = extract_pdf(str(fixture))
+    assert book.language == "sk"
+    assert [c.title for c in book.chapters] == ["Časť 1"]
+
+
+def test_a_classic_pdf_starts_at_the_story_not_the_title_page():
+    from pathlib import Path
+    from audiobookify.pdf import extract_pdf
+    fixture = Path(__file__).resolve().parents[2] / "samples" / "slovak_classic.pdf"
+    book = extract_pdf(str(fixture))
+    spoken = " ".join(chapter.text for chapter in book.chapters)
+    assert [c.title for c in book.chapters] == ["Úvod", "Zakliata hora", "Laktibrada"]
+    assert "Zväzok prvý" not in spoken and "Wikizdroj" not in spoken
+    assert "Obsah" not in spoken

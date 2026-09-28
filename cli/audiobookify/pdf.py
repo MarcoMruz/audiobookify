@@ -8,10 +8,10 @@ from typing import Callable
 from pypdf import PdfReader
 from pypdf.errors import PdfReadError
 
-from .book import Book, Chapter, normalise_whitespace
+from .book import Book, Chapter, localise_titles, normalise_whitespace
 from .errors import DrmProtectedError, NoTextFoundError, UnreadableFileError
 from .language import detect_language, normalise_code, resolve_language
-from .narrative import clean_chapters, drop_running_lines
+from .narrative import book_matter, clean_chapters, drop_running_lines
 from .ocr import ocr_pdf
 
 #: A typeset page of prose carries well over a thousand characters. A scanned
@@ -74,14 +74,19 @@ def extract_pdf(path: str, on_ocr_page: ProgressFn | None = None) -> Book:
     # Only a print layout repeats a line at the same edge of many pages, so
     # this has to happen while the pages are still separate things.
     page_texts = drop_running_lines(page_texts)
+    # Blanked rather than removed, so bookmarks still point at the right page.
+    page_texts = ["" if matter else text
+                  for text, matter in zip(page_texts, book_matter(page_texts))]
 
     metadata = reader.metadata or {}
     sample = "\n".join(page_texts[:10])
+    language = resolve_language(_pdf_language(reader), sample)
+    chapters = clean_chapters(_chapters(reader, page_texts, use_outline=not was_scanned))
     book = Book(
         title=_clean(metadata.get("/Title")) or "Audiobook",
         author=_clean(metadata.get("/Author")) or "Unknown",
-        chapters=clean_chapters(_chapters(reader, page_texts, use_outline=not was_scanned)),
-        language=resolve_language(_pdf_language(reader), sample),
+        chapters=localise_titles(chapters, language),
+        language=language,
         was_scanned=was_scanned,
     )
     if not book.chapters:

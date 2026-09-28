@@ -86,3 +86,37 @@ def test_a_nonexistent_override_is_ignored(tmp_path, monkeypatch):
     monkeypatch.setenv("AUDIOBOOKIFY_ESPEAK_DATA", str(tmp_path / "nope"))
     resolved = resolve_espeak_data_dir()
     assert resolved is None or resolved != tmp_path / "nope"
+
+
+# --- how long the silence after a chunk should be ----------------------------
+
+from audiobookify.chunking import Chunk
+from audiobookify.synth import (PAUSE_AFTER_PARAGRAPH, PAUSE_AFTER_SENTENCE,
+                                PAUSE_AFTER_TITLE, PAUSE_MID_SENTENCE,
+                                pause_after)
+
+
+def test_a_chapter_title_gets_the_longest_beat():
+    assert pause_after(Chunk("Prvá kapitola."), is_title=True) == PAUSE_AFTER_TITLE
+
+
+def test_the_end_of_a_paragraph_is_a_longer_rest_than_the_end_of_a_sentence():
+    paragraph = pause_after(Chunk("It ended.", ends_paragraph=True))
+    sentence = pause_after(Chunk("It ended."))
+    assert paragraph == PAUSE_AFTER_PARAGRAPH
+    assert sentence == PAUSE_AFTER_SENTENCE
+    assert paragraph > sentence
+
+
+def test_a_chunk_that_stops_mid_sentence_barely_pauses_at_all():
+    """The one case where a real pause is a mistake: the thought is unfinished,
+    and a full stop's worth of silence in the middle of it is a stumble."""
+    unfinished = pause_after(Chunk("she walked on and on and", ends_sentence=False))
+    assert unfinished == PAUSE_MID_SENTENCE
+    assert unfinished < PAUSE_AFTER_SENTENCE
+
+
+def test_every_pause_is_a_real_length_of_time():
+    for chunk in (Chunk("a."), Chunk("a.", ends_paragraph=True),
+                  Chunk("a", ends_sentence=False)):
+        assert 0.0 < pause_after(chunk) < 2.0

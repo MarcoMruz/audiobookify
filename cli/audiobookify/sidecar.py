@@ -32,17 +32,18 @@ from typing import Any
 from .audio import ChapterAudio, build_m4b, encode_mp3, write_wav
 from .audio import FfmpegError, zip_files
 from .book import Book, select_chapters
-from .chunking import chunk_text
+from .chunking import Chunk, chunk_text
 from .epub import extract_epub
 from .errors import AudiobookError, UnsupportedFileError
 from .estimate import Progress
 from .jobs import (CANCELLED, CONVERTING, DONE, FAILED, MAX_CONCURRENT,
                    READING, SAVING, Job, JobBoard, JobRunner)
 from .language import normalise_code
-from .library import LIBRARY_DIR, list_library, write_manifest
+from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library, write_manifest
 from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .pdf import extract_pdf
-from .synth import DEFAULT_SPEED, Speaker, resolve_speed
+from .speech import speak
+from .synth import DEFAULT_SPEED, Speaker, pause_after, resolve_speed
 from .voices import (VOICE_DIR, check_for_updates, ensure_voice, is_installed,
                      list_installed, voice_for_language)
 
@@ -241,10 +242,19 @@ class Sidecar:
         for something that is only ever wanted at the moment of sharing.
         """
         folder = Path(request["folder"])
+        # `library.AUDIO_SUFFIXES`, never a second list. A hand-rolled copy here
+        # omitted `.m4b`, so every joined audiobook answered the share button
+        # with an error about choosing a different input file.
         audio = sorted(path for path in folder.iterdir()
-                       if path.is_file() and path.suffix.lower() in (".mp3", ".m4a"))
+                       if path.is_file() and path.suffix.lower() in AUDIO_SUFFIXES)
         if not audio:
             raise UnsupportedFileError()
+
+        # One file is already one shareable thing. Zipping it would double the
+        # disk and the wait, and arrive at the other end as something to unpack.
+        if len(audio) == 1:
+            self.emit("packaged", path=str(audio[0]), folder=str(folder))
+            return
 
         zip_path = Path(tempfile.gettempdir()) / f"{folder.name}.zip"
         zip_files([str(path) for path in audio], str(zip_path))
@@ -297,7 +307,7 @@ class Sidecar:
 
             chapters = [(chapter.title, chunk_text(chapter.text, language=book.language))
                         for chapter in book.chapters]
-            total_characters = sum(len(chunk) for _t, chunks in chapters
+            total_characters = sum(len(chunk.text) for _t, chunks in chapters
                                    for chunk in chunks) or 1
 
             output_dir = Path(job.output_dir)
@@ -306,13 +316,22 @@ class Sidecar:
             work_dir.mkdir(parents=True, exist_ok=True)
 
             rendered = self._synthesise(job, chapters, speaker, length_scale,
-                                        total_characters, started, work_dir)
+                                        total_characters, started, work_dir,
+                                        book.language)
 
             self._board.update(job.id, state=SAVING, fraction=1.0,
                                message="Saving the audiobook")
             outputs = self._write_outputs(book, rendered, output_dir,
                                           speaker.sample_rate,
                                           single_file=job.single_file)
+
+            # Tidy up *before* announcing the book, not in the `finally` after
+            # it. The working folder lives inside the library, and saying "ready
+            # to listen to" while it is still there means the app can refresh
+            # the library and find a folder that is about to vanish. It also
+            # left an orphan behind for good if the app quit in that window.
+            _remove_tree(work_dir)
+            work_dir = None
 
             self._board.update(
                 job.id, state=DONE, fraction=1.0, seconds_remaining=0.0,
@@ -380,31 +399,30 @@ class Sidecar:
         return cache[language]
 
     def _synthesise(self, job, chapters, speaker, length_scale, total_characters,
-                    started, work_dir) -> list[ChapterAudio]:
+                    started, work_dir, language: str) -> list[ChapterAudio]:
         import numpy as np
 
-        from .synth import PAUSE_AFTER_TITLE, PAUSE_BETWEEN_CHUNKS
 
         rendered: list[ChapterAudio] = []
         done_characters = 0
         last_emit = 0.0
 
         for index, (title, chunks) in enumerate(chapters, start=1):
-            spoken_chunks = [title.rstrip(".") + ".", *chunks]
+            spoken_chunks = [Chunk(title.rstrip(".") + "."), *chunks]
             segments: list[np.ndarray] = []
 
             for position, chunk in enumerate(spoken_chunks, start=1):
                 self._raise_if_cancelled(job)
-                text = chunk.replace("\n", " ").strip()
+                text = speak(chunk.text.replace("\n", " ").strip(), language)
                 if not text:
                     continue
 
                 segments.append(speaker.say(text, length_scale))
-                pause = PAUSE_AFTER_TITLE if position == 1 else PAUSE_BETWEEN_CHUNKS
+                pause = pause_after(chunk, is_title=position == 1)
                 segments.append(np.zeros(int(speaker.sample_rate * pause),
                                          dtype=np.float32))
                 if position > 1:
-                    done_characters += len(chunk)
+                    done_characters += len(chunk.text)
 
                 now = time.monotonic()
                 if now - last_emit >= PROGRESS_INTERVAL:

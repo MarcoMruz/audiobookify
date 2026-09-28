@@ -340,6 +340,32 @@ def test_packaging_a_chapter_folder_produces_one_shareable_file(sidecar, tmp_pat
         assert sorted(archive.namelist()) == ["01 One.mp3", "02 Two.mp3"]
 
 
+def test_a_single_file_audiobook_can_be_shared(sidecar, tmp_path):
+    """The bug this covers: `.m4b` was missing from the packaging suffix list,
+    so every joined audiobook answered the share button with an error about
+    choosing a different kind of *input* file -- and the app, showing the
+    library, had nowhere to display it. The button looked dead."""
+    folder = tmp_path / "Kniha"
+    folder.mkdir()
+    (folder / "Kniha.m4b").write_bytes(b"audio" * 50)
+
+    sidecar.send(command="package", folder=str(folder))
+    payload, _ = sidecar.read_until("packaged")
+    assert Path(payload["path"]).is_file()
+
+
+def test_a_single_file_audiobook_is_shared_as_itself_not_as_a_zip(sidecar, tmp_path):
+    """One joined file is already one shareable thing. Wrapping it in a zip
+    doubles the disk and the wait, and arrives as something to unpack."""
+    folder = tmp_path / "Kniha"
+    folder.mkdir()
+    (folder / "Kniha.m4b").write_bytes(b"audio" * 50)
+
+    sidecar.send(command="package", folder=str(folder))
+    payload, _ = sidecar.read_until("packaged")
+    assert Path(payload["path"]) == folder / "Kniha.m4b"
+
+
 def test_packaging_a_folder_with_no_audio_is_a_plain_language_error(sidecar, tmp_path):
     empty = tmp_path / "nothing"
     empty.mkdir()

@@ -15,8 +15,21 @@ place for three other reasons:
 from __future__ import annotations
 
 import re
+from dataclasses import dataclass
+from functools import reduce
 
+#: How much text to hand the voice at once. Not a limit on a sentence -- see
+#: `MAX_SENTENCE_CHARACTERS` -- but how many whole sentences to batch together.
 MAX_CHUNK_CHARACTERS = 400
+
+#: The point at which a sentence is so long that it has to be broken anyway.
+#:
+#: Piper restarts its prosody at every call, so a sentence split across two
+#: calls arrives as two flat halves with an audible seam. Measured across the
+#: sample books, the longest real sentence is 919 characters (Alice), and none
+#: reaches 1000: at this ceiling no genuine sentence is ever cut, and only a
+#: runaway with no sentence end at all is broken up.
+MAX_SENTENCE_CHARACTERS = 1000
 
 #: Break after ., !, ? or a paragraph end, but not after a common abbreviation
 #: or an initial, which would chop a sentence in half mid-thought.
@@ -65,25 +78,98 @@ def split_sentences(text: str, language: str = "en") -> list[str]:
     return sentences
 
 
+@dataclass(frozen=True)
+class Chunk:
+    """One call to the voice, and what the silence after it should be.
+
+    The prosody belongs here rather than in the synthesiser because only the
+    splitter still knows what it cut on: once a chunk is a bare string, the
+    difference between "the paragraph ended" and "the sentence ran on" is gone.
+    """
+    text: str
+    ends_sentence: bool = True
+    ends_paragraph: bool = False
+
+
 def chunk_text(text: str, max_characters: int = MAX_CHUNK_CHARACTERS,
-               language: str = "en") -> list[str]:
-    """Pack sentences into chunks no longer than `max_characters`."""
-    chunks: list[str] = []
+               language: str = "en",
+               max_sentence: int = MAX_SENTENCE_CHARACTERS) -> list[Chunk]:
+    """Pack whole sentences into chunks of roughly `max_characters`.
+
+    Whole is the operative word: a sentence longer than the packing size gets a
+    chunk to itself rather than being cut at the size, because the cut is
+    audible and the extra length is not.
+    """
+    chunks: list[Chunk] = []
     current = ""
 
-    for sentence in split_sentences(text, language):
-        for part in _fit(sentence, max_characters):
+    def flush(ends_paragraph: bool) -> None:
+        nonlocal current
+        if current:
+            chunks.append(Chunk(current, ends_sentence=True,
+                                ends_paragraph=ends_paragraph))
+            current = ""
+
+    for sentence, ends_paragraph in _sentences_with_paragraphs(text, language):
+        parts = _fit(sentence, max_sentence)
+        for position, part in enumerate(parts):
+            # Only the last piece of a broken sentence finishes it. The others
+            # stop mid-thought and go out alone, so the silence after them can
+            # be almost nothing.
+            if position < len(parts) - 1:
+                flush(False)
+                chunks.append(Chunk(part, ends_sentence=False))
+                continue
+
             if not current:
                 current = part
             elif len(current) + 1 + len(part) <= max_characters:
                 current = f"{current} {part}"
             else:
-                chunks.append(current)
+                flush(False)
                 current = part
 
-    if current:
-        chunks.append(current)
+            # A paragraph ends the chunk, always. Packing the next paragraph on
+            # would leave the break inside a chunk, where it becomes no pause at
+            # all -- worse than the uniform gap this replaced.
+            if ends_paragraph:
+                flush(True)
+
+    flush(False)
     return chunks
+
+
+def _sentences_with_paragraphs(text: str, language: str):
+    """Sentences, each with whether a paragraph break followed it."""
+    for block in _paragraphs(text):
+        sentences = split_sentences(block, language)
+        for index, sentence in enumerate(sentences):
+            yield sentence, index == len(sentences) - 1
+
+
+def _paragraphs(text: str) -> list[str]:
+    """Paragraphs, with the false breaks of a badly converted book mended.
+
+    Some books put every printed line in its own paragraph. A break with no
+    sentence end before it and a lower-case letter after it is one of those,
+    and pausing there would stop the voice mid-sentence. A heading has no full
+    stop either, but the paragraph after it starts with a capital.
+    """
+    def mend(blocks: list[str], block: str) -> list[str]:
+        if blocks and _runs_on(blocks[-1], block):
+            return [*blocks[:-1], f"{blocks[-1]} {block}"]
+        return [*blocks, block]
+
+    blocks = [block.strip() for block in _PARAGRAPH.split(text) if block.strip()]
+    return reduce(mend, blocks, [])
+
+
+def _runs_on(before: str, after: str) -> bool:
+    return not _PARAGRAPH_END.search(before) and after[:1].islower()
+
+
+_PARAGRAPH = re.compile(r"\n\s*\n")
+_PARAGRAPH_END = re.compile(r"[.!?…:\"'”“’‘»«›‹)\]–—]\s*$")
 
 
 def _fit(sentence: str, max_characters: int) -> list[str]:

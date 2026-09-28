@@ -13,11 +13,12 @@ import zipfile
 
 from lxml import etree, html as lxml_html
 
-from .book import Book, Chapter, normalise_whitespace
+from .book import Book, Chapter, localise_titles, normalise_whitespace
 from .errors import DrmProtectedError, NoTextFoundError, UnreadableFileError
 from .htmltext import document_text
 from .language import resolve_language
-from .narrative import is_contents_chapter, strip_non_narrative
+from .narrative import (book_matter, drop_repeated_title, is_contents_chapter,
+                        strip_non_narrative)
 
 _CONTAINER = "META-INF/container.xml"
 _ENCRYPTION = "META-INF/encryption.xml"
@@ -86,11 +87,14 @@ def _read(zf: zipfile.ZipFile) -> Book:
 
         # The length test runs *after* the filter, not before: a copyright page
         # is long enough to look like a chapter until its small print is gone.
-        text = strip_non_narrative(text)
+        text = drop_repeated_title(title, strip_non_narrative(text))
         if len(text) < MIN_CHAPTER_CHARACTERS:
             continue
         chapters.append(Chapter(title=title, text=text))
 
+    chapters = [chapter for chapter, matter
+                in zip(chapters, book_matter([chapter.text for chapter in chapters]))
+                if not matter]
     if not chapters:
         raise NoTextFoundError()
 
@@ -98,11 +102,12 @@ def _read(zf: zipfile.ZipFile) -> Book:
     # Publishers get dc:language wrong often enough that the text is consulted
     # whenever the declared value is missing or is a language we cannot voice.
     sample = "\n".join(chapter.text[:2000] for chapter in chapters[:3])
+    language = resolve_language(_meta(opf, "language"), sample)
     return Book(
         title=_meta(opf, "title") or "Audiobook",
         author=_meta(opf, "creator") or "Unknown",
-        chapters=chapters,
-        language=resolve_language(_meta(opf, "language"), sample),
+        chapters=localise_titles(chapters, language),
+        language=language,
         cover=cover,
         cover_mime=cover_mime,
     )

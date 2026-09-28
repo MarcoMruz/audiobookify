@@ -19,14 +19,16 @@ STRIP_TAGS = ("script", "style", "head", "nav", "svg")
 #: Inline `code` is left alone, because it is usually one ordinary word.
 CODE_TAGS = ("pre",)
 
-#: Elements that end a line. Without this, `text_content()` runs every
-#: paragraph together into one unbroken block and sentence splitting has
-#: nothing to work with.
-BLOCK_TAGS = (
+#: Elements that end a paragraph. The blank line after each is what the chunker
+#: reads as a paragraph end, and so what earns the longer pause after it.
+PARAGRAPH_TAGS = (
     "p", "div", "h1", "h2", "h3", "h4", "h5", "h6",
-    "li", "br", "tr", "td", "th", "blockquote", "section", "article",
+    "li", "tr", "blockquote", "section", "article", "pre", "dt", "dd",
+    "figure", "figcaption", "hr", "header", "footer", "aside",
 )
-
+#: Elements that end a line but not a paragraph.
+LINE_TAGS = ("br", "td", "th")
+BLOCK_TAGS = PARAGRAPH_TAGS + LINE_TAGS
 
 def parse_fragment(markup: str):
     """Parse a fragment of HTML, always returning a single root element."""
@@ -41,9 +43,39 @@ def strip(doc, tags: tuple[str, ...]) -> None:
 
 
 def mark_block_breaks(doc) -> None:
+    """Turn the markup's structure into line breaks, and only that.
+
+    A newline in the source is layout -- the file was wrapped at 70 columns --
+    and is joined into a space first. Otherwise every wrapped line would look
+    like a paragraph of its own, and the real paragraph ends would look like
+    nothing special.
+    """
     for element in doc.iter():
-        if element.tag in BLOCK_TAGS:
-            element.tail = (element.tail or "") + "\n"
+        if element.text and not _inside_pre(element):
+            element.text = element.text.replace("\n", " ")
+        if element.tail and not _inside_pre(element.getparent()):
+            element.tail = element.tail.replace("\n", " ")
+
+    for element in doc.iter():
+        if element.tag in PARAGRAPH_TAGS:
+            _break_before(element)
+            element.tail = "\n\n" + (element.tail or "")
+        elif element.tag in LINE_TAGS:
+            element.tail = "\n" + (element.tail or "")
+
+
+def _break_before(element) -> None:
+    """End whatever text comes just before a block, so it is not glued on."""
+    previous, parent = element.getprevious(), element.getparent()
+    if previous is not None:
+        previous.tail = (previous.tail or "") + "\n\n"
+    elif parent is not None:
+        parent.text = (parent.text or "") + "\n\n"
+
+
+def _inside_pre(element) -> bool:
+    return element is not None and (
+        element.tag == "pre" or any(a.tag == "pre" for a in element.iterancestors()))
 
 
 def text_of(element) -> str:
@@ -55,7 +87,7 @@ def first_heading(doc) -> str:
     for tag in ("h1", "h2", "h3"):
         found = doc.find(f".//{tag}")
         if found is not None:
-            heading = text_of(found)
+            heading = " ".join(text_of(found).split())
             if heading:
                 return heading
     return ""
@@ -71,6 +103,6 @@ def document_text(raw: bytes | str,
 
 
 __all__ = [
-    "BLOCK_TAGS", "CODE_TAGS", "STRIP_TAGS", "document_text", "etree",
+    "BLOCK_TAGS", "CODE_TAGS", "LINE_TAGS", "PARAGRAPH_TAGS", "STRIP_TAGS", "document_text", "etree",
     "first_heading", "mark_block_breaks", "parse_fragment", "strip", "text_of",
 ]

@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from .book import Book, Chapter, normalise_whitespace
+from .book import Book, Chapter, localise_titles, normalise_whitespace
 from .errors import NoTextFoundError, UnreadableFileError
 from .htmltext import (CODE_TAGS, STRIP_TAGS, first_heading, mark_block_breaks,
                        parse_fragment, strip, text_of)
@@ -55,11 +55,12 @@ def extract_markdown(path: str) -> Book:
         raise NoTextFoundError()
 
     sample = "\n".join(chapter.text[:2000] for chapter in chapters[:3])
+    language = resolve_language(metadata.get("language"), sample)
     return Book(
         title=normalise_whitespace(title) or "Audiobook",
         author=normalise_whitespace(metadata.get("author", "")) or "Unknown",
-        chapters=chapters,
-        language=resolve_language(metadata.get("language"), sample),
+        chapters=localise_titles(chapters, language),
+        language=language,
     )
 
 
@@ -148,12 +149,12 @@ def _chapters(doc) -> list[Chapter]:
 
     chapters: list[Chapter] = []
 
-    front = normalise_whitespace("\n".join(text_of(e) for e in preamble))
+    front = normalise_whitespace("\n\n".join(text_of(e) for e in preamble))
     if len(front) >= MIN_CHAPTER_CHARACTERS:
         chapters.append(Chapter(title="Beginning", text=front))
 
     for heading, elements in sections:
-        text = normalise_whitespace("\n".join(text_of(e) for e in elements))
+        text = normalise_whitespace("\n\n".join(text_of(e) for e in elements))
         if not text:
             continue
         # A heading with almost nothing under it belongs to the section above.
