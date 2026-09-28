@@ -17,10 +17,10 @@ to justify itself.
 ```
 cli/         the converter: parsing, speech, audio. Python. All the real logic.
   audiobookify/
-  tests/                       285 tests
+  tests/                       425 tests
 app/         the Mac app: SwiftUI window around the converter.
   Audiobookify/
-  Tests/main.swift             162 assertions
+  Tests/main.swift             285 assertions
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them
 ```
@@ -71,7 +71,8 @@ markdown.py   markdown-it -> HTML -> the shared extractor
 htmltext.py   shared markup-to-prose extraction (EPUB + Markdown)
 narrative.py  what is never read aloud: copyright, page numbers, footnotes, contents
 ocr.py        Core Graphics rasterise -> Vision, plus the Slovak repair pass
-chunking.py   sentence-aware split; Slovak abbreviations and ordinals
+chunking.py   sentence-aware split; whole sentences, paragraph-aware chunks
+speech.py     text as it should be *said*: the places espeak gets it wrong
 jobs.py       several conversions at once: the job board and worker pool
 library.py    the finished audiobooks: one folder each, with a manifest
 voices.py     download ahead of time (with byte progress), offline, updates
@@ -133,6 +134,46 @@ dropping it leaves the listener with no idea which chapter began. Matching any
 run of `ivxlcdm` also eats `mix`, `civil` and `vivid`, so `narrative.py` uses
 real roman grammar capped at `l`, lower case only.
 
+**`library.AUDIO_SUFFIXES` is the only list of what counts as audio.** The
+sidecar's packaging once hand-rolled a second one and left out `.m4b`, so every
+joined audiobook answered the share button with an error about picking a
+different *input* file. One list, imported.
+
+**The problem screen cannot be reached from the library pane.** `ContentView`
+gives the detail area to `LibraryDetailView` whenever an audiobook is selected,
+so `screen = .problem(...)` puts the message where nobody is looking — which is
+exactly how a failing share button came to look like a dead one. A failure that
+arrives while something is selected goes to `libraryProblem` and appears as an
+alert.
+
+**A conversion tidies its working folder before announcing the book.** The
+folder is hidden inside the library, so saying "ready to listen to" first means
+the app can refresh the library and list a folder that is about to vanish — and
+leaves an orphan for good if the app quits in that window.
+
+**espeak-ng already expands numbers, decimals, percentages and roman
+numerals — in both languages.** `speech.py` is deliberately not a
+number-to-words engine. It is the short list of places espeak is confidently
+wrong, each found by phonemising real text through the real voice:
+`Chapter XIV` → "chapter **roman** fourteen", `No. 5` → "**no** five",
+`Dr. Watson` → "doctor**.** watson" (a full stop inside a name), `3-4` →
+"three **dash** four", `$15.50` → "dollar fifteen point five zero",
+`napr.` → "nápr" (a nonsense word), `15,50` → "pätnásť **čiarka** päťdesiat",
+`10. mája` → "**desať** mája" (cardinal, not ordinal). Verify with
+`voice.phonemize()` before adding a rule; most guesses about what is broken
+are wrong.
+
+**A chunk must never span a paragraph break.** A chunk carries one
+`ends_paragraph` flag, so packing two paragraphs into one chunk turns the
+break inside it into *no pause at all* — worse than the uniform gap it
+replaced. Caught by listening, not by a test.
+
+**Piper restarts its prosody at every `synthesize()` call.** A sentence split
+across two calls arrives as two flat halves with an audible seam, which is why
+`MAX_CHUNK_CHARACTERS` is a packing target and `MAX_SENTENCE_CHARACTERS` is the
+only real ceiling. Measured across the sample books: the longest real sentence
+is 919 characters, and at 400 about 1.2% of Alice's sentences were being cut.
+
 **Apple Books only takes the joined file.** Handed a folder of numbered
 chapter files, Books ignores it and Music claims the files as an album, so the
 "Add to Apple Books" button appears only for a one-joined-file audiobook. Books
@@ -144,6 +185,13 @@ Event needs `NSAppleEventsUsageDescription` and shows a system consent panel
 worded around "controlling another application" — jargon this app cannot
 rewrite. Opening the file *with* Books needs no permission and is the same
 gesture as double-clicking it.
+
+**Favourites and listened-to marks are keyed on the manifest's `id`**, a
+random id stamped when the book is made. Not title+author (every untitled PDF
+is "Audiobook" by "Unknown") and not the folder name (the next book of that
+title reuses it). Books made before ids fall back to the folder name. Marks
+merge per field between Macs, so one Mac's favourite never wipes another's
+chapter.
 
 **`ebooklib` and PyMuPDF are AGPL** and are deliberately not used.
 
@@ -176,7 +224,7 @@ gesture as double-clicking it.
 | Slovak OCR | 94.2% words (repaired), synthetic fixture |
 | Language detection | 9/10 adversarial, 3/3 real books |
 | Non-narrative text removed | 0.13% of Alice, 0.04% of Sherlock, 0% of the Slovak samples |
-| App bundle | 313 MB; DMG 128 MB |
+| App bundle | 314 MB; DMG 128 MB |
 
 Numbers in docs come from an actual run. If you change something that moves
 one, re-measure it — do not adjust the prose.
@@ -191,3 +239,9 @@ one, re-measure it — do not adjust the prose.
 - **One Slovak voice exists**, finetuned from an English one.
 - **PDF chapter splitting is weak** without bookmarks: fixed 25-page "Parts".
 - **OCR reading order is single-column.**
+- **iCloud sync of favourites and finished chapters is off until the app is
+  signed with a team.** The code mirrors every change to
+  `NSUbiquitousKeyValueStore`, but the build is ad-hoc signed, and the iCloud
+  entitlement without a provisioning profile stops the app launching. Until
+  then everything is kept on this Mac only. To turn it on: set a Team in
+  Signing & Capabilities, add iCloud → Key-value storage.
