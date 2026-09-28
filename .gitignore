@@ -93,3 +93,9 @@ trace.zip
 .aider*
 .windsurf/
 .continue/
+
+# --- iOS port -------------------------------------------------------------
+# kit/Vendor/build-espeak-ng.sh makes these again.
+kit/Vendor/espeak-ng.xcframework/
+kit/Vendor/build/
+kit/.build/
