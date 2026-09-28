@@ -9,6 +9,10 @@ xcrun swiftc -O -o "$OUT/run" \
   Audiobookify/Models/SidecarEvent.swift \
   Audiobookify/Models/ConversionModel.swift \
   Audiobookify/Models/LibraryFormat.swift \
+  Audiobookify/Models/ChapterActions.swift \
+  Audiobookify/Models/PlaybackQueue.swift \
+  Audiobookify/Models/ListeningRecord.swift \
+  Audiobookify/Services/ListeningStore.swift \
   Audiobookify/Models/ChapterListLayout.swift \
   Audiobookify/Models/ConversionJob.swift \
   Audiobookify/Services/Sidecar.swift \
@@ -16,5 +20,5 @@ xcrun swiftc -O -o "$OUT/run" \
   Audiobookify/Services/Sharing.swift \
   Audiobookify/Services/AppleBooks.swift \
   Tests/main.swift \
-  -framework Foundation -framework AppKit -framework SwiftUI
+  -framework Foundation -framework AppKit -framework SwiftUI -framework CryptoKit
 "$OUT/run"

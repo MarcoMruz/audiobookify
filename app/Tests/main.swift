@@ -109,15 +109,114 @@ let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedF
                .appleBooksMissing, .notAJoinedFile, .joinedFileMissing,
                .appleBooksRefused]
     .flatMap { [$0.message, $0.suggestion] }
-    + [AppleBooks.addButtonTitle]
+    + [AppleBooks.addButtonTitle, LibraryFormat.chapterPlace(number: 2, of: 3),
+       ChapterActions.sendToPhone, ChapterActions.showInFinder,
+       ChapterActions.wholeAudiobook]
     + ReadingSpeed.allCases.map(\.label)
     + OutputStyle.allCases.flatMap { [$0.label, $0.explanation] }
-for text in strings {
+let listeningErrors: [PlainError] = [.nothingToPlay, .audioFileMissing, .couldNotPlay]
+let listeningStrings: [String] = [ChapterActions.playChapter, ChapterActions.playFromStart,
+                                  ChapterActions.pause, ChapterActions.resume,
+                                  ChapterActions.previous, ChapterActions.next,
+                                  ChapterActions.nowPlaying, ChapterActions.whereYouAre,
+                                  ChapterActions.addFavourite, ChapterActions.removeFavourite,
+                                  ChapterActions.favourites, ChapterActions.listenedTo,
+                                  ChapterActions.markListened, ChapterActions.markNotListened,
+                                  ChapterActions.markChapterListened,
+                                  ChapterActions.markChapterNotListened]
+    + listeningErrors.flatMap { [$0.message, $0.suggestion] }
+for text in strings + listeningStrings {
     let lower = text.lowercased()
     check("clean: \"\(text)\"", !banned.contains { lower.contains($0) })
 }
 
-print("\n=== adding a finished audiobook to Apple Books ===")
+for error in [PlainError.nothingToPlay, .audioFileMissing, .couldNotPlay] {
+    check("listening problem says what to do: \(error.message)", !error.suggestion.isEmpty)
+}
+
+print("\n=== how a chapter is described ===")
+
+check("a chapter says where it sits in the book",
+      LibraryFormat.chapterPlace(number: 2, of: 3) == "Chapter 2 of 3")
+check("a book with a single chapter does not count it",
+      LibraryFormat.chapterPlace(number: 1, of: 1) == "The whole audiobook")
+
+print("\n=== chapters inside an audiobook ===")
+
+let chaptersJSON = #"""
+{"event":"library","directory":"/Users/x/Music/Audiobookify","books":[
+ {"title":"Poznámky z ciest","author":"A. Writer",
+  "folder":"/Users/x/Music/Audiobookify/Poznámky z ciest","kind":"chapters",
+  "chapter_count":3,"total_seconds":720.0,"created":"2026-08-25",
+  "audio_files":["01 Prvá.mp3","02 Druhá.mp3","03 Tretia.mp3"],
+  "chapters":[{"title":"Prvá kapitola","seconds":240.0,"file":"01 Prvá.mp3"},
+              {"title":"Druhá kapitola","seconds":240.0,"file":"02 Druhá.mp3"},
+              {"title":"Tretia kapitola","seconds":240.0,"file":"03 Tretia.mp3"}]},
+ {"title":"Alica","author":"Lewis Carroll",
+  "folder":"/Users/x/Music/Audiobookify/Alica","kind":"single",
+  "chapter_count":1,"total_seconds":300.0,"created":"2026-08-25",
+  "audio_files":["Alica.m4b"],
+  "chapters":[{"title":"Alica","seconds":300.0,"file":"Alica.m4b"}]}]}
+"""#
+
+guard case .library(let listing)? = decode(chaptersJSON) else {
+    check("a library with chapters decodes", false); exit(1)
+}
+let manyChapters = listing.books[0]
+let oneFile = listing.books[1]
+
+check("a chapter carries the title the reader sees",
+      manyChapters.chapters.first?.title == "Prvá kapitola")
+check("a chapter knows which file it is",
+      manyChapters.chapters.first?.file == "01 Prvá.mp3")
+check("a chapter resolves to a real path inside the book's folder",
+      manyChapters.chapters.first?.url(in: manyChapters).path
+      == "/Users/x/Music/Audiobookify/Poznámky z ciest/01 Prvá.mp3")
+
+check("an older converter that sends no chapters still decodes",
+      decode(#"{"event":"library","directory":"/d","books":[{"title":"T","author":"A","folder":"/f","kind":"chapters","chapter_count":2,"total_seconds":1.0,"created":"c"}]}"#) != nil)
+
+check("a book of chapters can be opened up", manyChapters.hasChaptersToShow)
+check("a joined audiobook has nothing to open up", !oneFile.hasChaptersToShow)
+
+print("\n=== choosing a chapter in the sidebar ===")
+
+MainActor.assumeIsolated {
+    let model = ConversionModel()
+    model.receiveForTesting(.library(listing))
+
+    model.choose(manyChapters)
+    check("opening a book of chapters lands on its first chapter",
+          model.selection == .chapter(book: manyChapters, index: 0))
+    check("the whole audiobook is still what the sidebar highlights as open",
+          model.selectedBook == manyChapters)
+
+    model.choose(oneFile)
+    check("a joined audiobook opens to itself, not to a chapter",
+          model.selection == .book(oneFile))
+
+    model.selection = .chapter(book: manyChapters, index: 1)
+    check("the chosen chapter is the one the detail pane will show",
+          model.selectedChapter?.title == "Druhá kapitola")
+    check("its place in the book is known", model.selectedChapterNumber == 2)
+
+    model.showWholeAudiobook()
+    check("stepping back up selects the whole audiobook",
+          model.selection == .book(manyChapters))
+}
+
+print("\n=== what can be done with one chapter ===")
+
+check("one chapter goes to the phone as itself",
+      Sharing.shareableItem(from: [manyChapters.chapters[0].url(in: manyChapters).path])?
+        .lastPathComponent == "01 Prvá.mp3")
+
+if case .notPossible(let why) = AppleBooks.readinessForChapter(of: manyChapters) {
+    check("Apple Books explains that it needs one joined file",
+          why == .notAJoinedFile && !why.suggestion.isEmpty)
+} else { check("a lone chapter cannot go to Apple Books", false) }
+
+print("\n=== a failure while the library is showing ===")
 
 func book(kind: String) -> SidecarEvent.Library.Book {
     let json = """
@@ -128,6 +227,43 @@ func book(kind: String) -> SidecarEvent.Library.Book {
     return try! JSONDecoder().decode(SidecarEvent.Library.Book.self,
                                      from: Data(json.utf8))
 }
+
+
+MainActor.assumeIsolated {
+    // The share button looked dead: packaging failed, the model set the problem
+    // screen, and the problem screen is unreachable whenever an audiobook is
+    // selected because the library pane wins the detail area. The error existed
+    // and had nowhere to appear.
+    do {
+        let model = ConversionModel()
+        model.selection = .book(book(kind: "single"))
+        model.receiveForTesting(.failed(.unsupportedFile))
+
+        check("a failure reaches the reader as an alert on the library pane",
+              model.libraryProblem == .unsupportedFile)
+        if case .problem = model.screen {
+            check("the library pane is not replaced by the problem screen", false)
+        } else {
+            check("the library pane is not replaced by the problem screen", true)
+        }
+    }
+
+    do {
+        let model = ConversionModel()
+        model.selection = nil
+        model.receiveForTesting(.failed(.unsupportedFile))
+
+        if case .problem(let shown) = model.screen {
+            check("with no audiobook selected the problem screen still shows",
+                  shown == .unsupportedFile)
+        } else {
+            check("with no audiobook selected the problem screen still shows", false)
+        }
+        check("no stray alert is left behind", model.libraryProblem == nil)
+    }
+}
+
+print("\n=== adding a finished audiobook to Apple Books ===")
 
 check("the joined file is the one Apple Books can take",
       AppleBooks.audiobookFile(among: ["audiobook.json", "Alice.m4b"]) == "Alice.m4b")
@@ -407,6 +543,289 @@ check("m4b beats a zip if somehow both exist",
 check("nothing to share yields nil", Sharing.shareableItem(from: []) == nil)
 check("LocalSend bundle id matches their AppInfo.xcconfig",
       Sharing.localSendBundleIdentifier == "org.localsend.localsendApp")
+print("\n=== listening: next, previous, where we are ===")
+
+do {
+    let folder = URL(fileURLWithPath: "/Users/x/Music/Audiobookify/Kniha")
+    let files = (1...3).map { folder.appendingPathComponent("0\($0).mp3") }
+    let chapters = PlaybackQueue(marks: files.enumerated().map {
+        PlaybackQueue.Mark(file: $0.element, start: 0, title: "Kapitola \($0.offset + 1)")
+    }, current: 1)
+
+    check("next goes to the following chapter", chapters.next() == 2)
+    check("there is no next after the last chapter",
+          PlaybackQueue(marks: chapters.marks, current: 2).next() == nil)
+    check("previous just inside the restart point goes back one",
+          chapters.previous(elapsedInMark: PlaybackQueue.restartThreshold) == 0)
+    check("previous just past the restart point starts the chapter again",
+          chapters.previous(elapsedInMark: PlaybackQueue.restartThreshold + 0.1) == 1)
+    check("a file that is not in the book belongs to no chapter",
+          chapters.mark(in: folder.appendingPathComponent("elsewhere.mp3"), at: 5) == nil)
+    check("previous early in a chapter goes back one",
+          chapters.previous(elapsedInMark: 1) == 0)
+    check("previous well into a chapter starts it again",
+          chapters.previous(elapsedInMark: 40) == 1)
+    check("previous on the first chapter starts it again",
+          PlaybackQueue(marks: chapters.marks, current: 0).previous(elapsedInMark: 1) == 0)
+    check("a chapter file is found by its file",
+          chapters.mark(in: files[2], at: 12) == 2)
+
+    let joined = folder.appendingPathComponent("Kniha.m4b")
+    let markers = PlaybackQueue(marks: [0.0, 300, 900].enumerated().map {
+        PlaybackQueue.Mark(file: joined, start: $0.element, title: "Kapitola \($0.offset + 1)")
+    }, current: 0)
+    check("in one joined file, the chapter follows the time",
+          markers.mark(in: joined, at: 450) == 1)
+    check("landing a hair before a chapter's start counts as that chapter",
+          markers.mark(in: joined, at: 299.9) == 1)
+    check("but well before it is still the chapter before",
+          markers.mark(in: joined, at: 299) == 0)
+    check("the last chapter runs to the end",
+          markers.mark(in: joined, at: 5000) == 2)
+    check("time into a chapter is counted from its start",
+          markers.elapsed(inMark: 1, at: 450) == 150)
+    check("a chapter's length ends where the next begins",
+          markers.duration(ofMark: 1, fileDuration: 1200) == 600)
+    check("the last chapter's length ends with the file",
+          markers.duration(ofMark: 2, fileDuration: 1200) == 300)
+    check("an out-of-range chapter is refused, not a crash",
+          PlaybackQueue(marks: markers.marks, current: 9).current == 2)
+    check("dragging to a point in a chapter lands at that time in the file",
+          markers.time(inMark: 1, elapsed: 100, fileDuration: 1200) == 400)
+    check("dragging past the end of a chapter stays inside it",
+          markers.time(inMark: 1, elapsed: 9999, fileDuration: 1200) < 900)
+    check("dragging to the very end stays in the chapter, not the next one",
+          markers.mark(in: joined, at: markers.time(inMark: 1, elapsed: 600,
+                                                    fileDuration: 1200)) == 1)
+    check("dragging before the start lands on the start",
+          markers.time(inMark: 1, elapsed: -5, fileDuration: 1200) == 300)
+    check("with the file length not known yet, the drag is still honoured",
+          markers.time(inMark: 2, elapsed: 50, fileDuration: 0) == 950)
+    check("in a joined file, the end of the file is the end of the book",
+          markers.nextStartsNewFile == false && chapters.nextStartsNewFile == true)
+    check("an empty queue has nothing to play",
+          PlaybackQueue(marks: [], current: 0).next() == nil)
+}
+
+print("\n=== how finished is said ===")
+check("a finished row says so first, in words",
+      LibraryFormat.withFinished("12 minutes", isFinished: true) == "Listened to · 12 minutes")
+check("an unfinished row is unchanged",
+      LibraryFormat.withFinished("12 minutes", isFinished: false) == "12 minutes")
+
+print("\n=== where the listener is ===")
+check("minutes and seconds of the chapter",
+      LibraryFormat.position(elapsed: 185, length: 760) == "3:05 of 12:40")
+check("an hour-long chapter shows its hours",
+      LibraryFormat.position(elapsed: 3725, length: 4000) == "1:02:05 of 1:06:40")
+check("a length not known yet shows only where we are",
+      LibraryFormat.position(elapsed: 12, length: 0) == "0:12")
+check("nonsense time is not shown as nonsense",
+      LibraryFormat.position(elapsed: .nan, length: .infinity) == "0:00")
+
+print("\n=== the sidebar follows what is playing ===")
+MainActor.assumeIsolated {
+    let json = """
+    {"title":"Kniha","author":"A","folder":"/x/Kniha","kind":"chapters",\
+    "chapter_count":3,"total_seconds":90.0,"created":"2026-09-28","chapters":[\
+    {"title":"Prvá","seconds":30,"file":"01.mp3"},{"title":"Druhá","seconds":30,"file":"02.mp3"},\
+    {"title":"Tretia","seconds":30,"file":"03.mp3"}]}
+    """
+    let playing = try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(json.utf8))
+    let model = ConversionModel()
+
+    model.selection = .chapter(book: playing, index: 0)
+    model.follow(playingChapter: 1, of: playing.id, from: 0)
+    check("looking at the chapter that was playing, the page moves with it",
+          model.selection == .chapter(book: playing, index: 1))
+
+    model.follow(playingChapter: 0, of: playing.id, from: 1)
+    check("going back a chapter moves the page back too",
+          model.selection == .chapter(book: playing, index: 0))
+
+    model.selection = .chapter(book: playing, index: 2)
+    model.follow(playingChapter: 1, of: playing.id, from: 0)
+    check("reading another chapter's page, playing on does not pull it away",
+          model.selection == .chapter(book: playing, index: 2))
+
+    model.selection = .book(playing)
+    model.follow(playingChapter: 2, of: playing.id, from: 1)
+    check("looking at the whole audiobook, the view stays put",
+          model.selection == .book(playing))
+
+    model.selection = nil
+    model.follow(playingChapter: 2, of: playing.id, from: 1)
+    check("making a new audiobook, playing on does not interrupt", model.selection == nil)
+
+    model.selection = .chapter(book: playing, index: 0)
+    model.follow(playingChapter: 1, of: "/x/Another book", from: 0)
+    check("another book playing does not move this one",
+          model.selection == .chapter(book: playing, index: 0))
+    model.follow(playingChapter: 7, of: playing.id, from: 0)
+    check("a chapter that does not exist is ignored",
+          model.selection == .chapter(book: playing, index: 0))
+}
+
+print("\n=== favourites and finished ===")
+do {
+    func book(_ title: String, files: [String], folder: String = "/Users/a/Music/Audiobookify/X",
+              created: String = "2026-09-01") -> SidecarEvent.Library.Book {
+        let chapters = files.map { #"{"title":"\#($0)","seconds":60,"file":"\#($0)"}"# }
+            .joined(separator: ",")
+        let json = #"{"title":"\#(title)","author":"Dobšinský","folder":"\#(folder)","kind":"chapters","chapter_count":\#(files.count),"total_seconds":120,"created":"\#(created)","chapters":[\#(chapters)]}"#
+        return try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(json.utf8))
+    }
+    let povesti = book("Povesti", files: ["01.mp3", "02.mp3"])
+
+    check("the same book on another Mac is the same book",
+          ListeningKey.book(povesti)
+            == ListeningKey.book(book("Povesti", files: ["01.mp3", "02.mp3"],
+                                      folder: "/Users/b/Music/Audiobookify/X")))
+    check("a different book is a different book",
+          ListeningKey.book(povesti) != ListeningKey.book(book("Rozprávky", files: ["01.mp3"],
+                                                              folder: "/a/Rozprávky")))
+    check("two untitled books do not share their marks",
+          ListeningKey.book(book("Audiobook", files: ["01 Part 1.mp3"], folder: "/a/Audiobook"))
+            != ListeningKey.book(book("Audiobook", files: ["01 Part 1.mp3"],
+                                      folder: "/a/Audiobook (2)")))
+    let stamped = try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(
+        #"{"id":"7f3c","title":"Audiobook","author":"Unknown","folder":"/a/Audiobook","kind":"chapters","chapter_count":1,"total_seconds":60,"created":"x","chapters":[]}"#.utf8))
+    let reusedName = try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(
+        #"{"id":"a91e","title":"Audiobook","author":"Unknown","folder":"/a/Audiobook","kind":"chapters","chapter_count":1,"total_seconds":60,"created":"y","chapters":[]}"#.utf8))
+    check("a book made later under a reused folder name does not inherit marks",
+          ListeningKey.book(stamped) != ListeningKey.book(reusedName))
+    let copied = try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(
+        #"{"id":"7f3c","title":"Audiobook","author":"Unknown","folder":"/b/Renamed","kind":"chapters","chapter_count":1,"total_seconds":60,"created":"x","chapters":[]}"#.utf8))
+    check("a copied or renamed folder keeps its marks", ListeningKey.book(stamped) == ListeningKey.book(copied))
+    check("a book made before ids existed still has a key of its own",
+          ListeningKey.book(povesti).hasPrefix("book:"))
+    let long = book(String(repeating: "Prostonárodné slovenské povesti ", count: 6),
+                    files: ["01.mp3"],
+                    folder: "/a/" + String(repeating: "Prostonárodné slovenské povesti ", count: 6))
+    check("a key fits iCloud's limit however long the title",
+          ListeningKey.book(long).utf8.count <= 64)
+
+    var record = ListeningRecord()
+    check("a new book is not a favourite", !record.isFavourite)
+    check("a new book is not finished", !record.isFinished(povesti))
+
+    record = record.finishing(chapter: "01.mp3", at: 10)
+    check("finishing one chapter marks that chapter", record.isFinished(chapter: "01.mp3"))
+    check("but not the book while a chapter is left", !record.isFinished(povesti))
+    record = record.finishing(chapter: "02.mp3", at: 11)
+    check("every chapter finished is the book finished", record.isFinished(povesti))
+
+    let unmarked = record.unfinishing(chapter: "02.mp3", at: 12)
+    check("marking a chapter as not finished un-finishes the book too",
+          !unmarked.isFinished(povesti) && unmarked.isFinished(chapter: "01.mp3"))
+
+    let whole = ListeningRecord().finishingBook(povesti, at: 20)
+    check("marking the whole book finishes every chapter",
+          whole.isFinished(chapter: "01.mp3") && whole.isFinished(chapter: "02.mp3"))
+    check("marking the whole book not finished clears every chapter",
+          !whole.unfinishingBook(povesti, at: 21).isFinished(chapter: "01.mp3"))
+
+    let loved = ListeningRecord().favouriting(true, at: 5)
+    check("a book can be made a favourite", loved.isFavourite)
+    check("and stops being one", !loved.favouriting(false, at: 6).isFavourite)
+
+    let older = ListeningRecord().favouriting(true, at: 100)
+    let newer = ListeningRecord().favouriting(false, at: 200)
+    check("between two Macs, the later change wins", !older.merged(with: newer).isFavourite)
+    check("whichever side it arrives from", !newer.merged(with: older).isFavourite)
+
+    let macA = ListeningRecord().finishing(chapter: "03.mp3", at: 100)
+    let macB = ListeningRecord().favouriting(true, at: 200)
+    for merged in [macA.merged(with: macB), macB.merged(with: macA)] {
+        check("one Mac's favourite does not wipe the other's listened chapter",
+              merged.isFavourite && merged.isFinished(chapter: "03.mp3"))
+    }
+    let unmarked2 = macA.unfinishing(chapter: "03.mp3", at: 300)
+    check("a later 'not listened to' from another Mac still wins",
+          !macA.merged(with: unmarked2).isFinished(chapter: "03.mp3")
+          && !unmarked2.merged(with: macA).isFinished(chapter: "03.mp3"))
+    let tieA = ListeningRecord().favouriting(true, at: 50)
+    let tieB = ListeningRecord().favouriting(false, at: 50)
+    check("two Macs changing at the same moment agree on the result",
+          tieA.merged(with: tieB) == tieB.merged(with: tieA))
+
+    check("a record survives being saved and read back",
+          ListeningRecord.decode(whole.encoded()) == whole)
+    check("damaged saved data reads as a fresh record, not a crash",
+          ListeningRecord.decode(Data("not json".utf8)) == nil)
+    check("a book with no chapters is never finished",
+          !ListeningRecord().finishing(chapter: "x", at: 1).isFinished(book("E", files: [])))
+}
+
+print("\n=== remembered on this Mac, shared through iCloud ===")
+final class MemoryShelf: ListeningShelf {
+    var values: [String: Data] = [:]
+    func data(forKey key: String) -> Data? { values[key] }
+    func set(_ data: Data, forKey key: String) { values[key] = data }
+    var keys: [String] { Array(values.keys) }
+}
+MainActor.assumeIsolated {
+    let json = #"{"title":"Povesti","author":"Dobšinský","folder":"/a/Povesti","kind":"chapters","chapter_count":2,"total_seconds":120,"created":"x","chapters":[{"title":"1","seconds":60,"file":"01.mp3"},{"title":"2","seconds":60,"file":"02.mp3"}]}"#
+    let povesti = try! JSONDecoder().decode(SidecarEvent.Library.Book.self, from: Data(json.utf8))
+    let key = ListeningKey.book(povesti)
+    var clock = 1000.0
+    let local = MemoryShelf(), cloud = MemoryShelf()
+    let store = ListeningStore(local: local, cloud: cloud, now: { clock })
+
+    store.setFavourite(true, for: povesti)
+    check("a favourite is kept on this Mac", local.values[key] != nil)
+    check("and handed to iCloud", cloud.values[key] == local.values[key])
+    check("and shows straight away", store.isFavourite(povesti))
+
+    clock += 1
+    store.finished(chapter: "01.mp3", of: povesti)
+    check("listening to the end marks the chapter", store.isFinished(chapter: "01.mp3", of: povesti))
+    clock += 1
+    store.setFinished(true, for: povesti)
+    check("marking the book finishes it", store.isFinished(povesti))
+
+    let reopened = ListeningStore(local: local, cloud: MemoryShelf(), now: { clock })
+    check("everything is still there after quitting", reopened.isFinished(povesti)
+          && reopened.isFavourite(povesti))
+
+    let otherMac = ListeningRecord().favouriting(false, at: clock + 50)
+    cloud.values[key] = otherMac.encoded()
+    store.cloudChanged(keys: [key])
+    check("a later change from another Mac arrives", !store.isFavourite(povesti))
+    check("without losing what this Mac had listened to", store.isFinished(povesti))
+    check("and is kept on this Mac too",
+          ListeningRecord.decode(local.values[key]!).map { !$0.isFavourite } == true)
+    check("and what this Mac adds is handed back to iCloud",
+          ListeningRecord.decode(cloud.values[key]!)?.isFinished(povesti) == true)
+
+    cloud.values[key] = ListeningRecord().favouriting(true, at: 1).encoded()
+    store.cloudChanged(keys: [key])
+    check("an older change from another Mac does not undo a newer one here",
+          !store.isFavourite(povesti))
+
+    cloud.values["book:elsewhere|x"] = Data("garbage".utf8)
+    store.cloudChanged(keys: ["book:elsewhere|x"])
+    check("damaged data from iCloud is ignored, not a crash", !store.isFavourite(povesti))
+
+    let emptyCloud = MemoryShelf()
+    emptyCloud.values[key] = ListeningRecord().favouriting(true, at: 99999).encoded()
+    let fresh = ListeningStore(local: MemoryShelf(), cloud: emptyCloud, now: { clock })
+    check("a new Mac picks up what iCloud already has", fresh.isFavourite(povesti))
+
+    let offline = MemoryShelf()
+    offline.values[key] = ListeningRecord().favouriting(true, at: 5).encoded()
+    let lateCloud = MemoryShelf()
+    _ = ListeningStore(local: offline, cloud: lateCloud, now: { clock })
+    check("what was kept before iCloud was on is handed to it at launch",
+          lateCloud.values[key] != nil)
+
+    let newerApp = MemoryShelf()
+    newerApp.values[key] = Data(#"{"a format":"from a newer version"}"#.utf8)
+    _ = ListeningStore(local: offline, cloud: newerApp, now: { clock })
+    check("iCloud data this version cannot read is left alone, not overwritten",
+          newerApp.values[key] == Data(#"{"a format":"from a newer version"}"#.utf8))
+}
+
 check("installation check does not crash",
       Sharing.isLocalSendInstalled == Sharing.isLocalSendInstalled)
 

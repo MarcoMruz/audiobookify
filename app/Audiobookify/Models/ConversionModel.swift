@@ -85,6 +85,23 @@ struct SetupState: Equatable {
         detail: "This happens once. It can be used offline afterwards.")
 }
 
+/// What the sidebar has open: a whole audiobook, or one chapter inside it.
+///
+/// One type rather than two properties because `List(selection:)` takes exactly
+/// one binding, and because "a chapter is selected" and "its book is selected"
+/// must never disagree — two properties would eventually let them.
+enum LibrarySelection: Hashable {
+    case book(SidecarEvent.Library.Book)
+    case chapter(book: SidecarEvent.Library.Book, index: Int)
+
+    var book: SidecarEvent.Library.Book {
+        switch self {
+        case .book(let book): book
+        case .chapter(let book, _): book
+        }
+    }
+}
+
 @MainActor
 @Observable
 final class ConversionModel {
@@ -94,9 +111,53 @@ final class ConversionModel {
     /// Conversions in flight or recently finished, in the order they were
     /// started. Replaced by id as the converter reports each change.
     private(set) var jobs: [ConversionJob] = []
-    /// Which audiobook the sidebar has selected. `nil` means "make a new one",
-    /// which is what the reader sees on a first run with an empty library.
-    var selected: SidecarEvent.Library.Book?
+    /// What the sidebar has open. `nil` means "make a new one", which is what
+    /// the reader sees on a first run with an empty library.
+    var selection: LibrarySelection?
+
+    /// The audiobook on show, whether the reader opened the book or one of its
+    /// chapters. The detail pane and the "is the library showing?" question
+    /// both want this and neither cares which.
+    var selectedBook: SidecarEvent.Library.Book? { selection?.book }
+
+    var selectedChapter: SidecarEvent.Library.Book.Chapter? {
+        guard case .chapter(let book, let index) = selection,
+              book.chapters.indices.contains(index) else { return nil }
+        return book.chapters[index]
+    }
+
+    /// Which chapter this is, counted the way a person counts: from one.
+    var selectedChapterNumber: Int? {
+        guard case .chapter(_, let index) = selection else { return nil }
+        return index + 1
+    }
+
+    /// Open an audiobook from the sidebar.
+    ///
+    /// A book of chapters opens onto its first chapter, because that is the one
+    /// thing the reader can act on immediately; a joined audiobook has no
+    /// chapters to open onto and shows itself.
+    func choose(_ book: SidecarEvent.Library.Book) {
+        selection = book.hasChaptersToShow ? .chapter(book: book, index: 0)
+                                           : .book(book)
+    }
+
+    /// Keep the chapter page on the chapter that is playing, when the reader is
+    /// looking at the one that was playing. Anywhere else -- another chapter's
+    /// page, the whole audiobook, a new conversion -- playing on must not pull
+    /// the window away from what she is doing.
+    func follow(playingChapter index: Int, of bookID: String, from previous: Int) {
+        guard case .chapter(let book, let shown) = selection, book.id == bookID,
+              shown == previous, shown != index,
+              book.chapters.indices.contains(index) else { return }
+        selection = .chapter(book: book, index: index)
+    }
+
+    /// Step back up from a chapter to the audiobook it belongs to.
+    func showWholeAudiobook() {
+        guard let book = selection?.book else { return }
+        selection = .book(book)
+    }
 
     var speed: ReadingSpeed = .normal
     var outputStyle: OutputStyle = .separateChapters
@@ -107,9 +168,17 @@ final class ConversionModel {
     /// there was no way to fix it from the app.
     var spokenLanguage: BookLanguage = .english
 
-    /// Set when a zip has been prepared for sharing; the view picks it up and
+    /// Set when a shareable file has been prepared; the view picks it up and
     /// opens the share sheet, then clears it.
     var shareRequest: URL?
+
+    /// A failure that arrived while an audiobook was selected.
+    ///
+    /// The problem *screen* cannot be reached from there: the library pane owns
+    /// the detail area whenever something is selected, so setting `screen` puts
+    /// the message somewhere nobody will ever look. That is what made the share
+    /// button appear dead — it failed silently, every time.
+    var libraryProblem: PlainError?
 
     /// Which chapters are ticked. Everything is ticked when a book is opened,
     /// because converting the whole book is what almost everyone wants and
@@ -126,6 +195,10 @@ final class ConversionModel {
         jobs.filter(\.isWaiting).sorted { $0.queuePosition < $1.queuePosition }
     }
     var finishedJobs: [ConversionJob] { jobs.filter { $0.state.isSettled } }
+
+    /// Feed one event straight in. Exists so event routing can be exercised
+    /// without a running converter.
+    func receiveForTesting(_ event: SidecarEvent) { handle(event) }
 
     /// Seed the chapter state directly. Exists so the selection rules can be
     /// exercised without a running converter.
@@ -244,12 +317,21 @@ final class ConversionModel {
     }
 
     func showNewConversion() {
-        selected = nil
+        selection = nil
         startOver()
     }
 
     func refreshLibrary() {
         perform { try await $0.requestLibrary() }
+    }
+
+    /// Share one file that already exists.
+    ///
+    /// Unlike a whole folder of chapters, a single file needs no zip and no
+    /// trip to the converter: it is on disk, so the share sheet can have it
+    /// immediately.
+    func share(_ file: URL) {
+        shareRequest = file
     }
 
     func prepareForSharing(_ book: SidecarEvent.Library.Book) {
@@ -329,22 +411,44 @@ final class ConversionModel {
 
         case .library(let listing):
             library = listing.books
-            // A selection whose folder has since gone is worse than none.
-            if let current = selected, !listing.books.contains(where: { $0.id == current.id }) {
-                selected = nil
+            // A selection whose folder has since gone is worse than none, and a
+            // book that is still here may have been remade with different
+            // chapters, so the selection is rebuilt from the fresh copy.
+            if let current = selection?.book {
+                if let fresh = listing.books.first(where: { $0.id == current.id }) {
+                    selection = _refreshed(selection, with: fresh)
+                } else {
+                    selection = nil
+                }
             }
 
         case .packaged(let path):
             shareRequest = URL(fileURLWithPath: path)
 
         case .failed(let error):
-            screen = .problem(error)
+            // Where the reader is actually looking decides where this goes. The
+            // problem screen lives in the conversion pane, and the library pane
+            // covers it whenever an audiobook is selected.
+            if selection != nil {
+                libraryProblem = error
+            } else {
+                screen = .problem(error)
+            }
 
         // Conversion progress now arrives as `job` events; the older
         // single-conversion events are no longer part of the flow.
         case .progress, .cancelled, .stage, .updates, .unknown:
             break
         }
+    }
+
+    /// Carry a selection across a library refresh, dropping to the whole book
+    /// if the chapter it pointed at is no longer there.
+    private func _refreshed(_ selection: LibrarySelection?,
+                            with book: SidecarEvent.Library.Book) -> LibrarySelection {
+        guard case .chapter(_, let index) = selection,
+              book.chapters.indices.contains(index) else { return .book(book) }
+        return .chapter(book: book, index: index)
     }
 
     /// "18 MB of 63 MB" reads better than a bare percentage: it tells the

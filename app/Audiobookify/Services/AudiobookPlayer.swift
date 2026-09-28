@@ -1,0 +1,296 @@
+import AVFoundation
+import Observation
+
+/// Plays an audiobook from the library inside the app: the chapter files where
+/// they already are, so listening never means going to find them first.
+///
+/// One player for the whole app. Opening another chapter or another book moves
+/// it rather than starting a second one over the top.
+@MainActor
+@Observable
+final class AudiobookPlayer {
+    private(set) var bookID: String?
+    private(set) var bookTitle = ""
+    private(set) var queue = PlaybackQueue(marks: [], current: 0)
+    /// Read from the player itself, never set by hand: a button that says
+    /// "Pause" while nothing is playing is worse than no button.
+    private(set) var isPlaying = false
+    private(set) var elapsed: Double = 0
+    private(set) var chapterLength: Double = 0
+    var problem: PlainError?
+
+    /// Called whenever playback moves to another chapter -- by the buttons, at
+    /// the end of a chapter file, or across a marker in a joined file -- with
+    /// the book, the new chapter and the one before it, so the window can
+    /// follow along.
+    var onChapterChange: ((String, Int, Int) -> Void)?
+
+    /// Called when a chapter file has been listened to its end, with the book
+    /// and the file's name.
+    var onChapterFinished: ((String, String) -> Void)?
+
+    private let player = AVPlayer()
+    private var loadedFile: URL?
+    /// Set while a jump is under way. Until it lands, the clock still reports
+    /// the old position, which in a joined file would read as the previous
+    /// chapter and send the window straight back to it.
+    private var isSeeking = false
+    /// A newer jump cancels an older one, whose completion still arrives; only
+    /// the latest may say the jump is over.
+    private var jumpCount = 0
+    /// Pressing play on two books in quick succession must end on the second,
+    /// even if the first takes longer to open.
+    private var playRequest = 0
+    private var fileDuration: Double = 0
+    private var timeObserver: Any?
+    private var observers: [NSObjectProtocol] = []
+    private var statusObservation: NSKeyValueObservation?
+    private var itemObservation: NSKeyValueObservation?
+
+    init() {
+        timeObserver = player.addPeriodicTimeObserver(
+            forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
+        ) { [weak self] time in
+            MainActor.assumeIsolated { self?.tick(time.seconds) }
+        }
+        statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
+            let playing = player.timeControlStatus != .paused
+            DispatchQueue.main.async { self?.isPlaying = playing }
+        }
+        let center = NotificationCenter.default
+        observers = [
+            center.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: nil,
+                               queue: .main) { [weak self] note in
+                MainActor.assumeIsolated { self?.itemEnded(note.object as? AVPlayerItem) }
+            },
+            center.addObserver(forName: .AVPlayerItemFailedToPlayToEndTime, object: nil,
+                               queue: .main) { [weak self] note in
+                MainActor.assumeIsolated { self?.itemFailed(note.object as? AVPlayerItem) }
+            },
+        ]
+    }
+
+    var isActive: Bool { bookID != nil }
+
+    func isPlaying(_ book: SidecarEvent.Library.Book) -> Bool { bookID == book.id }
+
+    func isCurrent(_ book: SidecarEvent.Library.Book, chapter index: Int) -> Bool {
+        isPlaying(book) && !book.isSingleFile && queue.current == index
+    }
+
+    /// Start `book` at chapter `index`. A joined file's chapters are read from
+    /// its own chapter markers; without any, it plays as one long chapter.
+    func play(_ book: SidecarEvent.Library.Book, chapter index: Int = 0) async {
+        playRequest += 1
+        let request = playRequest
+        let marks = book.isSingleFile
+            ? await Self.markers(in: book)
+            : book.chapters.map { PlaybackQueue.Mark(file: $0.url(in: book), start: 0,
+                                                     title: $0.title) }
+        guard request == playRequest else { return }
+        let queue = PlaybackQueue(marks: marks, current: index)
+        guard let first = queue.currentMark else {
+            problem = .nothingToPlay
+            return
+        }
+        guard Self.exists(first.file) else {
+            problem = .audioFileMissing
+            return
+        }
+        // Loaded afresh even when it is the same file name: the book may have
+        // been made again since.
+        unload()
+        bookID = book.id
+        bookTitle = book.title
+        self.queue = queue
+        go(to: queue.current)
+    }
+
+    func pause() { player.pause() }
+
+    func resume() {
+        guard loadedFile != nil else { return }
+        player.play()
+    }
+
+    func next() {
+        guard let index = queue.next() else { return }
+        go(to: playable(from: index) ?? index)
+    }
+
+    func previous() {
+        go(to: queue.previous(elapsedInMark: elapsed))
+    }
+
+    /// Jump to a point in the chapter playing, as dragged on the progress bar.
+    func seek(toElapsed seconds: Double) {
+        let time = queue.time(inMark: queue.current, elapsed: seconds,
+                              fileDuration: fileDuration)
+        jump(to: time)
+        elapsed = queue.elapsed(inMark: queue.current, at: time)
+    }
+
+    /// Stop and forget the book: at its end, when it leaves the library, or
+    /// when a file cannot be played.
+    func stop() {
+        playRequest += 1
+        unload()
+        bookID = nil
+        bookTitle = ""
+        queue = PlaybackQueue(marks: [], current: 0)
+        elapsed = 0
+        chapterLength = 0
+    }
+
+    // MARK: - moving around
+
+    private func go(to index: Int) {
+        let target = queue.moved(to: index)
+        guard let mark = target.currentMark else { return }
+
+        // Checked before anything moves, so a missing chapter leaves the reader
+        // exactly where she was rather than on a page for audio that is not there.
+        if loadedFile != mark.file {
+            guard Self.exists(mark.file) else {
+                problem = .audioFileMissing
+                return
+            }
+            load(mark.file)
+        }
+
+        let before = queue.current
+        queue = target
+        announce(from: before)
+        jump(to: mark.start)
+        elapsed = 0
+        chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
+        player.play()
+    }
+
+    private func load(_ file: URL) {
+        let item = AVPlayerItem(url: file)
+        itemObservation = item.observe(\.status) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            DispatchQueue.main.async { self?.itemFailed(item) }
+        }
+        player.replaceCurrentItem(with: item)
+        loadedFile = file
+        fileDuration = 0
+        Task { await loadDuration(of: item) }
+    }
+
+    private func unload() {
+        player.pause()
+        itemObservation = nil
+        player.replaceCurrentItem(with: nil)
+        loadedFile = nil
+        fileDuration = 0
+    }
+
+    private func jump(to seconds: Double) {
+        isSeeking = true
+        jumpCount += 1
+        let this = jumpCount
+        player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
+                    toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] _ in
+            DispatchQueue.main.async {
+                guard let self, self.jumpCount == this else { return }
+                self.isSeeking = false
+            }
+        }
+    }
+
+    private func loadDuration(of item: AVPlayerItem) async {
+        guard let duration = try? await item.asset.load(.duration),
+              player.currentItem === item else { return }
+        fileDuration = duration.seconds.isFinite ? duration.seconds : 0
+        chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
+    }
+
+    private func tick(_ seconds: Double) {
+        guard let file = loadedFile, seconds.isFinite, !isSeeking else { return }
+        if let index = queue.mark(in: file, at: seconds), index != queue.current {
+            let before = queue.current
+            queue = queue.moved(to: index)
+            chapterLength = queue.duration(ofMark: index, fileDuration: fileDuration)
+            announce(from: before)
+        }
+        elapsed = queue.elapsed(inMark: queue.current, at: seconds)
+    }
+
+    private func itemEnded(_ item: AVPlayerItem?) {
+        guard item === player.currentItem else { return }
+        if let bookID, let file = loadedFile {
+            onChapterFinished?(bookID, file.lastPathComponent)
+        }
+        // The end of the book -- or of a joined file, whose remaining chapters
+        // are behind us, not ahead. Back to "Play from the start".
+        guard let index = queue.next(), queue.nextStartsNewFile else {
+            stop()
+            return
+        }
+        // A missing chapter is skipped rather than left as a dead end: the
+        // rest of the book is still worth hearing. With nothing left, it stops.
+        guard let next = playable(from: index) else {
+            stop()
+            problem = .audioFileMissing
+            return
+        }
+        if next != index { problem = .audioFileMissing }
+        go(to: next)
+    }
+
+    /// The first chapter from `index` on whose file is still there.
+    private func playable(from index: Int) -> Int? {
+        queue.marks.indices.first { $0 >= index && Self.exists(queue.marks[$0].file) }
+    }
+
+    private func itemFailed(_ item: AVPlayerItem?) {
+        guard item === player.currentItem else { return }
+        stop()
+        problem = .couldNotPlay
+    }
+
+    private func announce(from before: Int) {
+        guard let bookID, before != queue.current else { return }
+        onChapterChange?(bookID, queue.current, before)
+    }
+
+    private static func exists(_ file: URL) -> Bool {
+        FileManager.default.fileExists(atPath: file.path)
+    }
+
+    /// A joined file's chapters, from the chapter markers written into it.
+    private static func markers(in book: SidecarEvent.Library.Book) async -> [PlaybackQueue.Mark] {
+        guard let file = book.chapters.first?.url(in: book) else { return [] }
+        let asset = AVURLAsset(url: file)
+        let groups = await chapterGroups(of: asset)
+        guard !groups.isEmpty else {
+            return [PlaybackQueue.Mark(file: file, start: 0, title: book.title)]
+        }
+        var marks: [PlaybackQueue.Mark] = []
+        for (number, group) in groups.enumerated() {
+            let title = try? await AVMetadataItem.metadataItems(
+                from: group.items, filteredByIdentifier: .commonIdentifierTitle
+            ).first?.load(.stringValue)
+            marks.append(PlaybackQueue.Mark(file: file, start: group.timeRange.start.seconds,
+                                            title: title ?? "Chapter \(number + 1)"))
+        }
+        return marks
+    }
+
+    /// The converter writes chapter titles with no language ("und"), which a
+    /// lookup by the reader's preferred languages never matches -- so it falls
+    /// back to whatever languages the file itself has.
+    private static func chapterGroups(of asset: AVURLAsset) async -> [AVTimedMetadataGroup] {
+        let preferred = (try? await asset.loadChapterMetadataGroups(
+            bestMatchingPreferredLanguages: Locale.preferredLanguages)) ?? []
+        if !preferred.isEmpty { return preferred }
+        for locale in (try? await asset.load(.availableChapterLocales)) ?? [] {
+            let groups = (try? await asset.loadChapterMetadataGroups(
+                withTitleLocale: locale, containingItemsWithCommonKeys: [])) ?? []
+            if !groups.isEmpty { return groups }
+        }
+        return []
+    }
+}

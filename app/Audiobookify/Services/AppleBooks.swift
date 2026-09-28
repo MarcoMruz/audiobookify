@@ -58,6 +58,18 @@ enum AppleBooks {
         return .ready(URL(fileURLWithPath: book.folder).appendingPathComponent(name))
     }
 
+    /// One chapter, on its own, can never go to Apple Books.
+    ///
+    /// Books wants a single joined audiobook. Handed one chapter of an
+    /// audiobook it sees an audio file with no chapters and no place to
+    /// remember, and Music claims it as a song. The button is still offered, so
+    /// that pressing it explains the one thing to do about it rather than
+    /// leaving the reader wondering where it went.
+    static func readinessForChapter(
+        of book: SidecarEvent.Library.Book) -> Readiness {
+        .notPossible(.notAJoinedFile)
+    }
+
     /// The same question, answered against the folder as it actually is.
     static func readiness(for book: SidecarEvent.Library.Book) -> Readiness {
         let contents = (try? FileManager.default.contentsOfDirectory(

@@ -2,14 +2,20 @@ import SwiftUI
 
 struct ContentView: View {
     @Bindable var model: ConversionModel
+    let player: AudiobookPlayer
+    let listening: ListeningStore
 
     @State private var isSharing = false
     @State private var shareItems: [URL] = []
 
     var body: some View {
         NavigationSplitView {
-            LibrarySidebar(model: model)
+            LibrarySidebar(model: model, listening: listening)
                 .frame(minWidth: 230, idealWidth: 260)
+                // Pausing must never depend on finding the right page again.
+                .safeAreaInset(edge: .bottom) {
+                    if player.isActive { NowPlayingBar(model: model, player: player) }
+                }
         } detail: {
             detail
                 .padding(28)
@@ -25,6 +31,22 @@ struct ContentView: View {
         }
         .frame(minHeight: 620)
         .animation(.easeInOut(duration: 0.2), value: model.screen)
+        .onChange(of: model.library) { _, books in
+            // An audiobook deleted from the library must not go on talking with
+            // nothing on screen to stop it.
+            if let playing = player.bookID, !books.contains(where: { $0.id == playing }) {
+                player.stop()
+            }
+        }
+        // Shown from here rather than from the library pages, because a chapter
+        // can fail while the reader is on any screen at all.
+        .alert(player.problem?.message ?? "",
+               isPresented: Binding(get: { player.problem != nil },
+                                    set: { if !$0 { player.problem = nil } })) {
+            Button("All right") { player.problem = nil }
+        } message: {
+            Text(player.problem?.suggestion ?? "")
+        }
         .onChange(of: model.shareRequest) { _, request in
             guard let request else { return }
             shareItems = [request]
@@ -38,9 +60,13 @@ struct ContentView: View {
     /// reader can queue another book or browse the library while they work.
     @ViewBuilder
     private var detail: some View {
-        if let book = model.selected {
-            LibraryDetailView(book: book, model: model)
-        } else {
+        switch model.selection {
+        case .book(let book):
+            LibraryDetailView(book: book, model: model, player: player, listening: listening)
+        case .chapter(let book, let index):
+            ChapterDetailView(book: book, index: index, model: model, player: player,
+                              listening: listening)
+        case nil:
             conversion
         }
     }

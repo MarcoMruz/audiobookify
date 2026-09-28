@@ -5,6 +5,8 @@ import SwiftUI
 struct LibraryDetailView: View {
     let book: SidecarEvent.Library.Book
     @Bindable var model: ConversionModel
+    let player: AudiobookPlayer
+    let listening: ListeningStore
 
     /// Whether this audiobook can go to Apple Books. Read from the folder
     /// rather than derived, because the answer lives on disk: the file can be
@@ -13,6 +15,15 @@ struct LibraryDetailView: View {
     /// Books declining the file is worth saying, but it is not worth taking
     /// over the window: the audiobook itself is fine either way.
     @State private var handOffProblem: PlainError?
+
+    /// The same treatment for anything the converter reports while this pane is
+    /// showing — a failed share, most often.
+    private var problem: PlainError? { handOffProblem ?? model.libraryProblem }
+
+    private func dismissProblem() {
+        handOffProblem = nil
+        model.libraryProblem = nil
+    }
 
     var body: some View {
         VStack(spacing: 22) {
@@ -30,25 +41,41 @@ struct LibraryDetailView: View {
                 Text(book.author)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Text(LibraryFormat.summary(book))
+                Text(LibraryFormat.withFinished(LibraryFormat.summary(book),
+                                                isFinished: listening.isFinished(book)))
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
             .frame(maxWidth: 420)
 
+            PlayerControls(book: book, chapter: nil, player: player)
+
             HStack(spacing: 12) {
-                Button("Send to my phone") { model.prepareForSharing(book) }
-                    .buttonStyle(.borderedProminent)
-                if case .ready(let audiobook) = appleBooks {
-                    Button(AppleBooks.addButtonTitle) {
+                Button(ChapterActions.sendToPhone) { model.prepareForSharing(book) }
+                // Always offered, never hidden. A button that vanishes leaves
+                // the reader hunting for it; one that explains itself when
+                // pressed tells her the single thing to do about it.
+                Button(AppleBooks.addButtonTitle) {
+                    switch appleBooks {
+                    case .ready(let audiobook):
                         AppleBooks.add(audiobook) { handOffProblem = $0 }
+                    case .notPossible(let why):
+                        handOffProblem = why
+                    case nil:
+                        break
                     }
                 }
-                Button("Show me where it is") {
+                Button(ChapterActions.showInFinder) {
                     NSWorkspace.shared.activateFileViewerSelecting(
                         [URL(fileURLWithPath: book.folder)])
                 }
             }
+
+            ListeningMarks(isFavourite: listening.isFavourite(book),
+                           isFinished: listening.isFinished(book),
+                           canMarkListened: !book.chapters.isEmpty,
+                           setFavourite: { listening.setFavourite($0, for: book) },
+                           setFinished: { listening.setFinished($0, for: book) })
 
             Text(book.isSingleFile
                  ? "One file that remembers your place."
@@ -61,12 +88,12 @@ struct LibraryDetailView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(28)
         .task(id: book.id) { appleBooks = AppleBooks.readiness(for: book) }
-        .alert(handOffProblem?.message ?? "",
-               isPresented: Binding(get: { handOffProblem != nil },
-                                    set: { if !$0 { handOffProblem = nil } })) {
-            Button("All right") { handOffProblem = nil }
+        .alert(problem?.message ?? "",
+               isPresented: Binding(get: { problem != nil },
+                                    set: { if !$0 { dismissProblem() } })) {
+            Button("All right") { dismissProblem() }
         } message: {
-            Text(handOffProblem?.suggestion ?? "")
+            Text(problem?.suggestion ?? "")
         }
     }
 }

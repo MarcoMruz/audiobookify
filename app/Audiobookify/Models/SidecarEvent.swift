@@ -126,16 +126,56 @@ enum SidecarEvent: Decodable, Sendable {
             let chapterCount: Int
             let totalSeconds: Double
             let created: String
+            /// One entry per audio file, in playing order. Empty when talking
+            /// to a converter older than this list, which is why nothing here
+            /// may assume it is populated.
+            let chapters: [Chapter]
+            /// Stamped by the converter when the book was made and never reused.
+            /// Empty for a book made before that, or from an older converter.
+            let stableID: String
+
+            var isSingleFile: Bool { kind == "single" }
+
+            /// Whether opening this audiobook should reveal anything. One file
+            /// is already the whole book, so there is nothing to open up.
+            var hasChaptersToShow: Bool { chapters.count > 1 }
+
+            struct Chapter: Decodable, Sendable, Equatable, Hashable, Identifiable {
+                let title: String
+                let seconds: Double
+                /// The file's name, not its path: the folder it sits in is the
+                /// book's, and storing the path twice invites the two to drift.
+                let file: String
+
+                var id: String { file }
+
+                func url(in book: Book) -> URL {
+                    URL(fileURLWithPath: book.folder).appendingPathComponent(file)
+                }
+            }
 
             /// The folder is the one thing guaranteed unique per audiobook.
             var id: String { folder }
 
-            var isSingleFile: Bool { kind == "single" }
-
             private enum CodingKeys: String, CodingKey {
-                case title, author, folder, kind, created
+                case title, author, folder, kind, created, chapters
+                case stableID = "id"
                 case chapterCount = "chapter_count"
                 case totalSeconds = "total_seconds"
+            }
+
+            init(from decoder: Decoder) throws {
+                let container = try decoder.container(keyedBy: CodingKeys.self)
+                title = try container.decode(String.self, forKey: .title)
+                author = try container.decode(String.self, forKey: .author)
+                folder = try container.decode(String.self, forKey: .folder)
+                kind = try container.decode(String.self, forKey: .kind)
+                created = try container.decode(String.self, forKey: .created)
+                chapterCount = try container.decode(Int.self, forKey: .chapterCount)
+                totalSeconds = try container.decode(Double.self, forKey: .totalSeconds)
+                chapters = try container.decodeIfPresent([Chapter].self,
+                                                        forKey: .chapters) ?? []
+                stableID = try container.decodeIfPresent(String.self, forKey: .stableID) ?? ""
             }
         }
     }
