@@ -3,7 +3,7 @@ import XCTest
 
 final class SpeakerTests: XCTestCase {
     private func speaker(_ name: String) async throws -> Speaker {
-        let phonemizer = try Phonemizer(dataDirectory: Phonemizer.bundledData)
+        let phonemizer = try Phonemizer.shared()
         return try await Speaker(
             modelURL: VoiceReference.voicesDirectory.appendingPathComponent("\(name).onnx"),
             phonemizer: phonemizer)

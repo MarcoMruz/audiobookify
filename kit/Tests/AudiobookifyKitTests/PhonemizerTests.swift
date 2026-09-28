@@ -3,7 +3,18 @@ import XCTest
 
 final class PhonemizerTests: XCTestCase {
     private func makePhonemizer() throws -> Phonemizer {
-        try Phonemizer(dataDirectory: Phonemizer.bundledData)
+        try Phonemizer.shared()
+    }
+
+    /// espeak-ng's state belongs to the whole app: initialising it a second
+    /// time frees the tables the first is still reading.
+    func testThereIsOnePhonemizerForTheWholeApp() async throws {
+        let first = try Phonemizer.shared()
+        let second = try Phonemizer.shared()
+        XCTAssertTrue(first === second)
+        let reference = VoiceReference.load().voices["sk_SK-lili-medium"]!.cases[0]
+        let got = try await first.phonemize(reference.text, voice: "sk")
+        XCTAssertEqual(got, reference.phonemes)
     }
 
     func testEverySentenceMatchesPython() async throws {

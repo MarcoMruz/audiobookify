@@ -4,12 +4,19 @@ import Foundation
 enum PhonemizerError: Error { case initialiseFailed, voiceNotFound(String) }
 
 /// Text to phonemes, sentence by sentence, exactly as Piper's Python does it
-/// (piper/phonemize_espeak.py). An actor because espeak-ng's state is global:
-/// one voice at a time, one call at a time.
+/// (piper/phonemize_espeak.py).
+///
+/// There is one for the whole app, as Piper keeps one per process. espeak-ng's
+/// state is global: initialising it a second time frees the tables a first
+/// phonemizer is still reading. Being an actor makes the calls one at a time.
 public actor Phonemizer {
     private static let languageSwitch = try! NSRegularExpression(pattern: #"\([^)]+\)"#)
 
-    public init(dataDirectory: URL) throws {
+    private static let instance = Result { try Phonemizer(dataDirectory: bundledData) }
+
+    public static func shared() throws -> Phonemizer { try instance.get() }
+
+    private init(dataDirectory: URL) throws {
         let data = try EspeakData.resolve(bundled: dataDirectory)
         // espeak-ng wants the folder that contains `espeak-ng-data`.
         guard abk_initialize(data.deletingLastPathComponent().path) == 0 else {

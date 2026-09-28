@@ -17,7 +17,7 @@ struct VoiceProbeApp: App {
                         GridRow { Text("Audio"); Text(String(format: "%.1f s", r.audioSeconds)) }
                         GridRow { Text("Synthesis"); Text(String(format: "%.1f s", r.synthSeconds)) }
                         GridRow { Text("Voice load"); Text(String(format: "%.1f s", r.loadSeconds)) }
-                        GridRow { Text("Memory"); Text(String(format: "%.0f MB", r.peakMemoryMB)) }
+                        GridRow { Text("Peak memory"); Text(String(format: "%.0f MB", r.peakMemoryMB)) }
                     }
                     .font(.body.monospacedDigit())
                 }
@@ -26,12 +26,15 @@ struct VoiceProbeApp: App {
             // `-autorun` lets a script run the measurement and read the numbers.
             .task {
                 guard ProcessInfo.processInfo.arguments.contains("-autorun") else { return }
-                await probe.measure()
-                if let r = probe.result {
-                    print(String(format: "PROBE rtf=%.2f audio=%.2fs synth=%.2fs load=%.2fs memory=%.0fMB",
-                                 r.realtimeFactor, r.audioSeconds, r.synthSeconds, r.loadSeconds, r.peakMemoryMB))
-                } else {
-                    print("PROBE status=\(probe.status)")
+                // Twice, as a person pressing the button twice would.
+                for run in 1...2 {
+                    await probe.measure()
+                    if let r = probe.result {
+                        print(String(format: "PROBE run=%d rtf=%.2f audio=%.2fs synth=%.2fs load=%.2fs peak=%.0fMB",
+                                     run, r.realtimeFactor, r.audioSeconds, r.synthSeconds, r.loadSeconds, r.peakMemoryMB))
+                    } else {
+                        print("PROBE run=\(run) status=\(probe.status)")
+                    }
                 }
             }
         }

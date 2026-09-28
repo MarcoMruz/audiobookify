@@ -15,7 +15,9 @@
 #define CLAUSE_SEMICOLON (30 | CLAUSE_INTONATION_COMMA | CLAUSE_TYPE_CLAUSE)
 
 int abk_initialize(const char *data_dir) {
-    return espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, data_dir, 0) < 0 ? -1 : 0;
+    // Without DONT_EXIT, espeak-ng ends the whole process on a data error.
+    return espeak_Initialize(AUDIO_OUTPUT_SYNCHRONOUS, 0, data_dir,
+                             espeakINITIALIZE_DONT_EXIT) < 0 ? -1 : 0;
 }
 
 int abk_set_voice(const char *voice) {
