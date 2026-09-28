@@ -10,6 +10,10 @@ to", in one silhouette. Deliberately conventional — an icon that has to be
 explained is not doing its job, and for an app asking someone to trust an
 unfamiliar download, familiar shapes are the point.
 
+The iPhone gets its own renders (``--ios``): iOS masks the icon itself, so the
+gradient runs edge to edge, plus the dark and tinted variants iOS 18 and later
+ask for, and the mark on its own for the launch screen and its animation.
+
 Equalizer bars rather than concentric arcs, which was the first attempt: arcs
 read as the WiFi glyph, and suggesting a network connection is exactly the wrong
 thing for an app whose whole promise is that it works offline.
@@ -75,6 +79,23 @@ def draw_background(context):
     Quartz.CGContextRestoreGState(context)
 
 
+#: Deep indigo for the dark variant: the same family as the light one, dark
+#: enough to sit among other dark-mode icons without glowing.
+DARK_TOP_COLOUR = (0.110, 0.094, 0.290)
+DARK_BOTTOM_COLOUR = (0.169, 0.098, 0.353)
+#: The mark on a dark icon: a pale violet, not white, as iOS's own dark icons do.
+DARK_MARK = (0.800, 0.745, 1.0)
+
+
+def draw_full_background(context, top, bottom):
+    """Edge to edge: iOS applies its own rounded mask."""
+    space = Quartz.CGColorSpaceCreateDeviceRGB()
+    gradient = Quartz.CGGradientCreateWithColorComponents(
+        space, (*bottom, 1.0, *top, 1.0), (0.0, 1.0), 2)
+    Quartz.CGContextDrawLinearGradient(
+        context, gradient, Quartz.CGPointMake(0, 0), Quartz.CGPointMake(0, CANVAS), 0)
+
+
 def draw_book(context):
     """Two pages, tapering toward a spine gap that runs the full height.
 
@@ -96,8 +117,6 @@ def draw_book(context):
     outer_x = 246.0
     outer_top, inner_top = 512.0, 424.0
     outer_bottom, inner_bottom = 296.0, 286.0
-
-    Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
 
     for direction in (-1, 1):
         def x(value):
@@ -136,7 +155,6 @@ def draw_equalizer(context):
     total = spacing * (len(heights) - 1)
     start_x = CANVAS / 2.0 - total / 2.0
 
-    Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
     for index, height in enumerate(heights):
         x = start_x + index * spacing - width / 2.0
         rounded_rect(context, x, base, width, height, width / 2.0)
@@ -144,13 +162,21 @@ def draw_equalizer(context):
 
 
 def render(path: Path) -> None:
-    space = Quartz.CGColorSpaceCreateDeviceRGB()
-    context = Quartz.CGBitmapContextCreate(
-        None, int(CANVAS), int(CANVAS), 8, 0, space,
-        Quartz.kCGImageAlphaPremultipliedLast)
-
+    context = new_canvas()
     draw_background(context)
+    Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
+    draw_mark(context)
+    save(context, path)
 
+
+def new_canvas(opaque: bool = False):
+    space = Quartz.CGColorSpaceCreateDeviceRGB()
+    alpha = Quartz.kCGImageAlphaNoneSkipLast if opaque else Quartz.kCGImageAlphaPremultipliedLast
+    return Quartz.CGBitmapContextCreate(None, int(CANVAS), int(CANVAS), 8, 0, space, alpha)
+
+
+def draw_mark(context, bars: bool = True, book: bool = True):
+    """The book and its bars, in the fill colour already set."""
     # The mark's mass sits low (the book is the heavy part), so it is nudged
     # down a little from where the numbers alone would put it. Geometric centre
     # and optical centre are not the same thing.
@@ -161,15 +187,98 @@ def render(path: Path) -> None:
     Quartz.CGContextTranslateCTM(context, CANVAS / 2.0, CANVAS / 2.0 - 24)
     Quartz.CGContextScaleCTM(context, 1.14, 1.14)
     Quartz.CGContextTranslateCTM(context, -CANVAS / 2.0, -CANVAS / 2.0)
-    draw_equalizer(context)
-    draw_book(context)
+    if bars:
+        draw_equalizer(context)
+    if book:
+        draw_book(context)
     Quartz.CGContextRestoreGState(context)
 
+
+def save(context, path: Path) -> None:
     image = Quartz.CGBitmapContextCreateImage(context)
     url = CFURLCreateWithFileSystemPath(None, str(path), kCFURLPOSIXPathStyle, False)
     destination = Quartz.CGImageDestinationCreateWithURL(url, "public.png", 1, None)
     Quartz.CGImageDestinationAddImage(destination, image, None)
     Quartz.CGImageDestinationFinalize(destination)
+
+
+#: A touch larger than on the Mac, where the mark sits inside an 824 pt tile:
+#: iOS's rounded mask takes the corners, so the mark keeps clear of the edges
+#: rather than being scaled to the full canvas (which crowded them).
+IOS_MARK_SCALE = 1.06
+
+
+def render_ios_icon(path: Path, variant: str) -> None:
+    """light / dark: opaque, edge to edge. tinted: a white mark iOS recolours."""
+    context = new_canvas(opaque=variant != "tinted")
+    if variant == "light":
+        draw_full_background(context, TOP_COLOUR, BOTTOM_COLOUR)
+        Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
+    elif variant == "dark":
+        draw_full_background(context, DARK_TOP_COLOUR, DARK_BOTTOM_COLOUR)
+        Quartz.CGContextSetRGBFillColor(context, *DARK_MARK, 1)
+    else:
+        Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
+    Quartz.CGContextSaveGState(context)
+    Quartz.CGContextTranslateCTM(context, CANVAS / 2.0, CANVAS / 2.0)
+    Quartz.CGContextScaleCTM(context, IOS_MARK_SCALE, IOS_MARK_SCALE)
+    Quartz.CGContextTranslateCTM(context, -CANVAS / 2.0, -CANVAS / 2.0)
+    draw_mark(context)
+    Quartz.CGContextRestoreGState(context)
+    save(context, path)
+
+
+def render_mark(path: Path, bars: bool = True) -> None:
+    """The white mark alone, on a clear canvas the same size as the icon, so
+    the launch screen and the animation line up with it exactly."""
+    context = new_canvas()
+    Quartz.CGContextSetRGBFillColor(context, 1, 1, 1, 1)
+    draw_mark(context, bars=bars)
+    save(context, path)
+
+
+def build_ios_assets(target: Path) -> None:
+    icon = target / "AppIcon.appiconset"
+    for folder in (icon, target / "LaunchMark.imageset", target / "LaunchBook.imageset",
+                   target / "LaunchBackground.colorset"):
+        if folder.exists():
+            shutil.rmtree(folder)
+        folder.mkdir(parents=True)
+
+    for variant in ("light", "dark", "tinted"):
+        render_ios_icon(icon / f"icon-{variant}.png", variant)
+    (icon / "Contents.json").write_text("""{
+  "images": [
+    {"filename": "icon-light.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"},
+    {"appearances": [{"appearance": "luminosity", "value": "dark"}],
+     "filename": "icon-dark.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"},
+    {"appearances": [{"appearance": "luminosity", "value": "tinted"}],
+     "filename": "icon-tinted.png", "idiom": "universal", "platform": "ios", "size": "1024x1024"}
+  ],
+  "info": {"author": "xcode", "version": 1}
+}
+""")
+
+    # At 3x the 1024 px canvas is 341 pt: the mark comes out icon-sized on the
+    # launch screen instead of filling it.
+    for name, bars in (("LaunchMark", True), ("LaunchBook", False)):
+        render_mark(target / f"{name}.imageset" / f"{name}.png", bars=bars)
+        (target / f"{name}.imageset" / "Contents.json").write_text(f"""{{
+  "images": [{{"filename": "{name}.png", "idiom": "universal", "scale": "3x"}}],
+  "info": {{"author": "xcode", "version": 1}}
+}}
+""")
+
+    # The top of the icon's gradient: the colour the launch screen fills with.
+    red, green, blue = TOP_COLOUR
+    (target / "LaunchBackground.colorset" / "Contents.json").write_text(f"""{{
+  "colors": [{{"color": {{"color-space": "srgb", "components": {{
+    "red": "{red:.3f}", "green": "{green:.3f}", "blue": "{blue:.3f}", "alpha": "1.000"}}}},
+    "idiom": "universal"}}],
+  "info": {{"author": "xcode", "version": 1}}
+}}
+""")
+    (target / "Contents.json").write_text('{\n  "info": {"version": 1, "author": "xcode"}\n}\n')
 
 
 def build_appiconset(master: Path, target: Path) -> None:
@@ -195,7 +304,14 @@ def build_appiconset(master: Path, target: Path) -> None:
 
 
 if __name__ == "__main__":
+    import sys
+
     here = Path(__file__).resolve().parent
+    if "--ios" in sys.argv:
+        assets = here.parent / "ios" / "Shared" / "Assets.xcassets"
+        build_ios_assets(assets)
+        print(f"wrote {assets}")
+        raise SystemExit
     master = here / "icon-1024.png"
     render(master)
     print(f"wrote {master}")

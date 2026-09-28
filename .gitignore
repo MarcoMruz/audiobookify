@@ -102,3 +102,4 @@ kit/.build/
 ios/VoiceProbe/Voice/
 ios/VoiceProbe/*.xcodeproj/
 ios/VoiceProbe/build/
+ios/VoiceProbe/Sources/Info.plist
