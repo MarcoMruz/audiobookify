@@ -7,12 +7,13 @@ public protocol PlainError: Error {
 }
 
 public enum ConversionError: PlainError, Equatable {
-    case voiceMissing, audioNotSaved
+    case voiceMissing, audioNotSaved, unexpected
 
     public var message: String {
         switch self {
         case .voiceMissing: return "The reading voice hasn't finished downloading yet."
         case .audioNotSaved: return "The audio couldn't be saved."
+        case .unexpected: return "Something unexpected went wrong."
         }
     }
 
@@ -22,6 +23,7 @@ public enum ConversionError: PlainError, Equatable {
             return "Connect to the internet and open the app once to finish setting it up. "
                 + "After that, books can be made without a connection."
         case .audioNotSaved: return "Make sure there's enough free space on the disk, then try again."
+        case .unexpected: return "Please try again. If it keeps happening, try a different book."
         }
     }
 }

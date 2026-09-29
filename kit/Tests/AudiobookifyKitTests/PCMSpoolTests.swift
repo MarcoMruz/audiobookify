@@ -9,10 +9,13 @@ final class PCMSpoolTests: XCTestCase {
 
     func testSamplesComeBackInOrderAndInBlocks() throws {
         let s = try spool()
-        try s.append([1, 2, 3]); try s.appendSilence(2); try s.append([4])
+        try s.append([0.25, 0.5, -0.75]); try s.appendSilence(2); try s.append([1])
         try s.finish()
         XCTAssertEqual(s.sampleCount, 6)
-        XCTAssertEqual(Array(try s.blocks(of: 4)), [[1, 2, 3, 0], [0, 4]])
+        let blocks = Array(s.blocks(of: 4))
+        XCTAssertEqual(blocks.map(\.count), [4, 2])
+        zip(blocks.flatMap { $0 }, [0.25, 0.5, -0.75, 0, 0, 1] as [Float])
+            .forEach { XCTAssertEqual($0, $1, accuracy: 1.0 / 32767) }
         s.remove()
     }
 

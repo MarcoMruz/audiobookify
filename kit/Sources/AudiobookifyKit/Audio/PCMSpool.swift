@@ -3,11 +3,14 @@ import Foundation
 /// One chapter's samples on disk, as they are made, measured on the way in.
 ///
 /// A one-hour chapter is 79 million samples; kept in memory that is over
-/// 300 MB, which a phone will not allow. On disk it costs nothing but space.
+/// 300 MB, which a phone will not allow. On disk it is 16-bit, as the Mac's
+/// working WAVs are: 159 MB an hour.
 public final class PCMSpool {
     public let url: URL
     public let sampleRate: Int
     public private(set) var sampleCount = 0
+    /// Set when reading back failed part-way, so a shortened chapter is never published.
+    public private(set) var readFailed = false
     private var writer: FileHandle?
     private var meter: LoudnessMeter
     private static let silencePiece = 65_536
@@ -27,7 +30,9 @@ public final class PCMSpool {
 
     public func append(_ samples: [Float]) throws {
         guard let writer else { throw CocoaError(.fileWriteUnknown) }
-        try writer.write(contentsOf: samples.withUnsafeBufferPointer { Data(buffer: $0) })
+        // Clamped, then truncated toward zero, as numpy's astype(int16) does in write_wav.
+        let pcm = samples.map { Int16(min(max($0, -1), 1) * 32767) }
+        try writer.write(contentsOf: pcm.withUnsafeBufferPointer { Data(buffer: $0) })
         meter.add(samples)
         sampleCount += samples.count
     }
@@ -45,16 +50,26 @@ public final class PCMSpool {
     }
 
     /// The samples back, in order, `size` at a time. Only after `finish()`.
-    public func blocks(of size: Int) throws -> AnySequence<[Float]> {
-        let reader = try FileHandle(forReadingFrom: url)
-        let bytes = size * MemoryLayout<Float>.size
-        return AnySequence {
-            AnyIterator {
-                guard let data = try? reader.read(upToCount: bytes), !data.isEmpty else {
-                    try? reader.close()
-                    return nil
+    /// The file is opened on the first read, so a book of many chapters never
+    /// holds more than one open at a time.
+    public func blocks(of size: Int) -> AnySequence<[Float]> {
+        let bytes = size * MemoryLayout<Int16>.size
+        return AnySequence { [self] () -> AnyIterator<[Float]> in
+            var reader: FileHandle?
+            var done = false
+            return AnyIterator { () -> [Float]? in
+                guard !done else { return nil }
+                do {
+                    if reader == nil { reader = try FileHandle(forReadingFrom: self.url) }
+                    if let data = try reader?.read(upToCount: bytes), !data.isEmpty {
+                        return data.withUnsafeBytes { $0.bindMemory(to: Int16.self).map { Float($0) / 32767 } }
+                    }
+                } catch {
+                    self.readFailed = true
                 }
-                return data.withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+                done = true
+                try? reader?.close()
+                return nil
             }
         }
     }

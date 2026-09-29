@@ -71,7 +71,7 @@ public enum AudioFileWriter {
 
         do {
             let format = try AudioSamples.format(sampleRate: sampleRate)
-            var blocks = try spools.map { try $0.blocks(of: blockSize).makeIterator() }.makeIterator()
+            var blocks = spools.map { $0.blocks(of: blockSize).makeIterator() }.makeIterator()
             var current = blocks.next()
             var written = 0
             var titles = try chapters.map { try ChapterTrack.sample($0, format: chapterFormat!, sampleRate: sampleRate) }.makeIterator()
@@ -102,6 +102,7 @@ public enum AudioFileWriter {
                 }
                 if !progressed { try await Task.sleep(nanoseconds: 1_000_000) }
             }
+            if spools.contains(where: \.readFailed) { throw AudioWriteError.couldNotWrite }
         } catch {
             writer.cancelWriting()
             try? FileManager.default.removeItem(at: url)

@@ -70,7 +70,7 @@ public final class Converter {
         book.chapters = try BookText.selectChapters(book.chapters, chosen: request.chapters)
 
         progress(ConversionProgress(fraction: 0, secondsRemaining: nil, message: "Getting the voice ready"))
-        let voice = try await narrator(book.language)
+        let voice = try await plainly { try await narrator(book.language) }
         let plan = ChapterRenderer.plan(book.chapters, language: book.language)
 
         let working = workingRoot.appendingPathComponent(
@@ -83,15 +83,22 @@ public final class Converter {
             try FileManager.default.createDirectory(at: built, withIntermediateDirectories: true)
             try FileManager.default.createDirectory(at: pcm, withIntermediateDirectories: true)
 
-            let spools = try await speak(plan, book: book, voice: voice, speed: request.speed,
-                                         into: pcm, progress: progress)
-            defer { spools.forEach { $0.remove() } }
+            let spoken = try await speak(plan, book: book, voice: voice, speed: request.speed, into: pcm,
+                                         progress: progress,
+                                         // Chapter files are made as each chapter ends, so only one
+                                         // chapter's samples are ever on disk.
+                                         finished: request.singleFile ? nil : { index, spool in
+                try await self.writeChapter(spool, index: index, of: plan.chapters.count,
+                                            title: plan.chapters[index].title, book: book, into: built)
+            })
+            defer { spoken.spools.forEach { $0.remove() } }
 
-            let names = try await writeAudio(spools, titles: plan.chapters.map(\.title), book: book,
-                                             singleFile: request.singleFile, into: built)
+            let names = request.singleFile
+                ? [try await writeJoined(spoken.spools, titles: plan.chapters.map(\.title), book: book, into: built)]
+                : plan.chapters.enumerated().map { LibraryNames.chapterFileName(index: $0.offset + 1, title: $0.element.title) }
             let manifest = Manifest.make(title: book.title, author: book.author, language: book.language,
                                          kind: request.singleFile ? "single" : "chapters",
-                                         chapters: zip(plan.chapters.map(\.title), spools.map(\.seconds))
+                                         chapters: zip(plan.chapters.map(\.title), spoken.seconds)
                                              .map { (title: $0, seconds: $1) })
             try manifest.write(into: built)
 
@@ -104,23 +111,34 @@ public final class Converter {
             throw error
         } catch let error as PlainError {
             throw error
-        } catch {
+        } catch is AudioWriteError, is CocoaError, is POSIXError {
             throw ConversionError.audioNotSaved
+        } catch {
+            throw ConversionError.unexpected
         }
     }
 
+    /// Anything that is neither plain nor a cancel becomes "something unexpected" (sidecar.py).
+    private func plainly<T>(_ work: () async throws -> T) async throws -> T {
+        do { return try await work() } catch let error as CancellationError { throw error }
+        catch let error as PlainError { throw error } catch { throw ConversionError.unexpected }
+    }
+
+    /// Speaks every chapter. With `finished`, each spool is handed over and deleted as its
+    /// chapter ends; without it, the spools are kept and returned for the joined file.
     private func speak(_ plan: (chapters: [PlannedChapter], totalCharacters: Int), book: Book, voice: Narrator,
-                       speed: SpeedPreset, into folder: URL,
-                       progress: @escaping (ConversionProgress) -> Void) async throws -> [PCMSpool] {
+                       speed: SpeedPreset, into folder: URL, progress: @escaping (ConversionProgress) -> Void,
+                       finished: ((Int, PCMSpool) async throws -> Void)?) async throws
+                       -> (spools: [PCMSpool], seconds: [Double]) {
         let started = clock()
         var lastReport = -Double.infinity
         var done = 0
         var spools: [PCMSpool] = []
+        var seconds: [Double] = []
         // Sequential on purpose: one chapter after another, each awaiting the voice.
         for (index, chapter) in plan.chapters.enumerated() {
             let spool = try PCMSpool(url: folder.appendingPathComponent(String(format: "%03d.pcm", index + 1)),
                                      sampleRate: voice.sampleRate)
-            spools.append(spool)
             try await ChapterRenderer.render(chapter, language: book.language, narrator: voice,
                                              lengthScale: speed.lengthScale, into: spool) { characters in
                 done += characters
@@ -133,41 +151,41 @@ public final class Converter {
                                             message: "Reading \(chapter.title)"))
             }
             try spool.finish()
+            seconds.append(spool.seconds)
+            if let finished {
+                defer { spool.remove() }
+                try await finished(index, spool)
+            } else {
+                spools.append(spool)
+            }
         }
-        return spools
+        return (spools, seconds)
     }
 
-    /// Returns the written file names, in order.
-    private func writeAudio(_ spools: [PCMSpool], titles: [String], book: Book, singleFile: Bool,
-                            into folder: URL) async throws -> [String] {
-        if singleFile {
-            let starts = spools.map(\.seconds).reduce(into: [0.0]) { $0.append($0.last! + $1) }
-            let marks = zip(titles, zip(starts, spools.map(\.seconds))).map {
-                ChapterMark(title: $0, start: $1.0, duration: $1.1)
-            }
-            let name = LibraryNames.joinedFileName(bookTitle: book.title)
-            let loudness = spools.map(\.loudness).reduce(LoudnessMeasurement.empty) { $0.combined(with: $1) }
-            try await AudioFileWriter.write(
-                spools, gain: Loudness.gain(for: loudness), to: folder.appendingPathComponent(name), fileType: .m4a,
-                tags: AudioTags(title: book.title, album: book.title, artist: book.author, track: nil,
-                                cover: book.cover, coverMime: book.coverMime, language: book.language),
-                chapters: marks)
-            return [name]
+    private func writeJoined(_ spools: [PCMSpool], titles: [String], book: Book, into folder: URL) async throws -> String {
+        let starts = spools.map(\.seconds).reduce(into: [0.0]) { $0.append($0.last! + $1) }
+        let marks = zip(titles, zip(starts, spools.map(\.seconds))).map {
+            ChapterMark(title: $0, start: $1.0, duration: $1.1)
         }
-        var names: [String] = []
-        // Sequential on purpose: one encoder at a time keeps memory flat.
-        for (index, (spool, title)) in zip(spools, titles).enumerated() {
-            let name = LibraryNames.chapterFileName(index: index + 1, title: title)
-            try await AudioFileWriter.write(
-                [spool], gain: Loudness.gain(for: spool.loudness), to: folder.appendingPathComponent(name),
-                fileType: .m4a,
-                tags: AudioTags(title: title, album: book.title, artist: book.author,
-                                track: (index + 1, spools.count), cover: nil, coverMime: nil,
-                                language: book.language),
-                chapters: [])
-            names.append(name)
-        }
-        return names
+        let name = LibraryNames.joinedFileName(bookTitle: book.title)
+        let loudness = spools.map(\.loudness).reduce(LoudnessMeasurement.empty) { $0.combined(with: $1) }
+        try await AudioFileWriter.write(
+            spools, gain: Loudness.gain(for: loudness), to: folder.appendingPathComponent(name), fileType: .m4a,
+            tags: AudioTags(title: book.title, album: book.title, artist: book.author, track: nil,
+                            cover: book.cover, coverMime: book.coverMime, language: book.language),
+            chapters: marks)
+        return name
+    }
+
+    private func writeChapter(_ spool: PCMSpool, index: Int, of total: Int, title: String, book: Book,
+                              into folder: URL) async throws {
+        try await AudioFileWriter.write(
+            [spool], gain: Loudness.gain(for: spool.loudness),
+            to: folder.appendingPathComponent(LibraryNames.chapterFileName(index: index + 1, title: title)),
+            fileType: .m4a,
+            tags: AudioTags(title: title, album: book.title, artist: book.author, track: (index + 1, total),
+                            cover: nil, coverMime: nil, language: book.language),
+            chapters: [])
     }
 
     /// The real voices on this device, one loaded voice per language, kept for the next book.
