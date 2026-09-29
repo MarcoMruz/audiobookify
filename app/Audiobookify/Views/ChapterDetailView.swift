@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import AudiobookifyKit
 
 /// One chapter of an audiobook: what it is, and the three things to do with it.
 struct ChapterDetailView: View {
@@ -45,8 +46,8 @@ struct ChapterDetailView: View {
                     Text(place)
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                    Text(LibraryFormat.withFinished(
-                        LibraryFormat.duration(chapter.seconds),
+                    Text(Phrasing.withFinished(
+                        Phrasing.duration(chapter.seconds),
                         isFinished: listening.isFinished(chapter: chapter.file, of: book)))
                         .font(.callout)
                         .foregroundStyle(.secondary)
@@ -100,7 +101,7 @@ struct ChapterDetailView: View {
 
     /// "Chapter 2 of 3" — counted the way a person counts.
     private var place: String {
-        LibraryFormat.chapterPlace(number: index + 1,
+        Phrasing.chapterPlace(number: index + 1,
                                    of: book.chapters.count)
     }
 }

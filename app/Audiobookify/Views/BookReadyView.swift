@@ -1,4 +1,5 @@
 import SwiftUI
+import AudiobookifyKit
 
 /// What was found in the book, which parts of it to read, and how to save it.
 struct BookReadyView: View {
@@ -99,7 +100,7 @@ struct BookReadyView: View {
         let count = model.chosenChapters.count
         guard count > 0 else { return "Nothing chosen yet." }
         let chapters = count == 1 ? "1 chapter" : "\(count) chapters"
-        return "\(chapters) chosen · roughly \(LibraryFormat.duration(model.chosenSeconds)) of listening"
+        return "\(chapters) chosen · roughly \(Phrasing.duration(model.chosenSeconds)) of listening"
     }
 
     // MARK: - Options
@@ -181,7 +182,7 @@ private struct ChapterRow: View {
                 Text(chapter.title)
                     .lineLimit(1)
                 Spacer()
-                Text(LibraryFormat.duration(chapter.estimatedSeconds))
+                Text(Phrasing.duration(chapter.estimatedSeconds))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

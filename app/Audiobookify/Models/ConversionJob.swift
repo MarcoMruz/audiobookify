@@ -1,4 +1,5 @@
 import Foundation
+import AudiobookifyKit
 
 /// One book being converted. The converter sends the job's whole state on every
 /// change, so this is replaced wholesale by id rather than patched.

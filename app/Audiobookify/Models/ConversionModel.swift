@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import AudiobookifyKit
 
 /// Reading speed, as the reader sees it. The engine's own number never appears.
 enum ReadingSpeed: String, CaseIterable, Identifiable, Sendable {

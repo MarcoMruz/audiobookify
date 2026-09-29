@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import AudiobookifyKit
 
 /// One finished audiobook: what it is, and the two things worth doing with it.
 struct LibraryDetailView: View {
@@ -41,7 +42,7 @@ struct LibraryDetailView: View {
                 Text(book.author)
                     .font(.callout)
                     .foregroundStyle(.secondary)
-                Text(LibraryFormat.withFinished(LibraryFormat.summary(book),
+                Text(Phrasing.withFinished(Phrasing.summary(book),
                                                 isFinished: listening.isFinished(book)))
                     .font(.callout)
                     .foregroundStyle(.secondary)

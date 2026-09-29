@@ -1,4 +1,5 @@
 import SwiftUI
+import AudiobookifyKit
 
 /// What is playing, and a way to pause it, wherever the reader is in the app.
 struct NowPlayingBar: View {

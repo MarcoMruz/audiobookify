@@ -1,0 +1,52 @@
+name: Audiobookify
+options:
+  deploymentTarget: { macOS: "14.0" }
+packages:
+  AudiobookifyKit: { path: ../kit }
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  Audiobookify:
+    type: application
+    platform: macOS
+    sources: [Audiobookify]
+    dependencies: [{ package: AudiobookifyKit }]
+    settings:
+      base:
+        ARCHS: arm64
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The hand-written files are kept as they are.
+        INFOPLIST_FILE: Audiobookify/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: Audiobookify/Audiobookify.entitlements
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: TBW9DM524F
+        ENABLE_HARDENED_RUNTIME: YES
+        COMBINE_HIDPI_IMAGES: YES
+        CURRENT_PROJECT_VERSION: 1
+        MARKETING_VERSION: 0.1.0
+        PRODUCT_BUNDLE_IDENTIFIER: com.marcomruz.audiobookify
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
+  # The Swift-side checks (Tests/main.swift) over the app's logic files, linked with the kit.
+  AudiobookifyChecks:
+    type: tool
+    platform: macOS
+    sources:
+      - Tests/main.swift
+      - Audiobookify/Models/SidecarEvent.swift
+      - Audiobookify/Models/ConversionModel.swift
+      - Audiobookify/Models/ChapterActions.swift
+      - Audiobookify/Models/ChapterListLayout.swift
+      - Audiobookify/Models/ConversionJob.swift
+      - Audiobookify/Services/Sidecar.swift
+      - Audiobookify/Services/Notifier.swift
+      - Audiobookify/Services/Sharing.swift
+      - Audiobookify/Services/AppleBooks.swift
+    dependencies: [{ package: AudiobookifyKit }]
+    settings:
+      base:
+        ARCHS: arm64
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "-"

@@ -1,4 +1,5 @@
 import SwiftUI
+import AudiobookifyKit
 
 /// One book being converted, as it appears in the sidebar.
 struct JobRow: View {

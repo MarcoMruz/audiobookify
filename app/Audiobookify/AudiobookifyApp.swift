@@ -1,10 +1,11 @@
 import SwiftUI
+import AudiobookifyKit
 
 @main
 struct AudiobookifyApp: App {
     @State private var model = ConversionModel()
     @State private var player = AudiobookPlayer()
-    @State private var listening = ListeningStore(local: LocalShelf(), cloud: Self.cloud)
+    @State private var listening = ListeningStore(local: DefaultsShelf(), cloud: Self.cloud)
     @State private var cloudWatch: NSObjectProtocol?
 
     private static let cloud = CloudShelf()

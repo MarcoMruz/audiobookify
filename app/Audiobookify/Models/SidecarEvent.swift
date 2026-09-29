@@ -1,4 +1,5 @@
 import Foundation
+import AudiobookifyKit
 
 /// One line of JSON from the converter process.
 ///
@@ -269,4 +270,26 @@ extension PlainError {
         message: "That kind of file can't be turned into an audiobook.",
         suggestion: "Use a file ending in .epub, .pdf or .md."
     )
+}
+
+// MARK: - the kit's rules on the Mac's book
+
+extension SidecarEvent.Library.Book: ListenableBook {
+    var folderName: String { URL(fileURLWithPath: folder).lastPathComponent.precomposedStringWithCanonicalMapping }
+    var chapterFiles: [String] { chapters.map(\.file) }
+}
+
+extension Phrasing {
+    static func summary(_ book: SidecarEvent.Library.Book) -> String {
+        summary(chapterCount: book.chapterCount, totalSeconds: book.totalSeconds, isSingleFile: book.isSingleFile)
+    }
+}
+
+extension PlainError {
+    /// A problem worded by the kit, shown the way the Mac shows its own.
+    init(_ plain: AudiobookifyKit.PlainError) { self.init(message: plain.message, suggestion: plain.suggestion) }
+
+    static let nothingToPlay = PlainError(PlaybackError.nothingToPlay)
+    static let audioFileMissing = PlainError(PlaybackError.audioFileMissing)
+    static let couldNotPlay = PlainError(PlaybackError.couldNotPlay)
 }

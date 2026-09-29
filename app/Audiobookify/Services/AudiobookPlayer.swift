@@ -1,5 +1,6 @@
 import AVFoundation
 import Observation
+import AudiobookifyKit
 
 /// Plays an audiobook from the library inside the app: the chapter files where
 /// they already are, so listening never means going to find them first.

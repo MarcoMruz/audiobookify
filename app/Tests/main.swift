@@ -1,4 +1,5 @@
 import Foundation
+import AudiobookifyKit
 
 var failures = 0
 func check(_ name: String, _ condition: Bool) {
@@ -109,7 +110,7 @@ let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedF
                .appleBooksMissing, .notAJoinedFile, .joinedFileMissing,
                .appleBooksRefused]
     .flatMap { [$0.message, $0.suggestion] }
-    + [AppleBooks.addButtonTitle, LibraryFormat.chapterPlace(number: 2, of: 3),
+    + [AppleBooks.addButtonTitle, Phrasing.chapterPlace(number: 2, of: 3),
        ChapterActions.sendToPhone, ChapterActions.showInFinder,
        ChapterActions.wholeAudiobook]
     + ReadingSpeed.allCases.map(\.label)
@@ -137,9 +138,9 @@ for error in [PlainError.nothingToPlay, .audioFileMissing, .couldNotPlay] {
 print("\n=== how a chapter is described ===")
 
 check("a chapter says where it sits in the book",
-      LibraryFormat.chapterPlace(number: 2, of: 3) == "Chapter 2 of 3")
+      Phrasing.chapterPlace(number: 2, of: 3) == "Chapter 2 of 3")
 check("a book with a single chapter does not count it",
-      LibraryFormat.chapterPlace(number: 1, of: 1) == "The whole audiobook")
+      Phrasing.chapterPlace(number: 1, of: 1) == "The whole audiobook")
 
 print("\n=== chapters inside an audiobook ===")
 
@@ -516,9 +517,9 @@ if case .library(let listing)? = decode(libJSON) {
     check("identity is the folder, which is unique",
           listing.books[0].id == "/x/Poznamky")
     check("summary names chapters and length",
-          LibraryFormat.summary(listing.books[0]) == "2 chapters · 3 minutes")
+          Phrasing.summary(listing.books[0]) == "2 chapters · 3 minutes")
     check("a single-file book does not claim chapters",
-          !LibraryFormat.summary(listing.books[1]).contains("chapter"))
+          !Phrasing.summary(listing.books[1]).contains("chapter"))
 } else { check("library decodes", false) }
 
 if case .library(let empty)? = decode(#"{"event":"library","directory":"/x","books":[]}"#) {
@@ -526,10 +527,10 @@ if case .library(let empty)? = decode(#"{"event":"library","directory":"/x","boo
 } else { check("empty library decodes", false) }
 
 check("durations read as words, never a clock",
-      !LibraryFormat.duration(3661).contains(":"))
-check("one hour", LibraryFormat.duration(3600) == "1 hour")
-check("hours and minutes", LibraryFormat.duration(9000) == "2 hours 30 min")
-check("a very short book", LibraryFormat.duration(20) == "under a minute")
+      !Phrasing.duration(3661).contains(":"))
+check("one hour", Phrasing.duration(3600) == "1 hour")
+check("hours and minutes", Phrasing.duration(9000) == "2 hours 30 min")
+check("a very short book", Phrasing.duration(20) == "under a minute")
 
 print("\n=== sharing: picking what to hand to another app ===")
 check("prefers the single m4b",
@@ -609,19 +610,19 @@ do {
 
 print("\n=== how finished is said ===")
 check("a finished row says so first, in words",
-      LibraryFormat.withFinished("12 minutes", isFinished: true) == "Listened to · 12 minutes")
+      Phrasing.withFinished("12 minutes", isFinished: true) == "Listened to · 12 minutes")
 check("an unfinished row is unchanged",
-      LibraryFormat.withFinished("12 minutes", isFinished: false) == "12 minutes")
+      Phrasing.withFinished("12 minutes", isFinished: false) == "12 minutes")
 
 print("\n=== where the listener is ===")
 check("minutes and seconds of the chapter",
-      LibraryFormat.position(elapsed: 185, length: 760) == "3:05 of 12:40")
+      Phrasing.position(elapsed: 185, length: 760) == "3:05 of 12:40")
 check("an hour-long chapter shows its hours",
-      LibraryFormat.position(elapsed: 3725, length: 4000) == "1:02:05 of 1:06:40")
+      Phrasing.position(elapsed: 3725, length: 4000) == "1:02:05 of 1:06:40")
 check("a length not known yet shows only where we are",
-      LibraryFormat.position(elapsed: 12, length: 0) == "0:12")
+      Phrasing.position(elapsed: 12, length: 0) == "0:12")
 check("nonsense time is not shown as nonsense",
-      LibraryFormat.position(elapsed: .nan, length: .infinity) == "0:00")
+      Phrasing.position(elapsed: .nan, length: .infinity) == "0:00")
 
 print("\n=== the sidebar follows what is playing ===")
 MainActor.assumeIsolated {

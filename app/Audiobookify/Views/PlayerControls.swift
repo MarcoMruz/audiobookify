@@ -1,4 +1,5 @@
 import SwiftUI
+import AudiobookifyKit
 
 /// Previous, pause or continue, next — for the audiobook on show.
 ///
@@ -101,7 +102,7 @@ struct PlayerControls: View {
             .disabled(player.chapterLength <= 0)
             .accessibilityLabel(ChapterActions.whereYouAre)
             .frame(maxWidth: 320)
-            Text(LibraryFormat.position(elapsed: dragged ?? player.elapsed,
+            Text(Phrasing.position(elapsed: dragged ?? player.elapsed,
                                           length: player.chapterLength))
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(.secondary)

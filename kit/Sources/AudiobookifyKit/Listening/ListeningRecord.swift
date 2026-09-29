@@ -113,11 +113,13 @@ public struct ListeningRecord: Codable, Equatable, Sendable {
 
     enum CodingKeys: String, CodingKey { case favourite, chapters, place, placeValue }
 
-    /// Records the Mac wrote before places existed have neither place key.
+    /// Records written before places existed have neither place key.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
-        favourite = try c.decodeIfPresent(Mark.self, forKey: .favourite) ?? Mark(isOn: false, at: 0)
-        chapters = try c.decodeIfPresent([String: Mark].self, forKey: .chapters) ?? [:]
+        // Required, as the Mac always wrote them: data without them is from a version
+        // this one cannot read, and must be left alone rather than read as empty.
+        favourite = try c.decode(Mark.self, forKey: .favourite)
+        chapters = try c.decode([String: Mark].self, forKey: .chapters)
         place = try c.decodeIfPresent(Mark.self, forKey: .place) ?? Mark(isOn: false, at: 0)
         placeValue = try c.decodeIfPresent(ResumePosition.self, forKey: .placeValue)
     }

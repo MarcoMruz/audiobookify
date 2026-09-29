@@ -1,5 +1,6 @@
 import AppKit
 import Foundation
+import AudiobookifyKit
 
 /// Handing a finished audiobook to Apple Books.
 ///

@@ -106,3 +106,4 @@ ios/VoiceProbe/Sources/Info.plist
 ios/Audiobookify/*.xcodeproj/
 ios/Audiobookify/build/
 ios/Audiobookify/build-device/
+app/*.xcodeproj/

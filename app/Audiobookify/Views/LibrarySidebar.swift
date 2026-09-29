@@ -1,4 +1,5 @@
 import SwiftUI
+import AudiobookifyKit
 
 /// The list of finished audiobooks, plus the way to make another.
 struct LibrarySidebar: View {
@@ -193,7 +194,7 @@ private struct ChapterRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(chapter.title)
                     .lineLimit(1)
-                Text(LibraryFormat.withFinished(LibraryFormat.duration(chapter.seconds),
+                Text(Phrasing.withFinished(Phrasing.duration(chapter.seconds),
                                                 isFinished: isFinished))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -215,7 +216,7 @@ private struct LibraryRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(book.title)
                     .lineLimit(1)
-                Text(LibraryFormat.withFinished(LibraryFormat.summary(book),
+                Text(Phrasing.withFinished(Phrasing.summary(book),
                                                 isFinished: isFinished))
                     .font(.caption)
                     .foregroundStyle(.secondary)

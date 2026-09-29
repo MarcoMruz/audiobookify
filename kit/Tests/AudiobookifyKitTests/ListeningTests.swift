@@ -59,6 +59,8 @@ final class ListeningTests: XCTestCase {
         XCTAssertEqual(record?.isFavourite, true)
         XCTAssertNil(record?.position)
         XCTAssertNil(ListeningRecord.decode(Data("{nonsense".utf8)))
+        XCTAssertNil(ListeningRecord.decode(Data(#"{"a format":"from a newer version"}"#.utf8)),
+                     "a newer version's data must not read as an empty record, or it would be overwritten")
     }
 
     @MainActor

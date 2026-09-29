@@ -1,4 +1,5 @@
 import Foundation
+import AudiobookifyKit
 
 /// Runs the converter as a child process and turns its output into events.
 ///
