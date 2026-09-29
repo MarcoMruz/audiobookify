@@ -32,4 +32,23 @@ final class NowPlayingBarTests: XCTestCase {
         XCTAssertTrue(bar.buttons["Continue"].waitForExistence(timeout: 3), "paused")
         XCTAssertFalse(app.buttons["Previous chapter"].exists, "the full player did not open")
     }
+
+    func testSwipingTheBarMovesBetweenChapters() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ukážka novej verzie")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 20))
+        book.tap()
+        // From the first chapter, whatever place was kept before.
+        let chapter = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Kapitola XIV")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 5))
+        chapter.tap()
+        let bar = app.otherElements["nowPlayingBar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        XCTAssertTrue(bar.staticTexts["Kapitola XIV"].waitForExistence(timeout: 3))
+        bar.swipeLeft()
+        XCTAssertTrue(bar.staticTexts["Kapitola XV"].waitForExistence(timeout: 3), "swiping left goes to the next chapter")
+        bar.swipeRight()
+        XCTAssertTrue(bar.staticTexts["Kapitola XIV"].waitForExistence(timeout: 3), "swiping right goes back a chapter")
+    }
 }

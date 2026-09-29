@@ -116,6 +116,12 @@ final class PhonePlayer {
         go(to: playable(from: index) ?? index)
     }
 
+    /// Straight to a chapter of the book playing, skipping a missing file going forward.
+    func goToChapter(_ index: Int) {
+        guard queue.marks.indices.contains(index) else { return }
+        go(to: index > queue.current ? (playable(from: index) ?? index) : index)
+    }
+
     func previous() {
         go(to: queue.previous(elapsedInMark: elapsed))
     }

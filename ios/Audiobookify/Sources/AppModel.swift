@@ -99,6 +99,18 @@ final class AppModel {
         return book.chapters.map(book.url(of:))
     }
 
+    /// A swipe on the now-playing bar: the next or previous chapter, or past the ends
+    /// of the book, the neighbouring book in the library as she sees it.
+    func swipe(_ direction: Swipe.Direction) async {
+        guard let book = player.book else { return }
+        let order = Swipe.order(library, isFavourite: listening.isFavourite)
+        switch Swipe.target(direction, queue: player.queue, playing: book, library: order) {
+        case .chapter(let index): player.goToChapter(index)
+        case .book(let other): await play(other)
+        case .none: break
+        }
+    }
+
     func removeDownload(_ book: LibraryBook) {
         do { try evict(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
         watcher.refresh()

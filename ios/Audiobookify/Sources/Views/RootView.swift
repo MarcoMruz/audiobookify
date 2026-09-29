@@ -19,7 +19,8 @@ struct RootView: View {
                         .navigationDestination(for: LibraryBook.self) { BookView(model: model, book: $0) }
                 }
                 .safeAreaInset(edge: .bottom) {
-                    if model.player.bookID != nil { MiniPlayer(player: model.player) { showsPlayer = true } }
+                    if model.player.bookID != nil { MiniPlayer(player: model.player, onOpen: { showsPlayer = true },
+                                                               onSwipe: { direction in Task { await model.swipe(direction) } }) }
                 }
                 .sheet(isPresented: $showsPlayer) {
                     PlayerSheet(player: model.player).problemAlert(playerProblem)
