@@ -68,6 +68,15 @@ public enum Wording {
     public static let nowPlaying = "Now playing"
     public static let whereYouAre = "Where you are in this chapter"
 
+    // iCloud
+    public static let inICloud = "In iCloud"
+    public static let downloading = "Downloading"
+    public static let keepOnPhone = "Keep on this iPhone"
+    public static let removeDownload = "Remove download"
+    public static let iCloudOffPhone = "iCloud Drive is off, so your audiobooks are kept on this iPhone only."
+    public static let iCloudOffMac = "iCloud Drive is off, so your audiobooks are kept on this Mac only."
+    public static let movedToICloud = "Your audiobooks are now in iCloud Drive, in the Audiobookify folder."
+
     public static func speed(_ preset: SpeedPreset) -> String {
         switch preset {
         case .slower: return "Slower"
@@ -112,5 +121,14 @@ public enum Wording {
                              nothingYetHint, stop, clear, justFinished, gettingSlovakVoice, gettingVoice, tryAgain,
                              allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
-                             play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre]
+                             play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre,
+                             inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud]
+}
+
+/// What can go wrong with iCloud, in plain words.
+public enum CloudProblem: PlainError, Equatable {
+    case downloadFailed
+
+    public var message: String { "This audiobook couldn't be downloaded from iCloud." }
+    public var suggestion: String { "Check the internet connection, then try again." }
 }

@@ -11,6 +11,14 @@ targets:
       - Sources
       - ../Shared
     dependencies: [{ package: AudiobookifyKit }]
+    entitlements:
+      path: Sources/Audiobookify.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.marcomruz.audiobookify]
+        com.apple.developer.icloud-services: [CloudDocuments]
+        com.apple.developer.ubiquity-container-identifiers: [iCloud.com.marcomruz.audiobookify]
+        # The same store as the Mac's: both apps are com.marcomruz.audiobookify.
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)com.marcomruz.audiobookify
     info:
       path: Sources/Info.plist
       properties:
@@ -24,6 +32,12 @@ targets:
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
         ITSAppUsesNonExemptEncryption: false
+        # The library shows in Files and Finder as iCloud Drive › Audiobookify.
+        NSUbiquitousContainers:
+          iCloud.com.marcomruz.audiobookify:
+            NSUbiquitousContainerIsDocumentScopePublic: true
+            NSUbiquitousContainerName: Audiobookify
+            NSUbiquitousContainerSupportedFolderLevels: Any
         CFBundleDocumentTypes:
           - CFBundleTypeName: Book
             LSHandlerRank: Alternate
@@ -35,6 +49,7 @@ targets:
             UTTypeTagSpecification: { public.filename-extension: [md, markdown] }
     settings:
       PRODUCT_BUNDLE_IDENTIFIER: com.marcomruz.audiobookify
+      DEVELOPMENT_TEAM: TBW9DM524F
       SWIFT_VERSION: "5.0"
       ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
       CODE_SIGN_STYLE: Automatic

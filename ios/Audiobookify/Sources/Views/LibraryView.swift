@@ -44,14 +44,13 @@ struct LibraryView: View {
                     }
                 }
                 ForEach(model.library) { book in
-                    NavigationLink(value: book) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(book.title).font(.headline)
-                            Text(Phrasing.summary(chapterCount: book.chapterCount, totalSeconds: book.totalSeconds,
-                                                  isSingleFile: book.isSingleFile))
-                                .font(.subheadline).foregroundStyle(.secondary)
+                    NavigationLink(value: book) { BookRow(book: book, state: model.state(of: book)) }
+                        .contextMenu {
+                            if model.location.isCloud {
+                                Button(Wording.keepOnPhone, systemImage: "arrow.down.circle") { model.keepOnPhone(book) }
+                                Button(Wording.removeDownload, systemImage: "icloud") { model.removeDownload(book) }
+                            }
                         }
-                    }
                 }
             }
         }
@@ -60,5 +59,28 @@ struct LibraryView: View {
             if case .success(let url) = result { Task { await model.open(url) } }
         }
         .refreshable { model.refreshLibrary() }
+    }
+}
+
+/// One audiobook in the list: its title, its length, and whether it is on this iPhone.
+struct BookRow: View {
+    let book: LibraryBook
+    let state: DownloadState
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(book.title).font(.headline)
+            Text(Phrasing.summary(chapterCount: book.chapterCount, totalSeconds: book.totalSeconds,
+                                  isSingleFile: book.isSingleFile))
+                .font(.subheadline).foregroundStyle(.secondary)
+            switch state {
+            case .here:
+                EmptyView()
+            case .inCloud:
+                Label(Wording.inICloud, systemImage: "icloud").font(.footnote).foregroundStyle(.secondary)
+            case .downloading(let fraction):
+                ProgressView(value: fraction) { Text(Wording.downloading).font(.footnote) }
+            }
+        }
     }
 }

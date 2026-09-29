@@ -24,15 +24,36 @@ final class AppModel {
     let queue: ConversionQueue
     let listening: ListeningStore
     let player: PhonePlayer
+    /// iCloud Drive's Audiobookify folder, or this iPhone when iCloud is off.
+    let location: LibraryLocation
+    private let watcher: LibraryWatching
+    /// Said once: that the audiobooks stay on this iPhone because iCloud Drive is off.
+    var notice: String?
+    /// Fetching a book's audio from iCloud, and giving the space back; swapped in tests.
+    var download: (LibraryBook) throws -> Void = CloudFiles.download
+    var evict: (LibraryBook) throws -> Void = CloudFiles.removeDownload
+    @ObservationIgnored private var cloudWatch: NSObjectProtocol?
 
-    init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil, listening: ListeningStore? = nil) {
+    init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
+         location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
+         listening: ListeningStore? = nil, defaults: UserDefaults = .standard) {
         self.paths = paths
         self.installer = installer
-        self.listening = listening ?? ListeningStore(local: DefaultsShelf(), cloud: CloudShelf())
+        let location = location ?? .onDevice(paths.library)
+        self.location = location
+        self.watcher = watcher ?? (location.isCloud ? CloudWatcher(library: location.folder) : FolderWatcher(folder: location.folder))
+        if let listening {
+            self.listening = listening
+        } else {
+            let cloud = CloudShelf()
+            self.listening = ListeningStore(local: DefaultsShelf(), cloud: cloud)
+            cloudWatch = cloud.watch { [listening = self.listening] keys in listening.cloudChanged(keys: keys) }
+        }
         player = PhonePlayer(positions: self.listening)
         let narrator = Converter.onDeviceNarrator(voices: paths.voices)
+        let library = location.folder
         let convert: ConversionQueue.Run = run ?? { request, progress in
-            try await Converter(library: paths.library, workingRoot: paths.working, narrator: narrator)
+            try await Converter(library: library, workingRoot: paths.working, narrator: narrator)
                 .convert(request, progress: progress)
         }
         queue = ConversionQueue(run: { request, progress in
@@ -41,7 +62,34 @@ final class AppModel {
         })
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
         Self.clearLeftovers(paths)
-        refreshLibrary()
+        if !location.isCloud && !defaults.bool(forKey: "notice.iCloudOff") {
+            notice = Wording.iCloudOffPhone
+            defaults.set(true, forKey: "notice.iCloudOff")
+        }
+        self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
+        self.watcher.start()
+    }
+
+    var libraryFolder: URL { location.folder }
+
+    func state(of book: LibraryBook) -> DownloadState { watcher.state(of: book) }
+
+    /// Plays the book, or a chapter of it. A book still in iCloud is fetched first; its
+    /// row shows how far, and she taps again once it is here.
+    func play(_ book: LibraryBook, chapter: Int? = nil) async {
+        guard state(of: book) == .here else { keepOnPhone(book); return }
+        if let chapter { await player.play(book, chapter: chapter) } else { await player.continueListening(book) }
+    }
+
+    /// Fetched now. iOS has no public switch to pin a download, so it may still
+    /// remove it when the iPhone runs short of space.
+    func keepOnPhone(_ book: LibraryBook) {
+        do { try download(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
+    }
+
+    func removeDownload(_ book: LibraryBook) {
+        do { try evict(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
+        watcher.refresh()
     }
 
     /// No conversion outlives the app in this milestone, so whatever a conversion or
@@ -169,5 +217,5 @@ final class AppModel {
             .compactMap { $0 }
     }
 
-    func refreshLibrary() { library = LibraryListing.list(paths.library) }
+    func refreshLibrary() { watcher.refresh() }
 }

@@ -23,19 +23,19 @@ struct BookView: View {
                                           isSingleFile: book.isSingleFile)).foregroundStyle(.secondary)
                 }
                 Button {
-                    Task { await model.player.continueListening(book) }
+                    Task { await model.play(book) }
                 } label: {
                     Text(BookScreen.primaryAction(hasPlace: hasPlace)).font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 if BookScreen.showsPlayFromStart(hasPlace: hasPlace) {
-                    Button(Wording.playFromStart) { Task { await model.player.play(book) } }.frame(maxWidth: .infinity)
+                    Button(Wording.playFromStart) { Task { await model.play(book, chapter: 0) } }.frame(maxWidth: .infinity)
                 }
             }
             if !book.isSingleFile {
                 Section {
                     ForEach(Array(book.chapters.enumerated()), id: \.offset) { index, chapter in
-                        Button { Task { await model.player.play(book, chapter: index) } } label: {
+                        Button { Task { await model.play(book, chapter: index) } } label: {
                             HStack {
                                 Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(minWidth: 24, alignment: .trailing)
                                 Text(chapter.title).foregroundStyle(.primary)
