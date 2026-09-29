@@ -239,3 +239,24 @@ def test_epub_paragraphs_are_separated_and_source_line_wraps_are_joined(tmp_path
     chapter = extract_epub(_single_chapter_epub(tmp_path, body, "Kapitola")).chapters[0]
     assert chapter.text.startswith(
         "Alica sedela vedľa svojej sestry na brehu rieky.\n\nNemala čo robiť.")
+
+
+def test_text_after_a_script_or_navigation_block_is_read():
+    from audiobookify.htmltext import document_text
+    text, _ = document_text(b"<html><body><p>Before <script>x()</script>after the script."
+                            b" <nav>skip</nav>And after the navigation.</p></body></html>")
+    assert "after the script." in text and "And after the navigation." in text
+    assert "x()" not in text and "skip" not in text
+
+
+def test_a_document_without_a_charset_is_read_as_utf8():
+    from audiobookify.htmltext import document_text
+    text, _ = document_text("<html><body><p>Prvý odsek, ľudia a vôľa.</p></body></html>".encode())
+    assert text == "Prvý odsek, ľudia a vôľa."
+
+
+def test_a_declared_charset_is_still_honoured():
+    from audiobookify.htmltext import document_text
+    raw = ('<html><head><meta charset="windows-1250"></head><body><p>Ľudia</p></body></html>'
+           .encode("windows-1250"))
+    assert document_text(raw)[0] == "Ľudia"

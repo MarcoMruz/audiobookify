@@ -289,3 +289,10 @@ def test_a_heading_with_a_line_break_is_one_line_as_a_title():
     _, heading = document_text(
         "<html><body><h1>CHAPTER I.<br/>Down the Rabbit-Hole</h1><p>x</p></body></html>")
     assert heading == "CHAPTER I. Down the Rabbit-Hole"
+
+
+def test_the_rest_of_a_sentence_after_an_inline_image_is_read(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\nBefore the map ![map](map.png) and after it the sentence goes on.\n\n"
+        f"{PARAGRAPH}\n\n# Two\n\n{PARAGRAPH}\n")))
+    assert "and after it the sentence goes on." in book.chapters[0].text

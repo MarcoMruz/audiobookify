@@ -14,6 +14,7 @@ RECORDED = {
                   "is_contents_chapter", "is_contents_page", "book_matter", "clean_chapters"],
     "markdown": ["split_front_matter", "chapter_level"],
     "pdf": ["analyse_pages"],
+    "htmltext": ["document_text"],
 }
 CALLS: dict[str, list] = defaultdict(list)
 _SEEN: set[str] = set()
@@ -83,6 +84,10 @@ def replay(name, case):
 
 def _decode_args(name, args):
     from audiobookify.book import Chapter
+    if name == "document_text":
+        import base64
+        first = args[0]
+        return [base64.b64decode(first["base64"]) if isinstance(first, dict) else first, *args[1:]]
     if name in ("clean_chapters", "localise_titles", "select_chapters"):
         first = [Chapter(**c) for c in args[0]]
         return [first, *args[1:]]

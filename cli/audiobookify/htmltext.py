@@ -7,6 +7,8 @@ everything that would sound like nonsense removed.
 
 from __future__ import annotations
 
+import re
+
 from lxml import etree, html as lxml_html
 
 from .book import normalise_whitespace
@@ -36,10 +38,12 @@ def parse_fragment(markup: str):
 
 
 def strip(doc, tags: tuple[str, ...]) -> None:
+    # drop_tree, not parent.remove: remove() takes the element's tail with it,
+    # which is the real text that follows it -- the rest of a sentence after
+    # an inline image, the paragraph after a script.
     for element in doc.xpath("|".join(f"//{tag}" for tag in tags)):
-        parent = element.getparent()
-        if parent is not None:
-            parent.remove(element)
+        if element.getparent() is not None:
+            element.drop_tree()
 
 
 def mark_block_breaks(doc) -> None:
@@ -93,10 +97,23 @@ def first_heading(doc) -> str:
     return ""
 
 
+#: A charset the document names for itself, in an XML declaration or a meta tag.
+_DECLARED_CHARSET = re.compile(rb"""(?:encoding|charset)\s*=\s*["']?([A-Za-z0-9_.:-]+)""",
+                               re.IGNORECASE)
+
+
+def _parse(raw: bytes | str):
+    """A document that names no charset is UTF-8, as EPUB requires; left to
+    itself the HTML parser assumes Latin-1 and turns "Prvý" into "PrvÃ½"."""
+    if isinstance(raw, bytes) and not _DECLARED_CHARSET.search(raw[:1024]):
+        return lxml_html.fromstring(raw, parser=lxml_html.HTMLParser(encoding="utf-8"))
+    return lxml_html.fromstring(raw)
+
+
 def document_text(raw: bytes | str,
                   strip_code: bool = False) -> tuple[str, str]:
     """Return (readable text, first heading) for one HTML document."""
-    doc = lxml_html.fromstring(raw)
+    doc = _parse(raw)
     strip(doc, STRIP_TAGS + (CODE_TAGS if strip_code else ()))
     mark_block_breaks(doc)
     return text_of(doc), first_heading(doc)
