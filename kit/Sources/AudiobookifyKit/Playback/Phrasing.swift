@@ -18,6 +18,11 @@ public enum Phrasing {
         total <= 1 ? "The whole audiobook" : "Chapter \(number) of \(total)"
     }
 
+    /// A book or chapter row, saying first whether it has been listened to.
+    public static func withFinished(_ description: String, isFinished: Bool) -> String {
+        isFinished ? "\(Wording.listenedTo) · \(description)" : description
+    }
+
     /// Where the listener is in the chapter playing. A clock rather than the
     /// rounded "12 minutes" above: the reader is watching it move.
     public static func position(elapsed: Double, length: Double) -> String {

@@ -68,6 +68,18 @@ public enum Wording {
     public static let nowPlaying = "Now playing"
     public static let whereYouAre = "Where you are in this chapter"
 
+    // Marks (the Mac's ChapterActions)
+    public static let favourites = "Favourites"
+    public static let addFavourite = "Add to favourites"
+    public static let removeFavourite = "Remove from favourites"
+    /// Not "Finished": "Just finished" already means an audiobook that has just been made.
+    public static let listenedTo = "Listened to"
+    public static let markListened = "Mark as listened to"
+    public static let markNotListened = "Mark as not listened to"
+    public static let markChapterListened = "Mark this chapter as listened to"
+    public static let markChapterNotListened = "Mark this chapter as not listened to"
+    public static let send = "Send"
+
     // iCloud
     public static let inICloud = "In iCloud"
     public static let downloading = "Downloading"
@@ -122,7 +134,9 @@ public enum Wording {
                              allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
                              play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre,
-                             inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud]
+                             inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud,
+                             favourites, addFavourite, removeFavourite, listenedTo, markListened, markNotListened,
+                             markChapterListened, markChapterNotListened, send]
 }
 
 /// What can go wrong with iCloud, in plain words.

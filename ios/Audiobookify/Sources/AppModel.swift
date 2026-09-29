@@ -50,6 +50,7 @@ final class AppModel {
             cloudWatch = cloud.watch { [listening = self.listening] keys in listening.cloudChanged(keys: keys) }
         }
         player = PhonePlayer(positions: self.listening)
+        player.onChapterFinished = { [listening = self.listening] book, file in listening.finished(chapter: file, of: book) }
         let narrator = Converter.onDeviceNarrator(voices: paths.voices)
         let library = location.folder
         let convert: ConversionQueue.Run = run ?? { request, progress in

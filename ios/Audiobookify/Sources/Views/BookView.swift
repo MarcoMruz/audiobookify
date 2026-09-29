@@ -32,6 +32,7 @@ struct BookView: View {
                     Button(Wording.playFromStart) { Task { await model.play(book, chapter: 0) } }.frame(maxWidth: .infinity)
                 }
             }
+            Section { BookActions(model: model, book: book) }
             if !book.isSingleFile {
                 Section {
                     ForEach(Array(book.chapters.enumerated()), id: \.offset) { index, chapter in
@@ -44,7 +45,15 @@ struct BookView: View {
                                     Image(systemName: "speaker.wave.2.fill").foregroundStyle(.tint)
                                         .accessibilityLabel(Wording.nowPlaying)
                                 }
-                                Text(BookScreen.chapterDetail(chapter)).foregroundStyle(.secondary)
+                                Text(Phrasing.withFinished(BookScreen.chapterDetail(chapter),
+                                                           isFinished: model.listening.isFinished(chapter: chapter.file, of: book)))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .swipeActions {
+                            let heard = model.listening.isFinished(chapter: chapter.file, of: book)
+                            Button(heard ? Wording.markChapterNotListened : Wording.markChapterListened) {
+                                model.listening.setFinished(!heard, chapter: chapter.file, of: book)
                             }
                         }
                     }
@@ -52,5 +61,27 @@ struct BookView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The quieter things to do with a book, under Play: each a word, not a guess.
+struct BookActions: View {
+    @Bindable var model: AppModel
+    let book: LibraryBook
+
+    var body: some View {
+        let favourite = model.listening.isFavourite(book)
+        let heard = model.listening.isFinished(book)
+        Button(favourite ? Wording.removeFavourite : Wording.addFavourite, systemImage: favourite ? "heart.fill" : "heart") {
+            model.listening.setFavourite(!favourite, for: book)
+        }
+        Button(heard ? Wording.markNotListened : Wording.markListened, systemImage: heard ? "checkmark.circle.fill" : "checkmark.circle") {
+            model.listening.setFinished(!heard, for: book)
+        }
+        ShareLink(items: book.chapters.map(book.url(of:))) { Label(Wording.send, systemImage: "square.and.arrow.up") }
+            .disabled(model.state(of: book) != .here)
+        if model.location.isCloud && model.state(of: book) == .here {
+            Button(Wording.removeDownload, systemImage: "icloud") { model.removeDownload(book) }
+        }
     }
 }

@@ -24,4 +24,17 @@ final class PhrasingTests: XCTestCase {
         XCTAssertEqual(Phrasing.summary(chapterCount: 1, totalSeconds: 180, isSingleFile: false), "1 chapter · 3 minutes")
         XCTAssertEqual(Phrasing.summary(chapterCount: 5, totalSeconds: 180, isSingleFile: true), "3 minutes")
     }
+
+    func testAListenedToRowSaysSoFirst() {
+        XCTAssertEqual(Phrasing.withFinished("12 minutes", isFinished: true), "Listened to · 12 minutes")
+        XCTAssertEqual(Phrasing.withFinished("12 minutes", isFinished: false), "12 minutes")
+    }
+
+    func testTheMacsWordsForMarks() {
+        XCTAssertEqual([Wording.favourites, Wording.addFavourite, Wording.removeFavourite, Wording.listenedTo,
+                        Wording.markListened, Wording.markNotListened, Wording.markChapterListened, Wording.markChapterNotListened],
+                       ["Favourites", "Add to favourites", "Remove from favourites", "Listened to", "Mark as listened to",
+                        "Mark as not listened to", "Mark this chapter as listened to", "Mark this chapter as not listened to"])
+        XCTAssertEqual(Wording.send, "Send")
+    }
 }

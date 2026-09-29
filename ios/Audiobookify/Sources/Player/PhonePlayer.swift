@@ -21,6 +21,8 @@ final class PhonePlayer {
     private(set) var elapsed: Double = 0
     private(set) var chapterLength: Double = 0
     var problem: PlaybackError?
+    /// A chapter file was heard to its end: the book and the file's name.
+    var onChapterFinished: ((LibraryBook, String) -> Void)?
 
     /// A place is kept every this many seconds of listening, so a flat battery loses little.
     static let rememberEvery = 15.0
@@ -260,6 +262,7 @@ final class PhonePlayer {
 
     private func itemEnded(_ item: AVPlayerItem?) {
         guard item === player.currentItem else { return }
+        if let book, let file = loadedFile { onChapterFinished?(book, file.lastPathComponent) }
         // The end of the book -- or of a joined file, whose remaining chapters
         // are behind it, not ahead. The place is forgotten: next time is "Play".
         guard let index = queue.next(), queue.nextStartsNewFile else {

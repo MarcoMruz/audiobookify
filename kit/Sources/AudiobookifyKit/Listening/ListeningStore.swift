@@ -59,7 +59,7 @@ public final class ListeningStore {
                       : record.unfinishingBook(book, at: now()), for: book)
     }
 
-    func setFinished(_ finished: Bool, chapter file: String,
+    public func setFinished(_ finished: Bool, chapter file: String,
                      of book: ListenableBook) {
         let record = record(for: book)
         save(finished ? record.finishing(chapter: file, at: now())
