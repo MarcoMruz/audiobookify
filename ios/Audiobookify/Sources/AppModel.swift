@@ -22,6 +22,7 @@ final class AppModel {
     let paths: AppPaths
     let installer: VoiceInstalling
     let queue: ConversionQueue
+    let player = PhonePlayer(positions: DefaultsPositionStore())
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil) {
         self.paths = paths

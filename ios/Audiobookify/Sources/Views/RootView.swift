@@ -31,7 +31,9 @@ struct RootView: View {
         } message: { Text(model.problem?.suggestion ?? "") }
         .onOpenURL { url in Task { await model.open(url) } }
         .onChange(of: model.keepsScreenAwake, initial: true) { _, awake in UIApplication.shared.isIdleTimerDisabled = awake }
-        .onChange(of: phase) { _, now in if now == .active { model.refreshLibrary() } }
+        .onChange(of: phase) { _, now in
+            if now == .active { model.refreshLibrary() } else { model.player.rememberPlace() }
+        }
         .task { await model.prepare() }
     }
 }
