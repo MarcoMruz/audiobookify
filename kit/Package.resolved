@@ -1,5 +1,5 @@
 {
-  "originHash" : "a43cda51ed2fb3713e27a83053435d84b7ce38f71bfa10628c2b90b7592a3428",
+  "originHash" : "53d1e73965e029403bf9df6725b2673f41414449a4807fc066ea6f2f8b63c348",
   "pins" : [
     {
       "identity" : "onnxruntime-swift-package-manager",
@@ -8,6 +8,15 @@
       "state" : {
         "revision" : "bbc428e168a0374eb7d0503cdb7c73fdc1d99751",
         "version" : "1.19.2"
+      }
+    },
+    {
+      "identity" : "swift-cmark",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/swiftlang/swift-cmark",
+      "state" : {
+        "branch" : "swift-6.4.0-RELEASE",
+        "revision" : "924936d0427cb25a61169739a7660230bffa6ea6"
       }
     },
     {

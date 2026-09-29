@@ -12,7 +12,7 @@ RECORDED = {
     "chunking": ["split_sentences", "chunk_text"],
     "narrative": ["strip_non_narrative", "drop_repeated_title", "drop_running_lines",
                   "is_contents_chapter", "is_contents_page", "book_matter", "clean_chapters"],
-    "markdown": ["split_front_matter", "chapter_level"],
+    "markdown": ["split_front_matter", "chapter_level", "extract_markdown"],
     "pdf": ["analyse_pages"],
     "htmltext": ["document_text"],
 }
@@ -38,13 +38,26 @@ def encode(value):
     return value
 
 
+def _file_args(name, args):
+    """A reader is called with a temporary file's path; keep what was in it."""
+    if name == "extract_markdown" and args:
+        from pathlib import Path
+        path = Path(str(args[0]))
+        if path.is_file():
+            import base64
+            return [{"file_base64": base64.b64encode(path.read_bytes()).decode("ascii"),
+                     "name": path.name}]
+    return None
+
+
 def _wrap(module_name, name, function):
     def recorded(*args, **kwargs):
+        stored = _file_args(name, args)
         try:
             out = function(*args, **kwargs)
-            entry = {"args": encode(args), "kwargs": encode(kwargs), "out": encode(out)}
+            entry = {"args": stored or encode(args), "kwargs": encode(kwargs), "out": encode(out)}
         except Exception as error:
-            entry = {"args": encode(args), "kwargs": encode(kwargs),
+            entry = {"args": stored or encode(args), "kwargs": encode(kwargs),
                      "raises": type(error).__name__}
             _keep(name, entry)
             raise
@@ -77,13 +90,21 @@ def replay(name, case):
     function = getattr(function, "__wrapped__", function)
     args = _decode_args(name, case["args"])
     try:
-        return encode(function(*args, **case["kwargs"])) == case.get("out")
+        out = encode(function(*args, **case["kwargs"]))
+        return out == case.get("out")
     except Exception as error:
         return case.get("raises") == type(error).__name__
 
 
 def _decode_args(name, args):
     from audiobookify.book import Chapter
+    if name == "extract_markdown":
+        import base64
+        import tempfile
+        from pathlib import Path
+        target = Path(tempfile.mkdtemp()) / args[0]["name"]
+        target.write_bytes(base64.b64decode(args[0]["file_base64"]))
+        return [str(target)]
     if name == "document_text":
         import base64
         first = args[0]

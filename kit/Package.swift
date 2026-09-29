@@ -9,6 +9,7 @@ let package = Package(
         .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager",
                  exact: "1.19.2"),
         .package(url: "https://github.com/weichsel/ZIPFoundation", exact: "0.9.20"),
+        .package(url: "https://github.com/swiftlang/swift-cmark", revision: "swift-6.4.0-RELEASE"),
     ],
     targets: [
         .binaryTarget(name: "CEspeakNG", path: "Vendor/espeak-ng.xcframework"),
@@ -19,6 +20,8 @@ let package = Package(
                 "CEspeakBridge",
                 .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager"),
                 "ZIPFoundation",
+                .product(name: "cmark-gfm", package: "swift-cmark"),
+                .product(name: "cmark-gfm-extensions", package: "swift-cmark"),
             ],
             resources: [.copy("Resources/espeak-ng-data")],
             swiftSettings: [.swiftLanguageMode(.v5)]),
