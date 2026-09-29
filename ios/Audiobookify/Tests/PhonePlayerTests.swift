@@ -3,10 +3,11 @@ import AVFoundation
 import XCTest
 @testable import Audiobookify
 
-final class MemoryPositions: PositionStore {
+@MainActor
+final class MemoryPositions: PositionKeeping {
     var saved: [String: ResumePosition] = [:]
-    func position(for key: String) -> ResumePosition? { saved[key] }
-    func save(_ position: ResumePosition?, for key: String) { saved[key] = position }
+    func position(for book: ListenableBook) -> ResumePosition? { saved[ListeningKey.book(book)] }
+    func setPosition(_ position: ResumePosition?, for book: ListenableBook) { saved[ListeningKey.book(book)] = position }
 }
 
 @MainActor

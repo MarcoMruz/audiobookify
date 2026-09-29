@@ -25,7 +25,7 @@ final class PhonePlayer {
     /// A place is kept every this many seconds of listening, so a flat battery loses little.
     static let rememberEvery = 15.0
 
-    private let positions: PositionStore
+    private let positions: PositionKeeping
     private let now: () -> Double
     private let player = AVPlayer()
     private var loadedFile: URL?
@@ -44,7 +44,7 @@ final class PhonePlayer {
     private var statusObservation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
 
-    init(positions: PositionStore, now: @escaping () -> Double = { Date().timeIntervalSince1970 }) {
+    init(positions: PositionKeeping, now: @escaping () -> Double = { Date().timeIntervalSince1970 }) {
         self.positions = positions
         self.now = now
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
@@ -82,7 +82,7 @@ final class PhonePlayer {
         bookID == book.id && !book.isSingleFile && queue.current == index
     }
 
-    func hasPlace(in book: LibraryBook) -> Bool { positions.position(for: ListeningKey.book(book)) != nil }
+    func hasPlace(in book: LibraryBook) -> Bool { positions.position(for: book) != nil }
 
     /// Start `book` at chapter `index`.
     func play(_ book: LibraryBook, chapter index: Int = 0) async {
@@ -91,7 +91,7 @@ final class PhonePlayer {
 
     /// Start where she stopped, or from the beginning if nothing was kept.
     func continueListening(_ book: LibraryBook) async {
-        await play(book, chapter: 0, startingAt: positions.position(for: ListeningKey.book(book)))
+        await play(book, chapter: 0, startingAt: positions.position(for: book))
     }
 
     func pause() {
@@ -139,8 +139,8 @@ final class PhonePlayer {
     func rememberPlace() {
         guard let book, let mark = queue.currentMark,
               ResumePolicy.shouldRemember(chapterIndex: queue.current, elapsedInChapter: elapsed) else { return }
-        positions.save(ResumePosition(file: mark.file.lastPathComponent, seconds: mark.start + elapsed, at: now()),
-                       for: ListeningKey.book(book))
+        positions.setPosition(ResumePosition(file: mark.file.lastPathComponent, seconds: mark.start + elapsed, at: now()),
+                              for: book)
     }
 
     // MARK: - moving around
@@ -263,13 +263,13 @@ final class PhonePlayer {
         // The end of the book -- or of a joined file, whose remaining chapters
         // are behind it, not ahead. The place is forgotten: next time is "Play".
         guard let index = queue.next(), queue.nextStartsNewFile else {
-            if let book { positions.save(nil, for: ListeningKey.book(book)) }
+            if let book { positions.setPosition(nil, for: book) }
             stop()
             return
         }
         // A missing chapter is skipped rather than left as a dead end. With nothing left, it stops.
         guard let next = playable(from: index) else {
-            if let book { positions.save(nil, for: ListeningKey.book(book)) }
+            if let book { positions.setPosition(nil, for: book) }
             stop()
             problem = .audioFileMissing
             return

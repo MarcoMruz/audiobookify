@@ -51,27 +51,3 @@ public enum ResumePolicy {
         return (index, max(start, position.seconds - rewind))
     }
 }
-
-public protocol PositionStore: AnyObject {
-    func position(for key: String) -> ResumePosition?
-    func save(_ position: ResumePosition?, for key: String)
-}
-
-/// On this device only. Milestone 4 mirrors it to iCloud with the same keys.
-public final class DefaultsPositionStore: PositionStore {
-    private let defaults: UserDefaults
-
-    public init(defaults: UserDefaults = .standard) { self.defaults = defaults }
-
-    public func position(for key: String) -> ResumePosition? {
-        defaults.data(forKey: "position." + key).flatMap { try? JSONDecoder().decode(ResumePosition.self, from: $0) }
-    }
-
-    public func save(_ position: ResumePosition?, for key: String) {
-        guard let position, let data = try? JSONEncoder().encode(position) else {
-            defaults.removeObject(forKey: "position." + key)
-            return
-        }
-        defaults.set(data, forKey: "position." + key)
-    }
-}

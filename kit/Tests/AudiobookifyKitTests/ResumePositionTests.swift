@@ -49,14 +49,4 @@ final class ResumePositionTests: XCTestCase {
         let a = ResumePosition(file: "01 K.m4a", seconds: 10, at: 5), b = ResumePosition(file: "02 K.m4a", seconds: 3, at: 9)
         XCTAssertEqual(a.merged(with: b), b); XCTAssertEqual(b.merged(with: a), b)
     }
-
-    func testPlacesAreKeptPerBook() {
-        let defaults = UserDefaults(suiteName: UUID().uuidString)!
-        let store = DefaultsPositionStore(defaults: defaults)
-        store.save(ResumePosition(file: "01 K.m4a", seconds: 12, at: 1), for: "book:a")
-        XCTAssertEqual(store.position(for: "book:a")?.seconds, 12)
-        XCTAssertNil(store.position(for: "book:b"))
-        store.save(nil, for: "book:a")
-        XCTAssertNil(store.position(for: "book:a"))
-    }
 }

@@ -22,11 +22,14 @@ final class AppModel {
     let paths: AppPaths
     let installer: VoiceInstalling
     let queue: ConversionQueue
-    let player = PhonePlayer(positions: DefaultsPositionStore())
+    let listening: ListeningStore
+    let player: PhonePlayer
 
-    init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil) {
+    init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil, listening: ListeningStore? = nil) {
         self.paths = paths
         self.installer = installer
+        self.listening = listening ?? ListeningStore(local: DefaultsShelf(), cloud: CloudShelf())
+        player = PhonePlayer(positions: self.listening)
         let narrator = Converter.onDeviceNarrator(voices: paths.voices)
         let convert: ConversionQueue.Run = run ?? { request, progress in
             try await Converter(library: paths.library, workingRoot: paths.working, narrator: narrator)
