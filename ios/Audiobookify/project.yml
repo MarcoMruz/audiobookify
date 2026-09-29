@@ -1,0 +1,56 @@
+name: Audiobookify
+options:
+  deploymentTarget: { iOS: "26.0" }
+packages:
+  AudiobookifyKit: { path: ../../kit }
+targets:
+  Audiobookify:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - ../Shared
+    dependencies: [{ package: AudiobookifyKit }]
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Audiobookify
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+          UIImageName: LaunchMark
+          UIImageRespectsSafeAreaInsets: false
+        UIBackgroundModes: [audio]
+        # The library is the app's Documents, shown in Files as On My iPhone › Audiobookify.
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        CFBundleDocumentTypes:
+          - CFBundleTypeName: Book
+            LSHandlerRank: Alternate
+            LSItemContentTypes: [org.idpf.epub-container, com.adobe.pdf, net.daringfireball.markdown]
+        UTImportedTypeDeclarations:
+          - UTTypeIdentifier: net.daringfireball.markdown
+            UTTypeDescription: Markdown
+            UTTypeConformsTo: [public.plain-text]
+            UTTypeTagSpecification: { public.filename-extension: [md, markdown] }
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: com.marcomruz.audiobookify
+      SWIFT_VERSION: "5.0"
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      CODE_SIGN_STYLE: Automatic
+      # espeak-ng is built for Apple silicon simulators only.
+      "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+  AudiobookifyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    # The kit comes from the host app; linking it here too would duplicate onnxruntime.
+    dependencies: [{ target: Audiobookify }]
+    settings:
+      SWIFT_VERSION: "5.0"
+      GENERATE_INFOPLIST_FILE: YES
+      "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+schemes:
+  Audiobookify:
+    build: { targets: { Audiobookify: all, AudiobookifyTests: [test] } }
+    test: { targets: [AudiobookifyTests] }
