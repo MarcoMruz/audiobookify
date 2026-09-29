@@ -1,0 +1,253 @@
+{
+  "entries": {
+    "with-manifest": {
+      "id": "66bd1f71168c42228e69bcd83c259edc",
+      "title": "Povesti",
+      "author": "Pavol Dobšinský",
+      "folder": "with-manifest",
+      "kind": "chapters",
+      "chapter_count": 2,
+      "total_seconds": 612.35,
+      "created": "2026-09-29T07:13:10+00:00",
+      "audio_files": [
+        "01 Úvod.m4a",
+        "02 Soľ nad zlato.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "Úvod",
+          "seconds": 12.35,
+          "file": "01 Úvod.m4a"
+        },
+        {
+          "title": "Soľ nad zlato",
+          "seconds": 600.0,
+          "file": "02 Soľ nad zlato.m4a"
+        }
+      ]
+    },
+    "single": {
+      "id": "00000000000000000000000000000000",
+      "title": "Povesti",
+      "author": "Pavol Dobšinský",
+      "folder": "single",
+      "kind": "single",
+      "chapter_count": 1,
+      "total_seconds": 612.35,
+      "created": "2026-09-28T07:00:00+00:00",
+      "audio_files": [
+        "Povesti.m4b"
+      ],
+      "chapters": [
+        {
+          "title": "Povesti",
+          "seconds": 612.35,
+          "file": "Povesti.m4b"
+        }
+      ]
+    },
+    "no-manifest": {
+      "id": "",
+      "title": "no-manifest",
+      "author": "Unknown",
+      "folder": "no-manifest",
+      "kind": "chapters",
+      "chapter_count": 2,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "01 Prvá.mp3",
+        "02 Druhá.mp3"
+      ],
+      "chapters": [
+        {
+          "title": "01 Prvá",
+          "seconds": 0.0,
+          "file": "01 Prvá.mp3"
+        },
+        {
+          "title": "02 Druhá",
+          "seconds": 0.0,
+          "file": "02 Druhá.mp3"
+        }
+      ]
+    },
+    "damaged-manifest": {
+      "id": "",
+      "title": "damaged-manifest",
+      "author": "Unknown",
+      "folder": "damaged-manifest",
+      "kind": "chapters",
+      "chapter_count": 1,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "01 A.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 0.0,
+          "file": "01 A.m4a"
+        }
+      ]
+    },
+    "manifest-not-a-dict": {
+      "id": "",
+      "title": "manifest-not-a-dict",
+      "author": "Unknown",
+      "folder": "manifest-not-a-dict",
+      "kind": "chapters",
+      "chapter_count": 1,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "01 A.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 0.0,
+          "file": "01 A.m4a"
+        }
+      ]
+    },
+    "stale-manifest": {
+      "id": "66bd1f71168c42228e69bcd83c259edc",
+      "title": "Povesti",
+      "author": "Pavol Dobšinský",
+      "folder": "stale-manifest",
+      "kind": "chapters",
+      "chapter_count": 3,
+      "total_seconds": 612.35,
+      "created": "2026-09-26T07:00:00+00:00",
+      "audio_files": [
+        "01 A.m4a",
+        "02 B.m4a",
+        "03 C.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 0.0,
+          "file": "01 A.m4a"
+        },
+        {
+          "title": "02 B",
+          "seconds": 0.0,
+          "file": "02 B.m4a"
+        },
+        {
+          "title": "03 C",
+          "seconds": 0.0,
+          "file": "03 C.m4a"
+        }
+      ]
+    },
+    "no-id": {
+      "id": "",
+      "title": "Povesti",
+      "author": "Pavol Dobšinský",
+      "folder": "no-id",
+      "kind": "chapters",
+      "chapter_count": 1,
+      "total_seconds": 612.35,
+      "created": "2026-09-27T07:00:00+00:00",
+      "audio_files": [
+        "01 A.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 1.0,
+          "file": "01 A.m4a"
+        }
+      ]
+    },
+    "upper-case-suffix": {
+      "id": "",
+      "title": "upper-case-suffix",
+      "author": "Unknown",
+      "folder": "upper-case-suffix",
+      "kind": "chapters",
+      "chapter_count": 1,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "01 A.MP3"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 0.0,
+          "file": "01 A.MP3"
+        }
+      ]
+    },
+    "sort-order": {
+      "id": "",
+      "title": "sort-order",
+      "author": "Unknown",
+      "folder": "sort-order",
+      "kind": "chapters",
+      "chapter_count": 4,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "B.m4a",
+        "Z.m4a",
+        "a.m4a",
+        "Ábel.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "B",
+          "seconds": 0.0,
+          "file": "B.m4a"
+        },
+        {
+          "title": "Z",
+          "seconds": 0.0,
+          "file": "Z.m4a"
+        },
+        {
+          "title": "a",
+          "seconds": 0.0,
+          "file": "a.m4a"
+        },
+        {
+          "title": "Ábel",
+          "seconds": 0.0,
+          "file": "Ábel.m4a"
+        }
+      ]
+    },
+    "no-audio": null,
+    ".Povesti-job1-working": {
+      "id": "",
+      "title": ".Povesti-job1-working",
+      "author": "Unknown",
+      "folder": ".Povesti-job1-working",
+      "kind": "chapters",
+      "chapter_count": 1,
+      "total_seconds": 0.0,
+      "created": null,
+      "audio_files": [
+        "01 A.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "01 A",
+          "seconds": 0.0,
+          "file": "01 A.m4a"
+        }
+      ]
+    }
+  },
+  "listed": [
+    "with-manifest",
+    "single",
+    "no-id",
+    "stale-manifest"
+  ]
+}

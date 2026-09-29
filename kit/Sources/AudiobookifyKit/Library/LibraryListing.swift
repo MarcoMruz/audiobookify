@@ -1,0 +1,134 @@
+import Foundation
+
+/// One chapter of a finished audiobook: the title she sees, how long, which file.
+public struct LibraryChapter: Equatable, Hashable, Sendable {
+    public let title: String
+    public let seconds: Double
+    public let file: String
+
+    public init(title: String, seconds: Double, file: String) {
+        (self.title, self.seconds, self.file) = (title, seconds, file)
+    }
+}
+
+/// One finished audiobook: a folder in the library (library.LibraryEntry).
+public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
+    /// The manifest's id; empty for a book made before ids existed.
+    public let stableID: String
+    public let title: String
+    public let author: String
+    public let folder: URL
+    public let kind: String
+    public let chapterCount: Int
+    public let totalSeconds: Double
+    public let created: String
+    public let chapters: [LibraryChapter]
+
+    public init(stableID: String, title: String, author: String, folder: URL, kind: String, chapterCount: Int,
+                totalSeconds: Double, created: String, chapters: [LibraryChapter]) {
+        (self.stableID, self.title, self.author, self.folder, self.kind) = (stableID, title, author, folder, kind)
+        (self.chapterCount, self.totalSeconds, self.created, self.chapters) = (chapterCount, totalSeconds, created, chapters)
+    }
+
+    public var id: String { stableID.isEmpty ? "folder:" + folder.lastPathComponent : stableID }
+    public var isSingleFile: Bool { kind == "single" }
+
+    public func url(of chapter: LibraryChapter) -> URL { folder.appendingPathComponent(chapter.file) }
+}
+
+/// The library is the folders in it, each read from its manifest, or from its
+/// files when the manifest is missing or damaged (library.py).
+public enum LibraryListing {
+    public static let audioSuffixes: Set<String> = ["mp3", "m4b", "m4a"]
+
+    /// Every finished audiobook, newest first. Hidden folders are conversions still being written.
+    public static func list(_ directory: URL) -> [LibraryBook] {
+        let fm = FileManager.default
+        let names = (try? fm.contentsOfDirectory(atPath: directory.path)) ?? []
+        let books = names.filter { !$0.hasPrefix(".") }.sorted(by: pythonOrder)
+            .map { directory.appendingPathComponent($0) }
+            .filter { isDirectory($0) }
+            .compactMap { folder in read(folder).map { (book: $0, mtime: modified(folder)) } }
+        return books.sorted { ($0.book.created, $0.mtime) > ($1.book.created, $1.mtime) }.map(\.book)
+    }
+
+    /// One folder, or nil if it holds no audio.
+    public static func read(_ folder: URL) -> LibraryBook? {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let audio = names.filter {
+            let file = folder.appendingPathComponent($0)
+            return audioSuffixes.contains(file.pathExtension.lowercased()) && isRegularFile(file)
+        }.sorted(by: pythonOrder)
+        guard !audio.isEmpty else { return nil }
+
+        let manifest = readManifest(folder)
+        return LibraryBook(
+            stableID: string(manifest["id"]) ?? "",
+            title: string(manifest["title"]) ?? folder.lastPathComponent,
+            author: string(manifest["author"]) ?? "Unknown",
+            folder: folder,
+            kind: string(manifest["kind"]) ?? inferKind(audio),
+            chapterCount: int(manifest["chapter_count"]) ?? audio.count,
+            totalSeconds: double(manifest["total_seconds"]) ?? 0,
+            created: string(manifest["created"]) ?? timestamp(of: folder),
+            chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []))
+    }
+
+    /// Titles and lengths from the manifest only when it describes the files on
+    /// disk; a manifest listing another number of chapters is stale.
+    private static func chapters(_ audio: [String], described: [Any]) -> [LibraryChapter] {
+        let entries = described.count == audio.count ? described.map { $0 as? [String: Any] ?? [:] } : []
+        return audio.enumerated().map { index, name in
+            let entry = entries.indices.contains(index) ? entries[index] : [:]
+            let stem = (name as NSString).deletingPathExtension
+            return LibraryChapter(title: string(entry["title"]) ?? stem,
+                                  seconds: ((double(entry["seconds"]) ?? 0) * 100).rounded() / 100,
+                                  file: name)
+        }
+    }
+
+    private static func readManifest(_ folder: URL) -> [String: Any] {
+        guard let data = try? Data(contentsOf: folder.appendingPathComponent(Manifest.fileName)),
+              let object = try? JSONSerialization.jsonObject(with: data) else { return [:] }
+        return object as? [String: Any] ?? [:]
+    }
+
+    private static func inferKind(_ audio: [String]) -> String {
+        audio.count == 1 && audio[0].lowercased().hasSuffix(".m4b") ? "single" : "chapters"
+    }
+
+    /// When the book appeared, for a folder whose manifest does not say.
+    private static func timestamp(of folder: URL) -> String {
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        let times = names.map { folder.appendingPathComponent($0) }.filter(isRegularFile).map(modified)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyy-MM-dd'T'HH:mm:ssxxx"
+        return formatter.string(from: Date(timeIntervalSince1970: times.max() ?? modified(folder)))
+    }
+
+    // Python's `value or default`: an empty string, zero or a wrong type counts as missing.
+    private static func string(_ value: Any?) -> String? { (value as? String).flatMap { $0.isEmpty ? nil : $0 } }
+    private static func double(_ value: Any?) -> Double? {
+        (value as? NSNumber).map(\.doubleValue).flatMap { $0 == 0 ? nil : $0 }
+    }
+    private static func int(_ value: Any?) -> Int? { (value as? NSNumber).map(\.intValue).flatMap { $0 == 0 ? nil : $0 } }
+
+    /// Python sorts strings by code point; Swift's `<` does not.
+    private static func pythonOrder(_ a: String, _ b: String) -> Bool {
+        a.unicodeScalars.map(\.value).lexicographicallyPrecedes(b.unicodeScalars.map(\.value))
+    }
+
+    private static func isDirectory(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
+    }
+
+    private static func isRegularFile(_ url: URL) -> Bool {
+        (try? url.resourceValues(forKeys: [.isRegularFileKey]))?.isRegularFile == true
+    }
+
+    private static func modified(_ url: URL) -> Double {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970 ?? 0
+    }
+}
