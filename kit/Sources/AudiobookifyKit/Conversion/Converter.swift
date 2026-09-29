@@ -178,10 +178,11 @@ public final class Converter {
         let name = LibraryNames.joinedFileName(bookTitle: book.title)
         let loudness = spools.map(\.loudness).reduce(LoudnessMeasurement.empty) { $0.combined(with: $1) }
         try await AudioFileWriter.write(
-            spools, gain: Loudness.gain(for: loudness), to: folder.appendingPathComponent(name), fileType: .m4a,
+            spools, gain: Loudness.gain(for: loudness), to: folder.appendingPathComponent(".tmp-joined.m4a"), fileType: .m4a,
             tags: AudioTags(title: book.title, album: book.title, artist: book.author, track: nil,
                             cover: book.cover, coverMime: book.coverMime, language: book.language),
             chapters: marks)
+        _ = try ComposedNames.move(folder.appendingPathComponent(".tmp-joined.m4a"), to: folder, named: name)
         return name
     }
 
@@ -189,11 +190,14 @@ public final class Converter {
                               into folder: URL) async throws {
         try await AudioFileWriter.write(
             [spool], gain: Loudness.gain(for: spool.loudness),
-            to: folder.appendingPathComponent(LibraryNames.chapterFileName(index: index + 1, title: title)),
+            to: folder.appendingPathComponent(".tmp-\(index + 1).m4a"),
             fileType: .m4a,
             tags: AudioTags(title: title, album: book.title, artist: book.author, track: (index + 1, total),
                             cover: nil, coverMime: nil, language: book.language),
             chapters: [])
+        // Written under a plain name, then named as the Mac names it (composed).
+        _ = try ComposedNames.move(folder.appendingPathComponent(".tmp-\(index + 1).m4a"), to: folder,
+                                   named: LibraryNames.chapterFileName(index: index + 1, title: title))
     }
 
     /// The real voices on this device, one loaded voice per language, kept for the next book.

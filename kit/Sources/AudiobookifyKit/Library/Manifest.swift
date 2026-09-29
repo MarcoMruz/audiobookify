@@ -63,8 +63,20 @@ public enum Publisher {
     public static func publish(_ built: URL, into library: URL, name: String) throws -> URL {
         // A new phone's library may not exist until its first book.
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
-        let target = LibraryNames.uniqueFolder(in: library, name: name)
-        try FileManager.default.moveItem(at: built, to: target)
-        return target
+        let target = LibraryNames.uniqueFolder(in: library, name: name.precomposedStringWithCanonicalMapping)
+        return try move(built, to: target)
+    }
+
+    /// Named composed, as the Mac names it. Across disks a rename cannot work, so
+    /// the folder is moved by Foundation and then given its composed name in place.
+    static func move(_ built: URL, to target: URL) throws -> URL {
+        let library = target.deletingLastPathComponent()
+        do {
+            return try ComposedNames.move(built, to: library, named: target.lastPathComponent)
+        } catch let error as CocoaError where (error.userInfo[NSUnderlyingErrorKey] as? POSIXError)?.code == .EXDEV {
+            let moved = library.appendingPathComponent(".moving-\(UUID().uuidString)")
+            try FileManager.default.moveItem(at: built, to: moved)
+            return try ComposedNames.move(moved, to: library, named: target.lastPathComponent)
+        }
     }
 }
