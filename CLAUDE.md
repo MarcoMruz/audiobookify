@@ -24,8 +24,10 @@ app/         the Mac app: SwiftUI window around the converter.
 kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
-  Tests/                       130 tests
-ios/         the iPhone app (VoiceProbe today; the real app from Milestone 3)
+  Tests/                       168 tests
+ios/         the iPhone app
+  Audiobookify/                SwiftUI app (XcodeGen), 29 tests
+  VoiceProbe/                  the Milestone 0 speed probe
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them
@@ -55,6 +57,12 @@ cd cli && .venv/bin/python ../fixtures/audio/export.py
 # Convert with the kit, and compare its audio with the Mac's (ffprobe + ebur128)
 cd kit && swift run -c release abk-convert ../samples/slovak.epub --out /tmp/abk [--single]
 bash fixtures/audio/compare.sh
+
+# iPhone app: generate the project, test on the simulator
+cd ios/Audiobookify && xcodegen generate && xcodebuild test -project Audiobookify.xcodeproj \
+    -scheme Audiobookify -destination 'platform=iOS Simulator,name=iPhone 17e'
+# Re-record the library listing fixtures after changing library.py
+cd cli && .venv/bin/python ../fixtures/library/export.py
 
 # Full release: build, bundle Python + ffmpeg, sign, disk image
 cd packaging && ./build-release.sh
@@ -238,6 +246,16 @@ onnxruntime holds about 1.7 MB per character of the sentence being spoken
 and keeps its high point: 355 MB at 150 characters, 1.46 GB at 770 (English
 voice, on this Mac). Audio itself goes to disk. Arena shrinkage made it worse
 (1.96 GB). See `docs/superpowers/specs/2026-09-29-ios-m2-results.md`.
+
+**Foundation writes accented file names decomposed.** Any `URL`/path write
+turns `Soľ` into `Sol` + combining caron on disk; Python writes and reads
+them as given (composed on the Mac), and git stores names composed. The kit's
+`LibraryListing` composes every name as it reads, so keys and titles match the
+Mac's. The kit still *writes* decomposed names: the Mac reading an iPhone-made
+book (Milestone 4) must compose too, or the kit must write with `rename(2)`.
+
+**The iPhone test target does not link the kit.** The host app does; linking
+it twice duplicates onnxruntime and `xcodebuild` refuses to build.
 
 **`ebooklib` and PyMuPDF are AGPL** and are deliberately not used.
 
