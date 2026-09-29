@@ -109,3 +109,53 @@ final class PhonePlayerResumeTests: XCTestCase {
         player.stop()
     }
 }
+
+@MainActor
+final class PhonePlayerTwoDeviceTests: XCTestCase {
+    private func book() async throws -> LibraryBook {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = ["01 Kapitola 1.m4a", "02 Kapitola 2.m4a"]
+        for name in names {
+            let spool = try PCMSpool(url: folder.appendingPathComponent(name + ".pcm"), sampleRate: 22050)
+            try spool.append((0..<(30 * 22050)).map { Float(0.2 * sin(Double($0) * 0.1)) })
+            try spool.finish()
+            try await AudioFileWriter.write([spool], gain: 1, to: folder.appendingPathComponent(name), fileType: .m4a,
+                                            tags: AudioTags(title: name, album: "P", artist: "A", track: nil, cover: nil, coverMime: nil),
+                                            chapters: [])
+            spool.remove()
+        }
+        return LibraryBook.sample(folder: folder, files: names)
+    }
+    private func wait(_ seconds: Double) async { try? await Task.sleep(for: .seconds(seconds)) }
+
+    func testReopeningDoesNotBeatALaterPlaceFromTheOtherDevice() async throws {
+        let positions = MemoryPositions()
+        let book = try await book()
+        let player = PhonePlayer(positions: positions)
+        await player.play(book)
+        await wait(1); player.seek(toElapsed: 10); await wait(0.5)
+        player.pause()
+        let later = ResumePosition(file: "02 Kapitola 2.m4a", seconds: 25, at: Date().timeIntervalSince1970 + 1000)
+        positions.saved[ListeningKey.book(book)] = later
+        player.rememberPlace()          // the app goes inactive, nothing moved
+        XCTAssertEqual(positions.saved[ListeningKey.book(book)], later)
+        player.stop()
+    }
+
+    func testContinueTakesALaterPlaceFromTheOtherDevice() async throws {
+        let positions = MemoryPositions()
+        let book = try await book()
+        let player = PhonePlayer(positions: positions)
+        await player.play(book)
+        await wait(1); player.seek(toElapsed: 10); await wait(0.5)
+        player.pause()
+        positions.saved[ListeningKey.book(book)] = ResumePosition(file: "02 Kapitola 2.m4a", seconds: 25,
+                                                                  at: Date().timeIntervalSince1970 + 1000)
+        player.resume()
+        await wait(1)
+        XCTAssertEqual(player.queue.current, 1)
+        XCTAssertEqual(player.elapsed, 23, accuracy: 1.5)
+        player.stop()
+    }
+}

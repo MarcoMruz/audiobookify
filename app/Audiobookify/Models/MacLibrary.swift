@@ -12,19 +12,22 @@ enum MacLibrary {
             stableID: book.stableID)
     }
 
-    /// Moves the books in `old` into iCloud Drive and says so, the first time there is
-    /// something to move. Without iCloud nothing moves, and that is said once instead.
+    /// The Mac's books moved into iCloud Drive once, and what to tell her (the kit's rule).
     static func moveIn(from old: URL, to location: LibraryLocation, defaults: UserDefaults) -> String? {
-        switch location {
-        case .onDevice:
-            guard !defaults.bool(forKey: "notice.iCloudOff") else { return nil }
-            defaults.set(true, forKey: "notice.iCloudOff")
-            return Wording.iCloudOffMac
-        case .cloud(let library):
-            let moved = (try? LibraryMigration.move(from: old, into: library)) ?? []
-            guard !moved.isEmpty, !defaults.bool(forKey: "notice.movedToICloud") else { return nil }
-            defaults.set(true, forKey: "notice.movedToICloud")
-            return Wording.movedToICloud
-        }
+        LibraryMigration.moveIn(from: old, to: location, defaults: defaults, offNotice: Wording.iCloudOffMac)
+    }
+
+    /// Everything done at launch once the library's place is known: the Mac's books
+    /// moved in, and finished books left in staging published. Returns what to tell her.
+    static func open(location: LibraryLocation, music: URL, staging: URL, defaults: UserDefaults) -> String? {
+        let notice = moveIn(from: music, to: location, defaults: defaults)
+        _ = publishLeftovers(from: staging, into: location.folder)
+        return notice
+    }
+
+    /// Books the converter finished but that never reached the library (the app quit
+    /// first, or the move failed) are moved in at launch. Hidden working folders stay.
+    static func publishLeftovers(from staging: URL, into library: URL) -> [URL] {
+        LibraryMigration.moveEach(from: staging, into: library).moved
     }
 }

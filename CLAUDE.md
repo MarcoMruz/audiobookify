@@ -24,9 +24,9 @@ app/         the Mac app: SwiftUI window around the converter (XcodeGen, uses th
 kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
-  Tests/                       193 tests
+  Tests/                       203 tests
 ios/         the iPhone app
-  Audiobookify/                SwiftUI app (XcodeGen), 42 tests
+  Audiobookify/                SwiftUI app (XcodeGen), 47 tests
   VoiceProbe/                  the Milestone 0 speed probe
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise

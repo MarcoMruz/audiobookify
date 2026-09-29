@@ -52,6 +52,17 @@ struct ContentView: View {
                                                         set: { if !$0 { model.notice = nil } })) {
             Button("All right") { model.notice = nil }
         }
+        // A book that could not be moved into the library has no page of its own to
+        // show the problem on, so it is shown here when nothing is selected.
+        .alert(model.libraryProblem?.message ?? "",
+               isPresented: Binding(get: { model.libraryProblem != nil && model.selection == nil },
+                                    set: { if !$0 { model.libraryProblem = nil } })) {
+            Button(Wording.allRight) { model.libraryProblem = nil }
+        } message: { Text(model.libraryProblem?.suggestion ?? "") }
+        // Back from another app, or from her iPhone: a later place there is taken.
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            player.adoptNewerPlace()
+        }
         .onChange(of: model.shareRequest) { _, request in
             guard let request else { return }
             shareItems = [request]

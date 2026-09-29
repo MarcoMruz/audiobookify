@@ -37,6 +37,20 @@ public enum ResumePolicy {
     /// Opening a book and closing it again is not a place worth remembering.
     public static let minimumListened = 5.0
 
+    /// Only a place listening has moved is worth saving again: re-saving the same
+    /// place with a new time would beat a later place from her other device.
+    public static func shouldSave(file: String, seconds: Double, since last: ResumePosition?) -> Bool {
+        guard let last else { return true }
+        return last.file != file || abs(last.seconds - seconds) >= 1
+    }
+
+    /// A place the other device saved after this one's last save, to go to first.
+    public static func newerPlace(stored: ResumePosition?, lastSaved: ResumePosition?) -> ResumePosition? {
+        guard let stored else { return nil }
+        guard let lastSaved else { return stored }
+        return stored.at > lastSaved.at ? stored : nil
+    }
+
     public static func shouldRemember(chapterIndex: Int, elapsedInChapter: Double) -> Bool {
         chapterIndex > 0 || elapsedInChapter >= minimumListened
     }

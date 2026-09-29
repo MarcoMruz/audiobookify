@@ -63,15 +63,18 @@ final class AppModel {
         })
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
         Self.clearLeftovers(paths)
-        if !location.isCloud && !defaults.bool(forKey: "notice.iCloudOff") {
-            notice = Wording.iCloudOffPhone
-            defaults.set(true, forKey: "notice.iCloudOff")
-        }
+        // Books kept on this iPhone while iCloud Drive was off move in once it is on.
+        notice = LibraryMigration.moveIn(from: paths.library, to: location, defaults: defaults,
+                                         offNotice: Wording.iCloudOffPhone)
         self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
         self.watcher.start()
     }
 
     var libraryFolder: URL { location.folder }
+
+    /// The book as the library has it now: its chapters and state may have changed
+    /// since a screen was opened on it.
+    func current(_ book: LibraryBook) -> LibraryBook { library.first { $0.id == book.id } ?? book }
 
     func state(of book: LibraryBook) -> DownloadState { watcher.state(of: book) }
 

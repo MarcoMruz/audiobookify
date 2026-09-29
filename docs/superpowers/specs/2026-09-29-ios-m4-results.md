@@ -16,7 +16,7 @@
   - `codesign --verify --deep --strict` passes.
   - The bundled converter converts under the hardened runtime.
   - Not notarised, so it runs only on Macs registered to the team.
-- **Tests:** kit 193, iPhone app 42, Python 449, Mac checks all passed.
+- **Tests:** kit 203, iPhone app 47, Python 449, Mac checks all passed.
 
 Not seen here: the Mac window (no screen-recording permission), and sync between two devices.
 

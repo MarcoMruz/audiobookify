@@ -34,6 +34,8 @@ final class AudiobookPlayer {
     var positions: PositionKeeping?
     private(set) var book: SidecarEvent.Library.Book?
     private var lastRemembered = 0
+    /// The place this Mac last saved (or started from); see `ResumePolicy.shouldSave`.
+    private var lastSaved: ResumePosition?
     private static let rememberEvery = 15.0
 
     private let player = AVPlayer()
@@ -102,8 +104,26 @@ final class AudiobookPlayer {
     func rememberPlace() {
         guard let book, let mark = queue.currentMark,
               ResumePolicy.shouldRemember(chapterIndex: queue.current, elapsedInChapter: elapsed) else { return }
-        positions?.setPosition(ResumePosition(file: mark.file.lastPathComponent, seconds: mark.start + elapsed,
-                                              at: Date().timeIntervalSince1970), for: book)
+        let file = mark.file.lastPathComponent, seconds = mark.start + elapsed
+        guard ResumePolicy.shouldSave(file: file, seconds: seconds, since: lastSaved) else { return }
+        let place = ResumePosition(file: file, seconds: seconds, at: Date().timeIntervalSince1970)
+        positions?.setPosition(place, for: book)
+        lastSaved = place
+    }
+
+    /// Her iPhone listened on since this Mac last saved: go to where it stopped.
+    func adoptNewerPlace() {
+        guard let book, let newer = ResumePolicy.newerPlace(stored: positions?.position(for: book), lastSaved: lastSaved)
+        else { return }
+        lastSaved = newer
+        let start = ResumePolicy.start(for: newer, in: queue, folder: URL(fileURLWithPath: book.folder))
+        let wasPlaying = isPlaying
+        go(to: start.index, remembering: false)
+        if !wasPlaying { player.pause() }
+        if let mark = queue.currentMark, start.seconds > mark.start {
+            jump(to: start.seconds)
+            elapsed = start.seconds - mark.start
+        }
     }
 
     private func play(_ book: SidecarEvent.Library.Book, chapter index: Int, startingAt place: ResumePosition?) async {
@@ -133,6 +153,7 @@ final class AudiobookPlayer {
         self.book = book
         self.queue = queue
         lastRemembered = 0
+        lastSaved = positions?.position(for: book)
         // With a place to go to, nothing is remembered until listening moves on from it.
         go(to: queue.current, remembering: start == nil)
         if let start, start.seconds > first.start {
@@ -148,6 +169,7 @@ final class AudiobookPlayer {
 
     func resume() {
         guard loadedFile != nil else { return }
+        adoptNewerPlace()
         player.play()
     }
 

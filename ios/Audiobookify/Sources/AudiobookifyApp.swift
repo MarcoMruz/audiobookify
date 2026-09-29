@@ -4,6 +4,7 @@ import SwiftUI
 @main
 struct AudiobookifyApp: App {
     @State private var model: AppModel?
+    @State private var opens = PendingOpens()
 
     var body: some Scene {
         WindowGroup {
@@ -11,7 +12,15 @@ struct AudiobookifyApp: App {
                 Group {
                     if let model { RootView(model: model) } else { Color("LaunchBackground").ignoresSafeArea() }
                 }
-                .task { if model == nil { model = await Self.makeModel() } }
+                .task {
+                    guard model == nil else { return }
+                    let made = await Self.makeModel()
+                    model = made
+                    opens.deliver { url in Task { await made.open(url) } }
+                }
+                // Here, not on a screen that exists only once the app is ready: a book
+                // opened from Mail during the launch animation must not be dropped.
+                .onOpenURL { url in opens.receive(url, open: model.map { made in { url in Task { await made.open(url) } } }) }
             }
         }
     }
@@ -26,5 +35,22 @@ struct AudiobookifyApp: App {
             })
         }.value
         return AppModel(paths: paths, installer: VoiceInstaller(directory: paths.voices), location: location)
+    }
+}
+
+/// Books handed to the app before it is ready, opened once it is.
+@MainActor
+final class PendingOpens {
+    private var waiting: [URL] = []
+
+    func receive(_ url: URL, open: ((URL) -> Void)?) {
+        guard let open else { waiting.append(url); return }
+        open(url)
+    }
+
+    func deliver(_ open: (URL) -> Void) {
+        let urls = waiting
+        waiting = []
+        urls.forEach(open)
     }
 }

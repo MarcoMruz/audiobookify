@@ -10,9 +10,17 @@ enum BookScreen {
 
 struct BookView: View {
     @Bindable var model: AppModel
-    let book: LibraryBook
+    let opened: LibraryBook
+
+    init(model: AppModel, book: LibraryBook) {
+        self.model = model
+        opened = book
+    }
+
+    private var book: LibraryBook { model.current(opened) }
 
     var body: some View {
+        let book = book
         let hasPlace = model.player.hasPlace(in: book)
         List {
             Section {
@@ -21,6 +29,12 @@ struct BookView: View {
                     Text(book.author).foregroundStyle(.secondary)
                     Text(Phrasing.summary(chapterCount: book.chapterCount, totalSeconds: book.totalSeconds,
                                           isSingleFile: book.isSingleFile)).foregroundStyle(.secondary)
+                    // Where Play was tapped, not only in the list: whether the audio is here yet.
+                    switch model.state(of: book) {
+                    case .here: EmptyView()
+                    case .inCloud: Label(Wording.inICloud, systemImage: "icloud").font(.footnote).foregroundStyle(.secondary)
+                    case .downloading(let fraction): ProgressView(value: fraction) { Text(Wording.downloading).font(.footnote) }
+                    }
                 }
                 Button {
                     Task { await model.play(book) }

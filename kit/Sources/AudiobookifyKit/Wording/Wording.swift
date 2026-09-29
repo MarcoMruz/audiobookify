@@ -88,6 +88,7 @@ public enum Wording {
     public static let iCloudOffPhone = "iCloud Drive is off, so your audiobooks are kept on this iPhone only."
     public static let iCloudOffMac = "iCloud Drive is off, so your audiobooks are kept on this Mac only."
     public static let movedToICloud = "Your audiobooks are now in iCloud Drive, in the Audiobookify folder."
+    public static let someStayedBehind = "Some audiobooks couldn't be moved into iCloud Drive yet, so they are not shown. The app will try again the next time it opens."
 
     public static func speed(_ preset: SpeedPreset) -> String {
         switch preset {
@@ -134,7 +135,7 @@ public enum Wording {
                              allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
                              play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre,
-                             inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud,
+                             inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud, someStayedBehind,
                              favourites, addFavourite, removeFavourite, listenedTo, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send]
 }

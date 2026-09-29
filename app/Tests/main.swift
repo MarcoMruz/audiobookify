@@ -854,5 +854,21 @@ do {
           MacLibrary.moveIn(from: old, to: .onDevice(old), defaults: UserDefaults(suiteName: UUID().uuidString)!) == Wording.iCloudOffMac)
 }
 
+print("\n=== a finished book never stays in staging ===")
+do {
+    let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let staging = root.appendingPathComponent("Staging"), music = root.appendingPathComponent("Music")
+    let cloud = root.appendingPathComponent("Cloud")
+    try! FileManager.default.createDirectory(at: staging.appendingPathComponent("Povesti"), withIntermediateDirectories: true)
+    try! Data().write(to: staging.appendingPathComponent("Povesti/01 A.mp3"))
+    try! FileManager.default.createDirectory(at: staging.appendingPathComponent(".Iná-7-working"), withIntermediateDirectories: true)
+    try! Data().write(to: staging.appendingPathComponent(".Iná-7-working/001.wav"))
+    _ = MacLibrary.open(location: .cloud(cloud), music: music, staging: staging,
+                        defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    check("a book the app never moved is published at launch", LibraryListing.list(cloud).map(\.title) == ["Povesti"])
+    check("a conversion still being written stays where it is",
+          FileManager.default.fileExists(atPath: staging.appendingPathComponent(".Iná-7-working/001.wav").path))
+}
+
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
 exit(failures == 0 ? 0 : 1)

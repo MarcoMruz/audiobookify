@@ -44,10 +44,14 @@ struct RootView: View {
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button(Wording.allRight) { model.notice = nil }
         }
-        .onOpenURL { url in Task { await model.open(url) } }
         .onChange(of: model.keepsScreenAwake, initial: true) { _, awake in UIApplication.shared.isIdleTimerDisabled = awake }
         .onChange(of: phase) { _, now in
-            if now == .active { model.refreshLibrary() } else { model.player.rememberPlace() }
+            if now == .active {
+                model.refreshLibrary()
+                model.player.adoptNewerPlace()
+            } else {
+                model.player.rememberPlace()
+            }
         }
         .task { await model.prepare() }
     }

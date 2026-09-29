@@ -41,6 +41,9 @@ final class PhonePlayer {
     private var playRequest = 0
     private var fileDuration: Double = 0
     private var lastRemembered = 0
+    /// The place this device last saved (or started from), so an unmoved place is
+    /// never saved again with a newer time, and a later one from her other device wins.
+    private var lastSaved: ResumePosition?
     private var timeObserver: Any?
     private var observers: [NSObjectProtocol] = []
     private var statusObservation: NSKeyValueObservation?
@@ -103,6 +106,7 @@ final class PhonePlayer {
 
     func resume() {
         guard loadedFile != nil else { return }
+        adoptNewerPlace()
         try? AVAudioSession.sharedInstance().setActive(true)
         player.play()
     }
@@ -141,8 +145,26 @@ final class PhonePlayer {
     func rememberPlace() {
         guard let book, let mark = queue.currentMark,
               ResumePolicy.shouldRemember(chapterIndex: queue.current, elapsedInChapter: elapsed) else { return }
-        positions.setPosition(ResumePosition(file: mark.file.lastPathComponent, seconds: mark.start + elapsed, at: now()),
-                              for: book)
+        let file = mark.file.lastPathComponent, seconds = mark.start + elapsed
+        guard ResumePolicy.shouldSave(file: file, seconds: seconds, since: lastSaved) else { return }
+        let place = ResumePosition(file: file, seconds: seconds, at: now())
+        positions.setPosition(place, for: book)
+        lastSaved = place
+    }
+
+    /// Her other device listened on since this one last saved: go to where it stopped.
+    func adoptNewerPlace() {
+        guard let book, let newer = ResumePolicy.newerPlace(stored: positions.position(for: book), lastSaved: lastSaved)
+        else { return }
+        lastSaved = newer
+        let start = ResumePolicy.start(for: newer, in: queue, folder: book.folder)
+        let wasPlaying = isPlaying
+        go(to: start.index, remembering: false)
+        if !wasPlaying { player.pause() }
+        if let mark = queue.currentMark, start.seconds > mark.start {
+            jump(to: start.seconds)
+            elapsed = start.seconds - mark.start
+        }
     }
 
     // MARK: - moving around
@@ -171,6 +193,7 @@ final class PhonePlayer {
         self.book = book
         self.queue = queue
         lastRemembered = 0
+        lastSaved = positions.position(for: book)
         // With a place to go to, nothing is remembered until listening moves on from it:
         // remembering the chapter's start first would overwrite where she stopped.
         go(to: queue.current, remembering: start == nil)

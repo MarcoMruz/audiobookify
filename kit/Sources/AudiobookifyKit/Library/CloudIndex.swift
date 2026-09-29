@@ -30,9 +30,15 @@ public enum CloudIndex {
         let listed = byFolder.compactMap { folderName, folderItems -> (book: LibraryBook, state: DownloadState)? in
             let folder = library.appendingPathComponent(folderName)
             let audio = folderItems.filter { LibraryListing.audioSuffixes.contains($0.url.pathExtension.lowercased()) }
-            guard let book = LibraryListing.book(folder: folder, audio: LibraryListing.audioNames(audio.map(\.url.lastPathComponent)),
-                                                 manifest: manifest(folder), created: "") else { return nil }
-            return (book, state(of: audio))
+            // A manifest still in iCloud is not read: reading it would wait for the download.
+            let manifestHere = folderItems.contains { $0.url.lastPathComponent == Manifest.fileName && $0.isDownloaded }
+            let described = manifestHere ? manifest(folder) : [:]
+            guard let found = LibraryListing.book(folder: folder, audio: LibraryListing.audioNames(audio.map(\.url.lastPathComponent)),
+                                                  manifest: described, created: "") else { return nil }
+            // The manifest knows how many chapters there are; files still arriving are not yet reported.
+            let expected = max((described["chapters"] as? [Any])?.count ?? 0, audio.count)
+            let book = expected > found.chapterCount ? Self.book(found, chapterCount: expected) : found
+            return (book, state(of: audio, expected: expected))
         }
         return listed.sorted { ($0.book.created, $1.book.folder.lastPathComponent) > ($1.book.created, $0.book.folder.lastPathComponent) }
     }
@@ -45,18 +51,31 @@ public enum CloudIndex {
     /// The book folder an item sits in, directly under the library; hidden folders are
     /// conversions still being written.
     private static func bookFolder(of item: CloudItem, in library: URL) -> String? {
-        let parts = item.url.standardizedFileURL.pathComponents
-        let base = library.standardizedFileURL.pathComponents
+        let parts = comparable(item.url)
+        let base = comparable(library)
         guard parts.count == base.count + 2, Array(parts.prefix(base.count)) == base else { return nil }
         let folder = parts[base.count].precomposedStringWithCanonicalMapping
         return folder.hasPrefix(".") ? nil : folder
     }
 
-    private static func state(of audio: [CloudItem]) -> DownloadState {
-        if audio.allSatisfy(\.isDownloaded) { return .here }
+    private static func state(of audio: [CloudItem], expected: Int) -> DownloadState {
+        let missing = expected - audio.count
+        if missing == 0 && audio.allSatisfy(\.isDownloaded) { return .here }
         guard audio.contains(where: \.isDownloading) else { return .inCloud }
         let done = audio.map { $0.isDownloaded ? 1.0 : $0.isDownloading ? $0.percent / 100 : 0 }
-        return .downloading(done.reduce(0, +) / Double(audio.count))
+        return .downloading(done.reduce(0, +) / Double(max(expected, 1)))
+    }
+
+    /// iCloud may report a path through /private while the container is given without
+    /// it, or the reverse (/var is /private/var); compared without the prefix.
+    private static func comparable(_ url: URL) -> [String] {
+        let parts = url.standardizedFileURL.pathComponents
+        return parts.count > 1 && parts[1] == "private" ? [parts[0]] + parts.dropFirst(2) : parts
+    }
+
+    private static func book(_ book: LibraryBook, chapterCount: Int) -> LibraryBook {
+        LibraryBook(stableID: book.stableID, title: book.title, author: book.author, folder: book.folder, kind: book.kind,
+                    chapterCount: chapterCount, totalSeconds: book.totalSeconds, created: book.created, chapters: book.chapters)
     }
 }
 

@@ -349,7 +349,10 @@ final class ConversionModel {
             })
         }.value
         self.location = location
-        notice = await Task.detached { MacLibrary.moveIn(from: ConversionModel.musicLibrary, to: location, defaults: .standard) }.value
+        let staging = destination
+        notice = await Task.detached {
+            MacLibrary.open(location: location, music: ConversionModel.musicLibrary, staging: staging, defaults: .standard)
+        }.value
         let watcher: LibraryWatching = location.isCloud ? CloudWatcher(library: location.folder) : FolderWatcher(folder: location.folder)
         watcher.onChange = { [weak self, weak watcher] in
             guard let self, let watcher else { return }
