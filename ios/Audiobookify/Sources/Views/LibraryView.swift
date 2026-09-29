@@ -1,12 +1,38 @@
 import AudiobookifyKit
 import SwiftUI
 
+/// One of the four lists. "Audiobooks" also holds making a new one and the books
+/// being made; the others are that list, filtered.
 struct LibraryView: View {
     @Bindable var model: AppModel
+    var tab: LibraryTab = .all
     @State private var isChoosing = false
 
     var body: some View {
+        let books = LibraryTabs.books(for: tab, in: model.library, isFinished: model.listening.isFinished,
+                                      hasPlace: model.player.hasPlace, isFavourite: model.listening.isFavourite)
         List {
+            if tab == .all { making }
+            Section {
+                if books.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(tab.emptyTitle)
+                        Text(tab.emptyHint).foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(books) { row($0) }
+            }
+        }
+        .navigationTitle(tab.title)
+        .fileImporter(isPresented: $isChoosing, allowedContentTypes: model.importTypes) { result in
+            if case .success(let url) = result { Task { await model.open(url) } }
+        }
+        .refreshable { model.refreshLibrary() }
+    }
+
+    /// Making a new audiobook, and the ones being made.
+    @ViewBuilder
+    private var making: some View {
             Section {
                 Button { isChoosing = true } label: {
                     Label(Wording.makeAnAudiobook, systemImage: "plus.circle.fill")
@@ -36,25 +62,6 @@ struct LibraryView: View {
                     HStack { Text(Wording.justFinished); Spacer(); Button(Wording.clear) { model.queue.clearFinished() } }
                 }
             }
-            let sections = LibraryScreen.sections(books: model.library, isFavourite: model.listening.isFavourite)
-            if !sections.favourites.isEmpty {
-                Section(Wording.favourites) { ForEach(sections.favourites) { row($0) } }
-            }
-            Section(Wording.myAudiobooks) {
-                if model.library.isEmpty {
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(Wording.nothingYet)
-                        Text(Wording.nothingYetHint).foregroundStyle(.secondary)
-                    }
-                }
-                ForEach(sections.others) { row($0) }
-            }
-        }
-        .navigationTitle(Wording.libraryTitle)
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: model.importTypes) { result in
-            if case .success(let url) = result { Task { await model.open(url) } }
-        }
-        .refreshable { model.refreshLibrary() }
     }
 
     private func row(_ book: LibraryBook) -> some View {

@@ -2,7 +2,7 @@ import AudiobookifyKit
 import SwiftUI
 
 struct RootView: View {
-    static let readyScreen = LibraryView.self
+    static let readyScreen = MainTabs.self
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var phase
     @State private var showsPlayer = false
@@ -14,14 +14,7 @@ struct RootView: View {
     var body: some View {
         Group {
             if model.setup == .ready {
-                NavigationStack {
-                    LibraryView(model: model)
-                        .navigationDestination(for: LibraryBook.self) { BookView(model: model, book: $0) }
-                }
-                .safeAreaInset(edge: .bottom) {
-                    if model.player.bookID != nil { MiniPlayer(player: model.player, onOpen: { showsPlayer = true },
-                                                               onSwipe: { direction in Task { await model.swipe(direction) } }) }
-                }
+                MainTabs(model: model, showsPlayer: $showsPlayer)
                 .sheet(isPresented: $showsPlayer) {
                     PlayerSheet(player: model.player).problemAlert(playerProblem)
                 }

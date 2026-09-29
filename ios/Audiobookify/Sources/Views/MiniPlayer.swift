@@ -26,7 +26,9 @@ struct MiniPlayer: View {
             }
             .accessibilityLabel(player.isPlaying ? Wording.pause : Wording.resume)
         }
-        .padding(.horizontal, 16).padding(.vertical, 8)
+        .padding(.horizontal, 16)
+        // Fills the tab bar's accessory, so every part of the glass takes the tap and swipe.
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .offset(x: drag)
         // The padding and the gaps are part of the bar too, not only its words.
         .contentShape(Rectangle())
@@ -45,7 +47,6 @@ struct MiniPlayer: View {
                 onSwipe(direction)
             })
         .clipped()
-        .background(.regularMaterial)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("nowPlayingBar")
         // Swiping is not available to VoiceOver; the same moves are actions on the bar.

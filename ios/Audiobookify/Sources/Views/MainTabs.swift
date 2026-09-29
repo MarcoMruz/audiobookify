@@ -1,0 +1,65 @@
+import AudiobookifyKit
+import SwiftUI
+
+/// The Liquid Glass bar along the bottom: four lists, and search as its own button
+/// on the right. What is playing sits in the bar's accessory, above the tabs.
+struct MainTabs: View {
+    @Bindable var model: AppModel
+    @Binding var showsPlayer: Bool
+
+    var body: some View {
+        TabView {
+            ForEach(LibraryTab.allCases, id: \.self) { tab in
+                Tab(tab.tabLabel, systemImage: tab.systemImage) {
+                    NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
+                }
+            }
+            Tab(role: .search) {
+                NavigationStack { SearchView(model: model).bookDestination(model) }
+            }
+        }
+        .nowPlayingAccessory(model: model, showsPlayer: $showsPlayer)
+    }
+}
+
+/// Every list and the search results with their titles filtered as she types.
+struct SearchView: View {
+    @Bindable var model: AppModel
+    @State private var query = ""
+
+    var body: some View {
+        let found = LibraryTabs.search(query, in: model.library)
+        List(found) { book in
+            NavigationLink(value: book) {
+                BookRow(book: book, state: model.state(of: book), isFinished: model.listening.isFinished(book))
+            }
+        }
+        .overlay {
+            if found.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                ContentUnavailableView.search(text: query)
+            }
+        }
+        .navigationTitle(Wording.libraryTitle)
+        .searchable(text: $query, prompt: Wording.searchPrompt)
+    }
+}
+
+extension View {
+    func bookDestination(_ model: AppModel) -> some View {
+        navigationDestination(for: LibraryBook.self) { BookView(model: model, book: $0) }
+    }
+
+    /// The now-playing bar in the tab bar's accessory, only while something plays.
+    @ViewBuilder
+    func nowPlayingAccessory(model: AppModel, showsPlayer: Binding<Bool>) -> some View {
+        let bar = MiniPlayer(player: model.player, onOpen: { showsPlayer.wrappedValue = true },
+                             onSwipe: { direction in Task { await model.swipe(direction) } })
+        if #available(iOS 26.1, *) {
+            tabViewBottomAccessory(isEnabled: model.player.bookID != nil) { bar }
+        } else if model.player.bookID != nil {
+            tabViewBottomAccessory { bar }
+        } else {
+            self
+        }
+    }
+}

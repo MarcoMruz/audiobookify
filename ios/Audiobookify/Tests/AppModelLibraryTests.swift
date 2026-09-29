@@ -59,6 +59,6 @@ final class AppModelLibraryTests: XCTestCase {
     }
 
     func testTheAppOpensOnTheLibrary() {
-        XCTAssertTrue(String(describing: RootView.readyScreen).contains("LibraryView"))
+        XCTAssertTrue(String(describing: RootView.readyScreen).contains("MainTabs"))
     }
 }
