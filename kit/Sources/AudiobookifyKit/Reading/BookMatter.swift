@@ -78,7 +78,9 @@ public enum BookMatter {
         guard lines[..<heading].reduce(0, { $0 + PyText.count($1) }) <= contentsPreambleMax else { return false }
         let entries = Array(lines[(heading + 1)...])
         guard entries.count >= contentsMinEntries else { return false }
-        let short = entries.filter { PyText.count($0) <= contentsEntryMax }.count
+        // Measured without the leaders and page: dot leaders run an entry to the
+        // edge of the page, and a PDF reader may run two entries into one line.
+        let short = entries.filter { PyText.count(entryTitle($0)) <= contentsEntryMax }.count
         guard Double(short) / Double(entries.count) >= contentsEntryShare else { return false }
 
         let numbered = entries.filter { trailingPage.matches($0) || bareNumber.match($0) != nil }.count
@@ -90,6 +92,13 @@ public enum BookMatter {
         guard allowUnnumbered else { return false }
         let titles = entries.map { trailingLeader.sub($0, with: "") }
         return titles.filter(isSentence).count <= contentsMaxSentences
+    }
+
+    private static let leaderRun = PyRegex("(?:\\s*[.·…]){3,}\\s*")
+
+    /// The words of an entry: its page and every run of leaders taken out.
+    private static func entryTitle(_ line: String) -> String {
+        PyText.strip(leaderRun.sub(trailingPage.sub(line, with: ""), with: " "))
     }
 
     private static func pageNumbers(_ lines: [String]) -> [Int] {
