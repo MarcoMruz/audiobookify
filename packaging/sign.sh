@@ -5,15 +5,24 @@
 # must be signed BEFORE the thing containing it. Signing the .app first and the
 # libraries afterwards silently invalidates the outer signature.
 #
-# Set SIGN_IDENTITY to a "Developer ID Application: …" identity for a
-# distributable build. Without it this ad-hoc signs, which is enough to verify
-# the bundle's structure but will NOT pass Gatekeeper on another Mac.
+# Signs with the team's "Apple Development" identity when it is in the keychain:
+# iCloud needs the team's signature and the provisioning profile Xcode embedded,
+# so the app runs on the Macs registered to the team. Set SIGN_IDENTITY to use
+# another; "-" ad-hoc signs (no iCloud, structure check only).
 set -euo pipefail
 
 APP="${1:?usage: sign.sh /path/to/Audiobookify.app}"
-HERE="$(cd "$(dirname "$0")" && pwd)"
+DEFAULT_IDENTITY="Apple Development: Marco Mruz (946GBK6UNG)"
+if [ -z "${SIGN_IDENTITY:-}" ] && security find-identity -v -p codesigning | grep -q "$DEFAULT_IDENTITY"; then
+    SIGN_IDENTITY="$DEFAULT_IDENTITY"
+fi
 IDENTITY="${SIGN_IDENTITY:--}"
-ENTITLEMENTS="$HERE/../app/Audiobookify/Audiobookify.entitlements"
+WORK="$(mktemp -d)"
+trap 'rm -rf "$WORK"' EXIT
+# The entitlements Xcode signed the app with, with the team prefix already filled in.
+# The source file still says $(TeamIdentifierPrefix), which codesign cannot expand.
+codesign -d --entitlements - --xml "$APP" > "$WORK/app.entitlements" 2>/dev/null
+ENTITLEMENTS="$WORK/app.entitlements"
 
 if [ "$IDENTITY" = "-" ]; then
     echo "!! Ad-hoc signing (no SIGN_IDENTITY set)."

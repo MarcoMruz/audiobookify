@@ -31,6 +31,8 @@ cp -R "$CLI/audiobookify" "$DEST/audiobookify"
 echo "==> Pruning things a shipped app never needs"
 rm -rf "$SITE/PyObjCTest" "$SITE/pip" "$SITE/setuptools" "$SITE/pkg_resources"
 find "$DEST" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
+# A coding tool's session state (.omc) can sit beside the source; it is never shipped.
+find "$DEST" -name ".omc" -type d -prune -exec rm -rf {} + 2>/dev/null || true
 find "$DEST" -name "*.pyc" -delete 2>/dev/null || true
 # (bytecode is regenerated below, before signing)
 find "$DEST" -name "tests" -type d -path "*/site-packages/*" -prune -exec rm -rf {} + 2>/dev/null || true

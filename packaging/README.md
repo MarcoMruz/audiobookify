@@ -1,7 +1,8 @@
 # Phase 4 — packaging, signing, notarising
 
 ```bash
-./build-release.sh                     # ad-hoc signed, for testing here
+./build-release.sh                     # team-signed (Apple Development), with iCloud; runs on Macs registered to the team
+SIGN_IDENTITY=- ./build-release.sh     # ad-hoc: no iCloud, structure check only
 SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./build-release.sh
 ./notarize.sh ../dist/Audiobookify.dmg # needs AC_KEYCHAIN_PROFILE
 ```

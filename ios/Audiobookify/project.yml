@@ -8,8 +8,11 @@ targets:
     type: application
     platform: iOS
     sources:
-      - Sources
-      - ../Shared
+      # .omc is a coding tool's session state, never part of the app.
+      - path: Sources
+        excludes: ["**/.omc/**"]
+      - path: ../Shared
+        excludes: ["**/.omc/**"]
     dependencies: [{ package: AudiobookifyKit }]
     entitlements:
       path: Sources/Audiobookify.entitlements

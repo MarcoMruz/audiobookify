@@ -11,7 +11,10 @@ targets:
   Audiobookify:
     type: application
     platform: macOS
-    sources: [Audiobookify]
+    sources:
+      # .omc is a coding tool's session state, never part of the app.
+      - path: Audiobookify
+        excludes: ["**/.omc/**"]
     dependencies: [{ package: AudiobookifyKit }]
     settings:
       base:
