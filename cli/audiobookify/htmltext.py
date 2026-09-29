@@ -8,6 +8,7 @@ everything that would sound like nonsense removed.
 from __future__ import annotations
 
 import re
+import unicodedata
 
 from lxml import etree, html as lxml_html
 
@@ -83,8 +84,13 @@ def _inside_pre(element) -> bool:
 
 
 def text_of(element) -> str:
-    """The readable text of an element, with paragraph breaks preserved."""
-    return normalise_whitespace(element.text_content())
+    """The readable text of an element, with paragraph breaks preserved.
+
+    Composed (NFC): a letter stored as base plus accent would otherwise fail
+    every comparison the reading rules make -- "atď." would not be seen as an
+    abbreviation.
+    """
+    return unicodedata.normalize("NFC", normalise_whitespace(element.text_content()))
 
 
 def first_heading(doc) -> str:
@@ -102,12 +108,21 @@ _DECLARED_CHARSET = re.compile(rb"""(?:encoding|charset)\s*=\s*["']?([A-Za-z0-9_
                                re.IGNORECASE)
 
 
+#: A byte-order mark names the encoding without any declaration.
+_BOMS = (b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")
+
+
 def _parse(raw: bytes | str):
     """A document that names no charset is UTF-8, as EPUB requires; left to
-    itself the HTML parser assumes Latin-1 and turns "Prvý" into "PrvÃ½"."""
-    if isinstance(raw, bytes) and not _DECLARED_CHARSET.search(raw[:1024]):
-        return lxml_html.fromstring(raw, parser=lxml_html.HTMLParser(encoding="utf-8"))
-    return lxml_html.fromstring(raw)
+    itself the HTML parser assumes Latin-1 and turns "Prvý" into "PrvÃ½".
+
+    `huge_tree`, because old HTML with unclosed inline tags nests past the
+    parser's default depth, and everything below that depth is silently lost.
+    """
+    named = (not isinstance(raw, bytes) or raw.startswith(_BOMS)
+             or _DECLARED_CHARSET.search(raw[:1024]))
+    parser = lxml_html.HTMLParser(huge_tree=True, encoding=None if named else "utf-8")
+    return lxml_html.fromstring(raw, parser=parser)
 
 
 def document_text(raw: bytes | str,

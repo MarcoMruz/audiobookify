@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import posixpath
 import zipfile
+import zlib
 
 from lxml import etree, html as lxml_html
 
@@ -44,7 +45,9 @@ def extract_epub(path: str) -> Book:
             if _CONTAINER not in names:
                 raise UnreadableFileError()
             return _read(zf)
-    except zipfile.BadZipFile as exc:
+    # A damaged entry fails its checksum (BadZipFile) or will not inflate
+    # (zlib.error): the file is broken, which the reader is told plainly.
+    except (zipfile.BadZipFile, zlib.error) as exc:
         raise UnreadableFileError() from exc
     except (etree.XMLSyntaxError, KeyError) as exc:
         raise UnreadableFileError() from exc
@@ -80,7 +83,10 @@ def _read(zf: zipfile.ZipFile) -> Book:
         except KeyError:
             continue
 
-        text, heading = document_text(raw)
+        try:
+            text, heading = document_text(raw)
+        except etree.ParserError:
+            continue  # An empty file in the spine has nothing to read.
         title = titles.get(href) or heading or f"Chapter {len(chapters) + 1}"
         if is_contents_chapter(title, text):
             continue

@@ -296,3 +296,17 @@ def test_the_rest_of_a_sentence_after_an_inline_image_is_read(tmp_path):
         f"# One\n\nBefore the map ![map](map.png) and after it the sentence goes on.\n\n"
         f"{PARAGRAPH}\n\n# Two\n\n{PARAGRAPH}\n")))
     assert "and after it the sentence goes on." in book.chapters[0].text
+
+
+def test_an_html_comment_between_chapters_is_skipped_not_a_crash(tmp_path):
+    book = extract_markdown(write(tmp_path, (
+        f"# One\n\n{PARAGRAPH}\n\n<!-- a note to myself -->\n\n# Two\n\n{PARAGRAPH}\n")))
+    assert [c.title for c in book.chapters] == ["One", "Two"]
+
+
+def test_decomposed_markdown_reads_as_composed(tmp_path):
+    import unicodedata
+    text = f"# Prvá\n\nĽudia v dedine, atď. Vôľa bola veľká a {PARAGRAPH}\n\n# Druhá\n\n{PARAGRAPH}\n"
+    book = extract_markdown(write(tmp_path, unicodedata.normalize("NFD", text)))
+    assert book.chapters[0].title == "Prvá"
+    assert unicodedata.is_normalized("NFC", book.chapters[0].text)

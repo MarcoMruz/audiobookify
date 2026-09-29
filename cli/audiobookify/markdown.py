@@ -11,6 +11,7 @@ parts of a Markdown file that would be gibberish read aloud.
 
 from __future__ import annotations
 
+import unicodedata
 from pathlib import Path
 
 from .book import Book, Chapter, localise_titles, normalise_whitespace
@@ -46,6 +47,8 @@ def extract_markdown(path: str) -> Book:
     except OSError as exc:
         raise UnreadableFileError() from exc
 
+    # Composed (NFC), so front matter and headings compare as the text does.
+    raw = unicodedata.normalize("NFC", raw)
     metadata, body = split_front_matter(raw)
     doc = _render(body)
 
@@ -139,7 +142,8 @@ def _chapters(doc) -> list[Chapter]:
     sections: list[tuple[str, list]] = []
     preamble: list = []
 
-    for element in doc:
+    # Only elements: an HTML comment in the source is neither heading nor text.
+    for element in (e for e in doc if isinstance(e.tag, str)):
         if element.tag == marker:
             sections.append((text_of(element), []))
         elif sections:

@@ -1,4 +1,5 @@
 import zipfile
+from pathlib import Path
 
 import pytest
 
@@ -260,3 +261,56 @@ def test_a_declared_charset_is_still_honoured():
     raw = ('<html><head><meta charset="windows-1250"></head><body><p>Ľudia</p></body></html>'
            .encode("windows-1250"))
     assert document_text(raw)[0] == "Ľudia"
+
+
+# --- final review of the Swift port ---------------------------------------------
+
+def test_a_utf16_document_is_read():
+    from audiobookify.htmltext import document_text
+    raw = "<html><body><p>Prvý odsek, ľudia a vôľa.</p></body></html>".encode("utf-16")
+    assert document_text(raw)[0] == "Prvý odsek, ľudia a vôľa."
+
+
+def test_text_nested_very_deep_is_read_to_the_end():
+    from audiobookify.htmltext import document_text
+    raw = ("<html><body>" + "".join(f"<font size=2>Riadok {n}.<br>" for n in range(400))
+           + "</body></html>").encode()
+    assert "Riadok 399." in document_text(raw)[0]
+
+
+def test_decomposed_letters_read_as_their_composed_form():
+    from audiobookify.htmltext import document_text
+    import unicodedata
+    raw = unicodedata.normalize("NFD", "<html><body><p>Ľudia, atď. Vôľa.</p></body></html>").encode()
+    assert document_text(raw)[0] == unicodedata.normalize("NFC", "Ľudia, atď. Vôľa.")
+
+
+def _epub_with(tmp_path, chapters):
+    path = tmp_path / "book.epub"
+    items = "".join(f'<item id="c{i}" href="c{i}.xhtml" media-type="application/xhtml+xml"/>'
+                    for i in range(len(chapters)))
+    spine = "".join(f'<itemref idref="c{i}"/>' for i in range(len(chapters)))
+    opf = OPF.split("<manifest>")[0] + f"<manifest>{items}</manifest><spine>{spine}</spine></package>"
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("META-INF/container.xml", CONTAINER)
+        zf.writestr("OEBPS/content.opf", opf)
+        for i, body in enumerate(chapters):
+            zf.writestr(f"OEBPS/c{i}.xhtml", body)
+    return str(path)
+
+
+def test_an_empty_chapter_file_is_skipped_not_a_crash(tmp_path):
+    path = _epub_with(tmp_path, ["", chapter_html("Chapter One", "Alpha. " * 200)])
+    assert len(extract_epub(path).chapters) == 1
+
+
+def test_a_damaged_chapter_is_a_plain_error_not_a_crash(tmp_path):
+    path = _epub_with(tmp_path, [chapter_html("Chapter One", "Alpha. " * 200)])
+    data = bytearray(Path(path).read_bytes())
+    marker = data.find(b"c0.xhtml", data.find(b"c0.xhtml") + 1)   # the entry's local header
+    start = data.find(b"c0.xhtml") + len("OEBPS/c0.xhtml") + 10
+    for i in range(start, start + 40):
+        data[i] ^= 0xFF
+    Path(path).write_bytes(bytes(data))
+    with pytest.raises(UnreadableFileError):
+        extract_epub(path)

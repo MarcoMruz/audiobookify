@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import unicodedata
 from dataclasses import dataclass
 from typing import Callable
 
@@ -67,7 +68,7 @@ def extract_pdf(path: str, on_ocr_page: ProgressFn | None = None) -> Book:
         language = detect_language("\n".join(page_texts))
         page_texts = ocr_pdf(path, language=language, on_page=on_ocr_page)
 
-    page_texts = [normalise_whitespace(text) for text in page_texts]
+    page_texts = [unicodedata.normalize("NFC", normalise_whitespace(text)) for text in page_texts]
     if not any(page_texts):
         raise NoTextFoundError()
 
