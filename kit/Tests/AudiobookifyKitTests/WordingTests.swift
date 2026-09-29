@@ -30,7 +30,7 @@ final class WordingTests: XCTestCase {
                       "m4a", "m4b", "pcm", "aac", "sk_sk", "en_us"]
         let errors: [PlainError] = [ConversionError.voiceMissing, ConversionError.audioNotSaved, ConversionError.unexpected,
                                     ReadingError.drmProtected, ReadingError.unreadableFile, ReadingError.noTextFound,
-                                    ReadingError.noChaptersChosen, ReadingError.scannedNotSupported,
+                                    ReadingError.noChaptersChosen, ReadingError.scannedNotSupported, ReadingError.unsupportedFile,
                                     PlaybackError.nothingToPlay, PlaybackError.audioFileMissing, PlaybackError.couldNotPlay]
         let texts = Wording.all + OutputChoice.allCases.flatMap { [$0.label, $0.explanation] }
             + SpeedPreset.allCases.map(Wording.speed) + errors.flatMap { [$0.message, $0.suggestion] }

@@ -27,7 +27,7 @@ public struct Book: Equatable, Sendable {
 /// What can go wrong reading a book. The app says each in plain words, with
 /// the wording the converter already uses (errors.py).
 public enum ReadingError: Error, Equatable, Sendable {
-    case noTextFound, noChaptersChosen, unreadableFile, drmProtected, scannedNotSupported
+    case noTextFound, noChaptersChosen, unreadableFile, drmProtected, scannedNotSupported, unsupportedFile
 }
 
 public enum BookText {

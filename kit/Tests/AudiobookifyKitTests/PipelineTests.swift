@@ -26,6 +26,6 @@ final class PipelineTests: XCTestCase {
     func testAnUnsupportedFileIsAPlainError() throws {
         let other = FileManager.default.temporaryDirectory.appendingPathComponent("notes.docx")
         try Data("x".utf8).write(to: other)
-        XCTAssertThrowsError(try Reader.read(other)) { XCTAssertEqual($0 as? ReadingError, .unreadableFile) }
+        XCTAssertThrowsError(try Reader.read(other)) { XCTAssertEqual($0 as? ReadingError, .unsupportedFile) }
     }
 }

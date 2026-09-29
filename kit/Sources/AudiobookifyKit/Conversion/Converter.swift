@@ -9,10 +9,14 @@ public struct ConversionRequest: Sendable {
     public var language: String?
     public var speed: SpeedPreset
     public var singleFile: Bool
+    /// The private copy the book was read from, so the app can remove it when the job ends.
+    /// The converter does not use it.
+    public var source: URL?
 
-    public init(book: Book, chapters: [Int]?, language: String?, speed: SpeedPreset, singleFile: Bool) {
-        (self.book, self.chapters, self.language, self.speed, self.singleFile) =
-            (book, chapters, language, speed, singleFile)
+    public init(book: Book, chapters: [Int]?, language: String?, speed: SpeedPreset, singleFile: Bool,
+                source: URL? = nil) {
+        (self.book, self.chapters, self.language, self.speed, self.singleFile, self.source) =
+            (book, chapters, language, speed, singleFile, source)
     }
 }
 
@@ -26,6 +30,10 @@ public struct ConvertedBook: Sendable {
     public let folder: URL
     public let files: [URL]
     public let manifest: Manifest
+
+    public init(folder: URL, files: [URL], manifest: Manifest) {
+        (self.folder, self.files, self.manifest) = (folder, files, manifest)
+    }
 }
 
 /// Which voice reads which language, found on disk only (voices.py).

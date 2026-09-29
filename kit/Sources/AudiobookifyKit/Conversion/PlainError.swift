@@ -36,6 +36,7 @@ extension ReadingError: PlainError {
         case .noTextFound: return "No readable words were found in this book."
         case .noChaptersChosen: return "No chapters were chosen, so there's nothing to read."
         case .scannedNotSupported: return "This book is made of photos of pages, which only the Mac can read."
+        case .unsupportedFile: return "This kind of file can't be turned into an audiobook."
         }
     }
 
@@ -50,6 +51,7 @@ extension ReadingError: PlainError {
                 + "Try a clearer copy."
         case .noChaptersChosen: return "Tick at least one chapter, then try again."
         case .scannedNotSupported: return "Open it in Audiobookify on your Mac instead."
+        case .unsupportedFile: return "Use a file ending in .epub, .pdf or .md."
         }
     }
 }

@@ -9,7 +9,7 @@ public enum Reader {
         case "epub": return try EPUB.read(url)
         case "pdf": return try PDF.read(url)
         case "md", "markdown": return try Markdown.read(url)
-        default: throw ReadingError.unreadableFile
+        default: throw ReadingError.unsupportedFile
         }
     }
 }
