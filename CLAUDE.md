@@ -21,7 +21,10 @@ cli/         the converter: parsing, speech, audio. Python. All the real logic.
 app/         the Mac app: SwiftUI window around the converter.
   Audiobookify/
   Tests/main.swift             285 assertions
-kit/         AudiobookifyKit: the iPhone converter in Swift (reading, voice, audio)
+kit/         AudiobookifyKit: the iPhone converter in Swift
+  Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
+  Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
+  Tests/                       124 tests
 ios/         the iPhone app (VoiceProbe today; the real app from Milestone 3)
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
@@ -47,6 +50,11 @@ kit/Vendor/build-espeak-ng.sh        # once, after cloning
 cd kit && swift test
 # Re-record the parity fixtures after changing Python reading code
 cd cli && .venv/bin/python ../fixtures/reading/export.py
+# Audio fixtures (speed, pauses, names, estimate, loudness via ffmpeg)
+cd cli && .venv/bin/python ../fixtures/audio/export.py
+# Convert with the kit, and compare its audio with the Mac's (ffprobe + ebur128)
+cd kit && swift run -c release abk-convert ../samples/slovak.epub --out /tmp/abk [--single]
+bash fixtures/audio/compare.sh
 
 # Full release: build, bundle Python + ffmpeg, sign, disk image
 cd packaging && ./build-release.sh
@@ -211,6 +219,25 @@ U+000B alone), and ICU's `\w` includes combining marks (Python's does not).
 **The iOS SDK's libxml2 is 2.9.13; lxml bundles 2.14.** Every recorded EPUB
 document still parses to the same text, but a new failure in HTML parity is
 the first place to look.
+
+**The kit's loudness is one measured gain, not `loudnorm`.** Piper output
+peaks at 0 dBFS and measures about −14.7 LUFS, so a gain of about −3.3 dB
+reaches −18 LUFS with the true peak already under −3 dBTP. Measured on
+`slovak.epub`: iPhone −18.0 LUFS per chapter against the Mac's −18.5/−18.8.
+ffmpeg's `ebur128` over-reads the true peak of tones near a quarter of the
+sample rate (it resamples to 192 kHz), so the kit's meter is checked against
+the analytic value there.
+
+**A chapter track needs a language label.** AVFoundation looks chapters up
+by the listener's languages; an `und` track returned no chapters for
+`["sk", "en"]`. The kit labels both tracks with the book's language, so a
+player should ask `availableChapterLocales` or use the manifest.
+
+**The voice's memory grows with the longest sentence, not the chapter.**
+onnxruntime holds about 1.7 MB per character of the sentence being spoken
+and keeps its high point: 355 MB at 150 characters, 1.46 GB at 770 (English
+voice, on this Mac). Audio itself goes to disk. Arena shrinkage made it worse
+(1.96 GB). See `docs/superpowers/specs/2026-09-29-ios-m2-results.md`.
 
 **`ebooklib` and PyMuPDF are AGPL** and are deliberately not used.
 

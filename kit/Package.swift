@@ -25,6 +25,10 @@ let package = Package(
             ],
             resources: [.copy("Resources/espeak-ng-data")],
             swiftSettings: [.swiftLanguageMode(.v5)]),
+        .executableTarget(
+            name: "abk-convert",
+            dependencies: ["AudiobookifyKit"],
+            swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(
             name: "AudiobookifyKitTests",
             dependencies: ["AudiobookifyKit", "ZIPFoundation"],
