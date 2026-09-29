@@ -16,7 +16,7 @@ struct RootView: View {
             if model.setup == .ready {
                 MainTabs(model: model, showsPlayer: $showsPlayer)
                 .sheet(isPresented: $showsPlayer) {
-                    PlayerSheet(player: model.player).problemAlert(playerProblem)
+                    PlayerSheet(model: model).problemAlert(playerProblem)
                 }
                 .problemAlert(showsPlayer ? .constant(nil) : playerProblem)
                 .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { _ in

@@ -30,6 +30,12 @@ public enum Phrasing {
         return length.isFinite && length > 0 ? "\(here) of \(clock(length))" : here
     }
 
+    /// What is left of the chapter, counting down: "-4:05". Nothing while the length is unknown.
+    public static func remaining(elapsed: Double, length: Double) -> String {
+        guard length.isFinite, elapsed.isFinite else { return "" }
+        return "-" + clock(max(length - elapsed, 0))
+    }
+
     private static func clock(_ seconds: Double) -> String {
         let total = seconds.isFinite ? max(Int(seconds), 0) : 0
         let (hours, minutes, rest) = (total / 3600, total / 60 % 60, total % 60)

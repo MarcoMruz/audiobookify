@@ -16,7 +16,7 @@ final class NowPlayingBarTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5), "the bar appears while playing")
         // The bar's edge, above the titles and left of the pause button: still the bar.
         bar.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
-        XCTAssertTrue(app.buttons["Previous chapter"].waitForExistence(timeout: 5), "the full player opens")
+        XCTAssertTrue(app.buttons["Back 15 seconds"].waitForExistence(timeout: 5), "the full player opens")
     }
 
     func testThePauseButtonOnTheBarOnlyPauses() throws {
@@ -30,7 +30,7 @@ final class NowPlayingBarTests: XCTestCase {
         XCTAssertTrue(bar.waitForExistence(timeout: 5))
         bar.buttons["Pause"].tap()
         XCTAssertTrue(bar.buttons["Continue"].waitForExistence(timeout: 3), "paused")
-        XCTAssertFalse(app.buttons["Previous chapter"].exists, "the full player did not open")
+        XCTAssertFalse(app.buttons["Back 15 seconds"].exists, "the full player did not open")
     }
 
     func testSwipingTheBarMovesBetweenChapters() throws {

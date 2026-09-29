@@ -71,7 +71,8 @@ public final class CloudWatcher: LibraryWatching {
         query.disableUpdates()
         let items = (query.results as? [NSMetadataItem] ?? []).compactMap(Self.item)
         query.enableUpdates()
-        CloudIndex.manifestsToFetch(items).forEach { try? FileManager.default.startDownloadingUbiquitousItem(at: $0) }
+        (CloudIndex.manifestsToFetch(items) + CloudIndex.coversToFetch(items))
+            .forEach { try? FileManager.default.startDownloadingUbiquitousItem(at: $0) }
         let listed = CloudIndex.books(from: items, in: library, manifest: { LibraryListing.readManifest($0) })
         books = listed.map(\.book)
         states = Dictionary(listed.map { ($0.book.id, $0.state) }, uniquingKeysWith: { first, _ in first })

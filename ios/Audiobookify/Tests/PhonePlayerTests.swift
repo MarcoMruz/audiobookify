@@ -159,3 +159,29 @@ final class PhonePlayerTwoDeviceTests: XCTestCase {
         player.stop()
     }
 }
+
+@MainActor
+final class PhonePlayerSkipTests: XCTestCase {
+    func testFifteenSecondsBackAndOnAndAFasterVoice() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let spool = try PCMSpool(url: folder.appendingPathComponent("tmp.pcm"), sampleRate: 22050)
+        try spool.append((0..<(60 * 22050)).map { Float(0.2 * sin(Double($0) * 0.1)) })
+        try spool.finish()
+        try await AudioFileWriter.write([spool], gain: 1, to: folder.appendingPathComponent("01 K.m4a"), fileType: .m4a,
+                                        tags: AudioTags(title: "K", album: "P", artist: "A", track: nil, cover: nil, coverMime: nil),
+                                        chapters: [])
+        spool.remove()
+        let player = PhonePlayer(positions: MemoryPositions())
+        await player.play(LibraryBook.sample(folder: folder, files: ["01 K.m4a"]))
+        try await Task.sleep(for: .seconds(1))
+        player.seek(toElapsed: 30)
+        player.skip(by: 15)
+        XCTAssertEqual(player.elapsed, 45, accuracy: 1)
+        player.skip(by: -15); player.skip(by: -15)
+        XCTAssertEqual(player.elapsed, 15, accuracy: 1)
+        player.cycleRate()
+        XCTAssertEqual(player.rate, 1.25)
+        player.stop()
+    }
+}

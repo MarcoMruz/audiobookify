@@ -33,8 +33,10 @@ public enum CloudIndex {
             // A manifest still in iCloud is not read: reading it would wait for the download.
             let manifestHere = folderItems.contains { $0.url.lastPathComponent == Manifest.fileName && $0.isDownloaded }
             let described = manifestHere ? manifest(folder) : [:]
+            let cover = folderItems.first { LibraryListing.coverNames.contains($0.url.lastPathComponent) && $0.isDownloaded }
+                .map { folder.appendingPathComponent($0.url.lastPathComponent) }
             guard let found = LibraryListing.book(folder: folder, audio: LibraryListing.audioNames(audio.map(\.url.lastPathComponent)),
-                                                  manifest: described, created: "") else { return nil }
+                                                  manifest: described, created: "", cover: cover) else { return nil }
             // The manifest knows how many chapter files there are; files still arriving are not yet
             // reported. A joined book is one file whatever its chapters, so it expects one.
             let listed = found.isSingleFile ? 1 : (described["chapters"] as? [Any])?.count ?? 0
@@ -46,6 +48,11 @@ public enum CloudIndex {
     }
 
     /// Manifests are small and carry the titles, so they are always fetched.
+    /// Covers are small, and every row shows one, so they are fetched too.
+    public static func coversToFetch(_ items: [CloudItem]) -> [URL] {
+        items.filter { LibraryListing.coverNames.contains($0.url.lastPathComponent) && !$0.isDownloaded }.map(\.url)
+    }
+
     public static func manifestsToFetch(_ items: [CloudItem]) -> [URL] {
         items.filter { $0.url.lastPathComponent == Manifest.fileName && !$0.isDownloaded }.map(\.url)
     }
@@ -77,7 +84,8 @@ public enum CloudIndex {
 
     private static func book(_ book: LibraryBook, chapterCount: Int) -> LibraryBook {
         LibraryBook(stableID: book.stableID, title: book.title, author: book.author, folder: book.folder, kind: book.kind,
-                    chapterCount: chapterCount, totalSeconds: book.totalSeconds, created: book.created, chapters: book.chapters)
+                    chapterCount: chapterCount, totalSeconds: book.totalSeconds, created: book.created, chapters: book.chapters,
+                    cover: book.cover)
     }
 }
 

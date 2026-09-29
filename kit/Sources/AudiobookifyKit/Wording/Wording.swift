@@ -80,6 +80,14 @@ public enum Wording {
     public static let markChapterNotListened = "Mark this chapter as not listened to"
     public static let send = "Send"
 
+    // Book page and player
+    public static let chapters = "Chapters"
+    public static let more = "More"
+    public static let close = "Close"
+    public static let back15 = "Back 15 seconds"
+    public static let forward15 = "Forward 15 seconds"
+    public static let speedChip = "Listening speed"
+
     // Tabs
     /// The first tab's label: short, so the four labels do not crowd each other.
     public static let allTab = "All"
@@ -148,7 +156,7 @@ public enum Wording {
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
                              play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre,
                              inICloud, downloading, keepOnPhone, removeDownload, iCloudOffPhone, iCloudOffMac, movedToICloud, someStayedBehind,
-                             favourites, addFavourite, removeFavourite, listenedTo, allTab, notFinished, nothingNotFinished,
+                             favourites, addFavourite, removeFavourite, listenedTo, allTab, chapters, more, close, back15, forward15, speedChip, notFinished, nothingNotFinished,
                              nothingNotFinishedHint, nothingListened, nothingListenedHint, noFavourites, noFavouritesHint, searchPrompt, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send]
 }

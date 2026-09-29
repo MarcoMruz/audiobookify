@@ -37,4 +37,11 @@ final class PhrasingTests: XCTestCase {
                         "Mark as not listened to", "Mark this chapter as listened to", "Mark this chapter as not listened to"])
         XCTAssertEqual(Wording.send, "Send")
     }
+
+    func testTimeLeftCountsDown() {
+        XCTAssertEqual(Phrasing.remaining(elapsed: 264, length: 509), "-4:05")
+        XCTAssertEqual(Phrasing.remaining(elapsed: 10, length: 3735), "-1:02:05")
+        XCTAssertEqual(Phrasing.remaining(elapsed: 600, length: 509), "-0:00")
+        XCTAssertEqual(Phrasing.remaining(elapsed: 5, length: .nan), "")
+    }
 }

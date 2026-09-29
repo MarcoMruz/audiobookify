@@ -109,6 +109,11 @@ public final class Converter {
                                          chapters: zip(plan.chapters.map(\.title), spoken.seconds)
                                              .map { (title: $0, seconds: $1) })
             try manifest.write(into: built)
+            if let cover = book.cover {
+                // Kept beside the chapters, so every screen can show the book's own cover.
+                let name = (book.coverMime ?? "").hasSuffix("png") ? "cover.png" : "cover.jpg"
+                try cover.write(to: built.appendingPathComponent(name))
+            }
 
             let folder = try Publisher.publish(built, into: library, name: LibraryNames.slug(book.title))
             progress(ConversionProgress(fraction: 1, secondsRemaining: 0,

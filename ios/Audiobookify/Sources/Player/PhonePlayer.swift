@@ -21,6 +21,8 @@ final class PhonePlayer {
     private(set) var elapsed: Double = 0
     private(set) var chapterLength: Double = 0
     var problem: PlaybackError?
+    /// How fast she listens: 1 is the voice as it was made.
+    private(set) var rate: Float = 1
     /// A chapter file was heard to its end: the book and the file's name.
     var onChapterFinished: ((LibraryBook, String) -> Void)?
 
@@ -52,6 +54,7 @@ final class PhonePlayer {
     init(positions: PositionKeeping, now: @escaping () -> Double = { Date().timeIntervalSince1970 }) {
         self.positions = positions
         self.now = now
+        player.defaultRate = rate
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
@@ -124,6 +127,19 @@ final class PhonePlayer {
 
     func previous() {
         go(to: queue.previous(elapsedInMark: elapsed))
+    }
+
+    /// The next speed on the chip, kept for the rest of the book.
+    func cycleRate() {
+        rate = PlaybackRate.next(after: rate)
+        player.defaultRate = rate
+        if isPlaying { player.rate = rate }
+        publishNowPlaying()
+    }
+
+    /// Fifteen seconds back or on, inside the chapter playing.
+    func skip(by seconds: Double) {
+        seek(toElapsed: Skip.target(elapsed: elapsed, by: seconds, length: chapterLength))
     }
 
     /// Jump to a point in the chapter playing, as dragged on the progress bar.
@@ -363,7 +379,7 @@ final class PhonePlayer {
     private func publishNowPlaying() {
         guard let book, let mark = queue.currentMark else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = NowPlaying.info(
-            book: book, chapterTitle: mark.title, elapsed: elapsed, length: chapterLength, isPlaying: isPlaying)
+            book: book, chapterTitle: mark.title, elapsed: elapsed, length: chapterLength, isPlaying: isPlaying, rate: rate)
     }
 
     private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }

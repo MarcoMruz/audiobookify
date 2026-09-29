@@ -23,11 +23,14 @@ public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
     public let totalSeconds: Double
     public let created: String
     public let chapters: [LibraryChapter]
+    /// The book's cover picture, when it came with one (`cover.jpg` or `cover.png` in its folder).
+    public let cover: URL?
 
     public init(stableID: String, title: String, author: String, folder: URL, kind: String, chapterCount: Int,
-                totalSeconds: Double, created: String, chapters: [LibraryChapter]) {
+                totalSeconds: Double, created: String, chapters: [LibraryChapter], cover: URL? = nil) {
         (self.stableID, self.title, self.author, self.folder, self.kind) = (stableID, title, author, folder, kind)
         (self.chapterCount, self.totalSeconds, self.created, self.chapters) = (chapterCount, totalSeconds, created, chapters)
+        self.cover = cover
     }
 
     public var id: String { stableID.isEmpty ? "folder:" + folder.lastPathComponent : stableID }
@@ -40,6 +43,8 @@ public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
 /// files when the manifest is missing or damaged (library.py).
 public enum LibraryListing {
     public static let audioSuffixes: Set<String> = ["mp3", "m4b", "m4a"]
+    /// The names a book's cover may have, in the order they are looked for.
+    public static let coverNames = ["cover.jpg", "cover.jpeg", "cover.png"]
 
     /// Every finished audiobook, newest first. Hidden folders are conversions still being written.
     public static func list(_ directory: URL) -> [LibraryBook] {
@@ -63,13 +68,15 @@ public enum LibraryListing {
         }.map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
         guard !audio.isEmpty else { return nil }
         let manifest = readManifest(folder)
+        let cover = coverNames.first { names.contains($0) }.map { folder.appendingPathComponent($0) }
         return book(folder: folder, audio: audio, manifest: manifest,
-                    created: string(manifest["created"]) == nil ? timestamp(of: folder) : "")
+                    created: string(manifest["created"]) == nil ? timestamp(of: folder) : "", cover: cover)
     }
 
     /// A book from its audio file names (composed, in order) and its manifest, however
     /// they were found: on disk, or in iCloud's index before anything is downloaded.
-    public static func book(folder: URL, audio: [String], manifest: [String: Any], created fallback: String) -> LibraryBook? {
+    public static func book(folder: URL, audio: [String], manifest: [String: Any], created fallback: String,
+                            cover: URL? = nil) -> LibraryBook? {
         guard !audio.isEmpty else { return nil }
         return LibraryBook(
             stableID: string(manifest["id"]) ?? "",
@@ -80,7 +87,8 @@ public enum LibraryListing {
             chapterCount: int(manifest["chapter_count"]) ?? audio.count,
             totalSeconds: double(manifest["total_seconds"]) ?? 0,
             created: string(manifest["created"]) ?? fallback,
-            chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []))
+            chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []),
+            cover: cover)
     }
 
     /// Audio file names as the Mac orders and spells them.
