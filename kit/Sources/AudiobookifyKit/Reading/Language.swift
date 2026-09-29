@@ -34,7 +34,7 @@ public enum Language {
     private static let slovakMarkers = slovakStopwords.subtracting(englishStopwords)
     private static let englishMarkers = englishStopwords.subtracting(slovakStopwords)
 
-    private static let word = PyRegex("[^\\W\\d_]+")
+    private static let word = PyRegex("[\(PyText.letterClass)]+")
 
     static let minWordsForDetection = 12
     static let clearWinMargin = 3

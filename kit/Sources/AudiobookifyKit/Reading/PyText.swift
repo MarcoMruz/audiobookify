@@ -50,6 +50,8 @@ enum PyText {
     /// combining marks, which would treat an accent stored separately as part
     /// of a word where Python does not.
     static let wordClass = "\\p{L}\\p{N}_"
+    /// Python's `[^\\W\\d_]`: letters, and numbers that are not digits.
+    static let letterClass = "\\p{L}\\p{Nl}\\p{No}"
 }
 
 /// One compiled Python-style pattern on top of ICU.
