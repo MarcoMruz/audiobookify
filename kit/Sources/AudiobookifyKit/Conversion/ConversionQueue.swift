@@ -1,0 +1,106 @@
+import Foundation
+import Observation
+
+/// Books waiting to be made, made one at a time (spec: one conversion at a time
+/// on the phone; the others are listed as waiting).
+@MainActor
+@Observable
+public final class ConversionQueue {
+    public typealias Run = (ConversionRequest, @escaping @Sendable (ConversionProgress) -> Void) async throws -> ConvertedBook
+
+    public struct Job: Identifiable, Equatable {
+        public let id: UUID
+        public let title: String
+        public internal(set) var state: State
+    }
+
+    public enum State: Equatable {
+        case waiting, converting(ConversionProgress?), done(URL), failed(message: String, suggestion: String), stopped
+    }
+
+    public private(set) var jobs: [Job] = []
+    public var onFinished: ((ConvertedBook) -> Void)?
+
+    private let run: Run
+    private var requests: [UUID: ConversionRequest] = [:]
+    private var task: Task<Void, Never>?
+    private var runningID: UUID?
+
+    public init(run: @escaping Run) { self.run = run }
+
+    @discardableResult
+    public func add(_ request: ConversionRequest) -> UUID {
+        let id = UUID()
+        requests[id] = request
+        jobs.append(Job(id: id, title: request.book.title, state: .waiting))
+        startNext()
+        return id
+    }
+
+    public func stop(_ id: UUID) {
+        if id == runningID { task?.cancel(); return }
+        guard let index = jobs.firstIndex(where: { $0.id == id }), jobs[index].state == .waiting else { return }
+        jobs[index].state = .stopped
+        requests[id] = nil
+    }
+
+    public func clearFinished() { jobs = jobs.filter { !Self.isFinished($0.state) } }
+
+    public var isConverting: Bool { runningID != nil }
+    public var making: [Job] { jobs.filter { if case .converting = $0.state { return true }; return false } }
+    public var waiting: [Job] { jobs.filter { $0.state == .waiting } }
+    public var finished: [Job] { jobs.filter { Self.isFinished($0.state) } }
+
+    public func status(of job: Job) -> String {
+        switch job.state {
+        case .waiting: return Wording.waiting(position: (waiting.firstIndex(of: job) ?? 0) + 1)
+        case .converting(let progress?): return Wording.progress(message: progress.message, secondsRemaining: progress.secondsRemaining)
+        case .converting(nil): return Wording.starting
+        case .done: return Wording.readyToListen
+        case .failed(let message, _): return message
+        case .stopped: return Wording.stopped
+        }
+    }
+
+    private func startNext() {
+        guard runningID == nil, let job = waiting.first, let request = requests[job.id] else { return }
+        runningID = job.id
+        update(job.id, .converting(nil))
+        task = Task { [weak self] in
+            guard let self else { return }
+            let id = job.id
+            do {
+                let book = try await run(request) { progress in
+                    Task { @MainActor [weak self] in
+                        // A late report must not reopen a book that has finished.
+                        guard self?.runningID == id else { return }
+                        self?.update(id, .converting(progress))
+                    }
+                }
+                update(id, .done(book.folder))
+                onFinished?(book)
+            } catch is CancellationError {
+                update(id, .stopped)
+            } catch let error as PlainError {
+                update(id, .failed(message: error.message, suggestion: error.suggestion))
+            } catch {
+                update(id, .failed(message: ConversionError.unexpected.message, suggestion: ConversionError.unexpected.suggestion))
+            }
+            requests[id] = nil
+            runningID = nil
+            startNext()
+        }
+    }
+
+    private func update(_ id: UUID, _ state: State) {
+        guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
+        jobs[index].state = state
+    }
+
+    private static func isFinished(_ state: State) -> Bool {
+        switch state {
+        case .done, .failed, .stopped: return true
+        case .waiting, .converting: return false
+        }
+    }
+}
