@@ -55,10 +55,12 @@ public enum LibraryListing {
     /// One folder, or nil if it holds no audio.
     public static func read(_ folder: URL) -> LibraryBook? {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+        // Foundation writes accented names decomposed; the Mac spells them composed.
+        // Composed here so both devices name a chapter the same (the disk finds either).
         let audio = names.filter {
             let file = folder.appendingPathComponent($0)
             return audioSuffixes.contains(file.pathExtension.lowercased()) && isRegularFile(file)
-        }.sorted(by: pythonOrder)
+        }.map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
         guard !audio.isEmpty else { return nil }
 
         let manifest = readManifest(folder)

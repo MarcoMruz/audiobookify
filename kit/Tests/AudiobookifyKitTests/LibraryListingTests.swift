@@ -56,4 +56,17 @@ final class LibraryListingTests: XCTestCase {
     func testAMissingLibraryIsEmpty() {
         XCTAssertEqual(LibraryListing.list(URL(fileURLWithPath: "/nonexistent-\(UUID())")), [])
     }
+
+    /// Foundation writes accented names decomposed ("e" + accent); Python on the Mac writes and
+    /// reads them composed. The listing gives the Mac's spelling, so keys agree across devices.
+    func testNamesAreGivenAsTheMacSpellsThem() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try ["\u{E9}b.m4a", "f.m4a", "02 So\u{13E} nad zlato.m4a"].forEach { try Data().write(to: folder.appendingPathComponent($0)) }
+        let files = LibraryListing.read(folder)?.chapters.map(\.file) ?? []
+        XCTAssertEqual(files.map { Array($0.unicodeScalars) },
+                       ["02 So\u{13E} nad zlato.m4a", "f.m4a", "\u{E9}b.m4a"].map { Array($0.unicodeScalars) })
+        XCTAssertEqual(LibraryListing.read(folder)?.chapters.first?.title, "02 So\u{13E} nad zlato")
+    }
 }
