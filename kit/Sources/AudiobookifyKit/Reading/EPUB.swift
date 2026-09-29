@@ -42,16 +42,28 @@ public enum EPUB {
         return try read(archive)
     }
 
-    private static func entry(_ archive: Archive, _ path: String) throws -> Data {
-        guard let entry = archive[path] else { throw ReadingError.unreadableFile }
+    /// A missing entry is `nil`, and the spine simply skips it; one that is
+    /// there but will not read -- a failed checksum, broken compression -- is
+    /// a damaged file, and the reader is told so rather than handed a gap.
+    private static func entry(_ archive: Archive, _ path: String) throws -> Data? {
+        guard let entry = archive[path] else { return nil }
         var data = Data()
-        _ = try archive.extract(entry, skipCRC32: true) { data.append($0) }
+        do {
+            _ = try archive.extract(entry) { data.append($0) }
+        } catch {
+            throw ReadingError.unreadableFile
+        }
+        return data
+    }
+
+    private static func required(_ archive: Archive, _ path: String) throws -> Data {
+        guard let data = try entry(archive, path) else { throw ReadingError.unreadableFile }
         return data
     }
 
     private static func read(_ archive: Archive) throws -> Book {
         let opfPath = try packagePath(archive)
-        let opf = try XMLElement.parse(try entry(archive, opfPath))
+        let opf = try XMLElement.parse(try required(archive, opfPath))
         let base = (opfPath as NSString).deletingLastPathComponent
 
         // In file order, and a repeated id keeps its last entry: Python's dict
@@ -71,7 +83,7 @@ public enum EPUB {
             guard let item = manifest[idref] else { continue }
             guard item.mediaType.contains("html")
                     || [".xhtml", ".html", ".htm"].contains(where: item.href.hasSuffix) else { continue }
-            guard let raw = try? entry(archive, item.href) else { continue }
+            guard let raw = try entry(archive, item.href) else { continue }
 
             let (text, heading) = HTMLText.documentText(raw)
             let title = titles[item.href] ?? (heading.isEmpty ? "Chapter \(chapters.count + 1)" : heading)
@@ -99,7 +111,7 @@ public enum EPUB {
     }
 
     private static func packagePath(_ archive: Archive) throws -> String {
-        let root = try XMLElement.parse(try entry(archive, container))
+        let root = try XMLElement.parse(try required(archive, container))
         guard let path = root.first(containerNS, "rootfile")?["full-path"], !path.isEmpty else {
             throw ReadingError.unreadableFile
         }
@@ -125,7 +137,7 @@ public enum EPUB {
     private static func navTitles(_ archive: Archive, _ opf: XMLElement, _ manifest: Manifest) -> [String: String] {
         var titles: [String: String] = [:]
         for item in manifest.values where item.properties.split(separator: " ").contains("nav") {
-            guard let raw = try? entry(archive, item.href), let nav = HTMLText.parse(raw) else { continue }
+            guard let raw = (try? entry(archive, item.href)) ?? nil, let nav = HTMLText.parse(raw) else { continue }
             let navBase = (item.href as NSString).deletingLastPathComponent
             for anchor in nav.all("a") {
                 guard let href = anchor.attributes["href"] else { continue }
@@ -137,7 +149,7 @@ public enum EPUB {
         if !titles.isEmpty { return titles }
 
         guard let tocID = opf.first(opfNS, "spine")?["toc"], let ncxItem = manifest[tocID],
-              let raw = try? entry(archive, ncxItem.href), let ncx = try? XMLElement.parse(raw) else { return titles }
+              let raw = (try? entry(archive, ncxItem.href)) ?? nil, let ncx = try? XMLElement.parse(raw) else { return titles }
         let ncxBase = (ncxItem.href as NSString).deletingLastPathComponent
         for point in ncx.descendants(ncxNS, "navPoint") {
             guard let label = point.first(ncxNS, "navLabel")?.first(ncxNS, "text"),
@@ -156,7 +168,7 @@ public enum EPUB {
                .first(where: { $0["name"] == "cover" })?["content"] {
             found = manifest[id]
         }
-        guard let item = found, let data = try? entry(archive, item.href) else { return (nil, nil) }
+        guard let item = found, let data = (try? entry(archive, item.href)) ?? nil else { return (nil, nil) }
         return (data, item.mediaType.isEmpty ? "image/jpeg" : item.mediaType)
     }
 

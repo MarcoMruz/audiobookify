@@ -46,7 +46,7 @@ public enum PDF {
     /// and chapters, as `extract_pdf` does them.
     public static func book(fromPages rawPages: [String], outline: [(page: Int, title: String)],
                             metadata: (title: String?, author: String?, language: String?)) throws -> Book {
-        var pages = rawPages.map(BookText.normaliseWhitespace)
+        var pages = rawPages.map { BookText.normaliseWhitespace($0).precomposedStringWithCanonicalMapping }
         guard pages.contains(where: { !$0.isEmpty }) else { throw ReadingError.noTextFound }
 
         // Only a print layout repeats a line at the same edge of many pages,

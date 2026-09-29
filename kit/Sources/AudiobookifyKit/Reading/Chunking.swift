@@ -47,12 +47,12 @@ public enum Chunking {
         for raw in sentenceEnd.split(text) {
             let piece = PyText.strip(raw)
             guard !piece.isEmpty else { continue }
-            let candidate = pending.isEmpty ? piece : PyText.strip("\(pending) \(piece)")
-            if endsWithAbbreviation(candidate, language: language) {
-                pending = candidate
-                continue
-            }
-            sentences.append(candidate)
+            // Both halves are already stripped, so joining them is all Python's
+            // f"{pending} {piece}".strip() does; extended in place, because a
+            // long run of initials would otherwise be copied at every piece.
+            if pending.isEmpty { pending = piece } else { pending += " " + piece }
+            if endsWithAbbreviation(pending, language: language) { continue }
+            sentences.append(pending)
             pending = ""
         }
         if !pending.isEmpty { sentences.append(pending) }
@@ -128,36 +128,58 @@ public enum Chunking {
         return first.properties.isLowercase
     }
 
-    /// Break one over-long sentence at the most natural point available.
+    /// Break one over-long sentence at the most natural point available:
+    /// Python's recursive `_fit`, walked by position so a very long run is not
+    /// copied again at every cut.
     static func fit(_ sentence: String, _ maxCharacters: Int) -> [String] {
         let scalars = Array(sentence.unicodeScalars)
-        guard scalars.count > maxCharacters else { return [sentence] }
-        let window = String(String.UnicodeScalarView(scalars[0..<min(scalars.count, maxCharacters + 1)]))
-        for separator in clauseBreaks {
-            if let cut = lastIndex(of: separator, in: window), cut > 0 {
-                let split = cut + PyText.count(separator)
-                let head = PyText.strip(String(String.UnicodeScalarView(scalars[0..<split])))
-                let tail = PyText.strip(String(String.UnicodeScalarView(scalars[split...])))
-                if !head.isEmpty && !tail.isEmpty { return [head] + fit(tail, maxCharacters) }
+        let separators = clauseBreaks.map { Array($0.unicodeScalars) }
+        func text(_ range: Range<Int>) -> String { String(String.UnicodeScalarView(scalars[range])) }
+        func stripped(_ range: Range<Int>) -> Range<Int> {
+            var lower = range.lowerBound, upper = range.upperBound
+            while lower < upper && PyText.isSpace(scalars[lower]) { lower += 1 }
+            while upper > lower && PyText.isSpace(scalars[upper - 1]) { upper -= 1 }
+            return lower..<upper
+        }
+        /// `rfind(needle, start, start + maxCharacters + 1)`, relative to `start`.
+        func lastCut(_ needle: [Unicode.Scalar], from start: Int, to end: Int) -> Int? {
+            let limit = min(end, start + maxCharacters + 1)
+            guard limit - start >= needle.count else { return nil }
+            return stride(from: limit - needle.count, through: start, by: -1).first { at in
+                needle.indices.allSatisfy { scalars[at + $0] == needle[$0] }
+            }.map { $0 - start }
+        }
+
+        var parts: [String] = []
+        var current = 0..<scalars.count
+        while current.count > maxCharacters {
+            var advanced = false
+            for separator in separators {
+                guard let cut = lastCut(separator, from: current.lowerBound, to: current.upperBound), cut > 0 else { continue }
+                let split = current.lowerBound + cut + separator.count
+                let head = stripped(current.lowerBound..<split), tail = stripped(split..<current.upperBound)
+                if !head.isEmpty && !tail.isEmpty {
+                    parts.append(text(head))
+                    current = tail
+                    advanced = true
+                    break
+                }
+            }
+            if !advanced {
+                parts.append(text(current.lowerBound..<current.lowerBound + maxCharacters))
+                current = (current.lowerBound + maxCharacters)..<current.upperBound
             }
         }
-        return [String(String.UnicodeScalarView(scalars[0..<maxCharacters]))]
-            + fit(String(String.UnicodeScalarView(scalars[maxCharacters...])), maxCharacters)
-    }
-
-    /// `str.rfind`, as a code-point offset.
-    private static func lastIndex(of needle: String, in text: String) -> Int? {
-        let hay = Array(text.unicodeScalars), pin = Array(needle.unicodeScalars)
-        guard pin.count <= hay.count else { return nil }
-        return stride(from: hay.count - pin.count, through: 0, by: -1)
-            .first { Array(hay[$0..<$0 + pin.count]) == pin }
+        return parts + [text(current)]
     }
 
     private static func endsWithAbbreviation(_ text: String, language: String) -> Bool {
         guard text.hasSuffix(".") else { return false }
-        let words = String(text.dropLast()).unicodeScalars
-            .split(whereSeparator: PyText.isSpace).map { String(String.UnicodeScalarView($0)) }
-        guard let lastWord = words.last else { return false }
+        // Only the last word matters, so only it is read -- from the end.
+        let scalars = text.unicodeScalars.dropLast()
+        guard let end = scalars.lastIndex(where: { !PyText.isSpace($0) }) else { return false }
+        let start = scalars[..<end].lastIndex(where: PyText.isSpace).map { scalars.index(after: $0) } ?? scalars.startIndex
+        let lastWord = String(scalars[start...end])
         let last = strip(lastWord.lowercased(), characters: "(\"'[")
         if !last.isEmpty && last.unicodeScalars.allSatisfy({ [.decimal, .digit].contains($0.properties.numericType) }) {
             return language == "sk"

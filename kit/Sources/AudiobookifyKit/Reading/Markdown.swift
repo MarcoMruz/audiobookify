@@ -16,6 +16,8 @@ public enum Markdown {
         // mode, which turns \r\n and \r into \n.
         let raw = String(decoding: data, as: UTF8.self)
             .replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
+            // Composed, so front matter and headings compare as the text does.
+            .precomposedStringWithCanonicalMapping
 
         let (metadata, body) = splitFrontMatter(raw)
         let doc = render(body)
@@ -76,7 +78,15 @@ public enum Markdown {
         if let table = cmark_find_syntax_extension("table") {
             cmark_parser_attach_syntax_extension(parser, table)
         }
-        body.withCString { cmark_parser_feed(parser, $0, strlen($0)) }
+        // Fed by byte count, not as a C string: a NUL in the file would end it.
+        let bytes = Array(body.utf8)
+        bytes.withUnsafeBufferPointer { buffer in
+            buffer.baseAddress.map { base in
+                base.withMemoryRebound(to: CChar.self, capacity: buffer.count) {
+                    cmark_parser_feed(parser, $0, buffer.count)
+                }
+            }
+        }
         guard let document = cmark_parser_finish(parser) else { return HTMLText.fragment("", strip: []) }
         defer { cmark_node_free(document) }
         guard let html = cmark_render_html(document, options, cmark_parser_get_syntax_extensions(parser)) else {

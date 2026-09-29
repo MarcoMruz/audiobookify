@@ -66,12 +66,18 @@ enum HTMLText {
     static func fragment(_ html: String, strip: Set<String>) -> HTMLNode {
         let wrapped = Data("<div>\(html)</div>".utf8)
         let body = parse(wrapped)?.first("body")
-        let root = body?.children.first { $0.name == "div" } ?? .element(name: "div", attributes: [:], children: [])
+        // Everything in the body, not just the wrapper: a stray </div> in the
+        // source closes the wrapper early, and what follows is still the book.
+        let content = body?.children ?? []
+        let root: HTMLNode = content.count == 1 && content[0].name == "div"
+            ? content[0] : .element(name: "div", attributes: [:], children: content)
         return prepare(root, strip: strip)
     }
 
+    /// Composed (NFC): a letter stored as base plus accent would otherwise
+    /// fail every comparison the reading rules make.
     static func textOf(_ node: HTMLNode) -> String {
-        BookText.normaliseWhitespace(node.textContent)
+        BookText.normaliseWhitespace(node.textContent).precomposedStringWithCanonicalMapping
     }
 
     static func firstHeading(_ root: HTMLNode) -> String {
@@ -94,10 +100,15 @@ enum HTMLText {
         // A document naming no charset is UTF-8, as EPUB requires; left to
         // itself the parser assumes Latin-1.
         let head = String(decoding: raw.prefix(1024), as: UTF8.self)
-        let declared = declaredCharset.firstMatch(in: head, range: NSRange(head.startIndex..., in: head)) != nil
+        // A byte-order mark names the encoding without any declaration.
+        let bom = [[0xEF, 0xBB, 0xBF], [0xFF, 0xFE], [0xFE, 0xFF]].contains { raw.starts(with: $0) }
+        let declared = bom || declaredCharset.firstMatch(in: head, range: NSRange(head.startIndex..., in: head)) != nil
+        // HUGE (the XML flag; libxml2 2.9's HTML parser honours it): old HTML
+        // with unclosed inline tags nests past the default
+        // depth, and everything below it would be silently lost.
         let options = Int32(HTML_PARSE_RECOVER.rawValue | HTML_PARSE_NONET.rawValue
                             | HTML_PARSE_COMPACT.rawValue | HTML_PARSE_NOERROR.rawValue
-                            | HTML_PARSE_NOWARNING.rawValue)
+                            | HTML_PARSE_NOWARNING.rawValue | XML_PARSE_HUGE.rawValue)
         let doc: htmlDocPtr? = raw.withUnsafeBytes { bytes in
             guard let base = bytes.baseAddress else { return nil }
             return htmlReadMemory(base.assumingMemoryBound(to: CChar.self), Int32(bytes.count),

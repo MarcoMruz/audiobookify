@@ -11,7 +11,12 @@ final class HTMLTextTests: XCTestCase {
         for (i, c) in Parity.cases("document_text").enumerated() {
             let strip = c.kwargs["strip_code"]?.bool ?? (c.args.count > 1 ? c.args[1].bool ?? false : false)
             let got = HTMLText.documentText(data(c.args[0]), stripCode: strip)
-            let want = c.out!.array!
+            // lxml raises on an empty document; here it reads as no text, and
+            // both readers skip it the same way.
+            guard let want = c.out?.array else {
+                XCTAssertEqual(got.text, "", "case \(i) raised in Python (\(c.raises ?? "?"))")
+                continue
+            }
             XCTAssertEqual(got.text, want[0].string, "case \(i) text")
             XCTAssertEqual(got.heading, want[1].string, "case \(i) heading")
         }
