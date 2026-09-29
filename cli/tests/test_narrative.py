@@ -605,5 +605,6 @@ def test_a_contents_page_with_long_dot_leaders_is_recognised():
 
 def test_a_contents_page_whose_entries_the_pdf_reader_ran_together_is_recognised():
     page = ("Obsah\nÚvod . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n"
-            "Zakliata hora . . . . . . . . . . . . . . . . . . . Laktibrada . . . . . . . . . . . . 10\n20")
+            "Zakliata hora . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . "
+            "Laktibrada . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10\n20")
     assert is_contents_page(page)

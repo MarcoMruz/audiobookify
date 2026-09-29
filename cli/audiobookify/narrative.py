@@ -455,8 +455,12 @@ def is_contents_page(text: str, allow_unnumbered: bool = False) -> bool:
     return sum(1 for title in titles if _is_sentence(title)) <= _CONTENTS_MAX_SENTENCES
 
 
+_LEADER_RUN = re.compile(r"(?:\s*[.·…]){3,}\s*")
+
+
 def _entry_title(line: str) -> str:
-    return _TRAILING_LEADER.sub("", _TRAILING_PAGE.sub("", line))
+    """The words of an entry: its page and every run of leaders taken out."""
+    return _LEADER_RUN.sub(" ", _TRAILING_PAGE.sub("", line)).strip()
 
 
 def _page_numbers(lines: list[str]) -> list[int]:
