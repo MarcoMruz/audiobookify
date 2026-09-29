@@ -6,19 +6,33 @@ import SwiftUI
 struct MainTabs: View {
     @Bindable var model: AppModel
     @Binding var showsPlayer: Bool
+    @State private var selected: MainTab = .list(.all)
 
     var body: some View {
-        TabView {
+        TabView(selection: $selected) {
             ForEach(LibraryTab.allCases, id: \.self) { tab in
-                Tab(tab.tabLabel, systemImage: tab.systemImage) {
+                Tab(value: MainTab.list(tab)) {
                     NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
+                } label: {
+                    label(for: tab)
                 }
             }
-            Tab(role: .search) {
+            Tab(value: MainTab.search, role: .search) {
                 NavigationStack { SearchView(model: model).bookDestination(model) }
             }
         }
         .nowPlayingAccessory(model: model, showsPlayer: $showsPlayer)
+    }
+
+    /// The icon, with its word only while the tab is selected.
+    @ViewBuilder
+    private func label(for tab: LibraryTab) -> some View {
+        let item = MainTab.list(tab)
+        if let text = item.visibleText(selected: selected) {
+            Label(text, systemImage: tab.systemImage)
+        } else {
+            Image(systemName: tab.systemImage).accessibilityLabel(item.spokenName)
+        }
     }
 }
 

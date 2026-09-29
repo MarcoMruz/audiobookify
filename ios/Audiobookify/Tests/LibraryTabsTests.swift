@@ -55,3 +55,16 @@ final class LibraryTabsTests: XCTestCase {
         XCTAssertEqual(LibraryTab.all.title, "Audiobooks")
     }
 }
+
+final class TabLabelTests: XCTestCase {
+    func testOnlyTheSelectedTabShowsItsWord() {
+        XCTAssertEqual(MainTab.list(.notFinished).visibleText(selected: .list(.notFinished)), "Not finished")
+        XCTAssertNil(MainTab.list(.notFinished).visibleText(selected: .list(.all)))
+        XCTAssertNil(MainTab.list(.all).visibleText(selected: .search))
+        XCTAssertEqual(MainTab.list(.all).visibleText(selected: .list(.all)), "All")
+    }
+
+    func testEveryTabKeepsItsNameForVoiceOver() {
+        XCTAssertEqual(LibraryTab.allCases.map { MainTab.list($0).spokenName }, ["All", "Not finished", "Listened to", "Favourites"])
+    }
+}
