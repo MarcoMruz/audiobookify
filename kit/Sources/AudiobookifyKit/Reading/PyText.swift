@@ -34,6 +34,22 @@ enum PyText {
 
     /// `len(s)`: Python counts code points, not grapheme clusters.
     static func count(_ text: String) -> Int { text.unicodeScalars.count }
+
+    /// `str.split()` with no argument: runs of whitespace, no empty pieces.
+    static func words(_ text: String) -> [String] {
+        text.unicodeScalars.split(whereSeparator: isSpace).map { String(String.UnicodeScalarView($0)) }
+    }
+
+    /// `str.casefold()` for the scripts books here are written in: lower case,
+    /// plus the one common letter whose fold is longer than its lower case.
+    static func casefold(_ text: String) -> String {
+        text.lowercased().replacingOccurrences(of: "ß", with: "ss")
+    }
+
+    /// Python's `\w` in a pattern: letters, numbers and `_`. ICU's also counts
+    /// combining marks, which would treat an accent stored separately as part
+    /// of a word where Python does not.
+    static let wordClass = "\\p{L}\\p{N}_"
 }
 
 /// One compiled Python-style pattern on top of ICU.
