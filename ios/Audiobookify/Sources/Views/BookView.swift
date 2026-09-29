@@ -5,6 +5,13 @@ enum BookScreen {
     static func primaryAction(hasPlace: Bool) -> String { hasPlace ? Wording.resume : Wording.play }
     static func showsPlayFromStart(hasPlace: Bool) -> Bool { hasPlace }
     /// A chapter whose length is not known says nothing rather than "under a minute".
+    /// The corner icons: filled when on, so the state shows without words.
+    static func favouriteIcon(isOn: Bool) -> String { isOn ? "heart.fill" : "heart" }
+    static func listenedIcon(isOn: Bool) -> String { isOn ? "checkmark.circle.fill" : "checkmark.circle" }
+    /// What each does, for VoiceOver and a long press.
+    static func favouriteName(isOn: Bool) -> String { isOn ? Wording.removeFavourite : Wording.addFavourite }
+    static func listenedName(isOn: Bool) -> String { isOn ? Wording.markNotListened : Wording.markListened }
+
     static func chapterDetail(_ chapter: LibraryChapter) -> String { chapter.seconds > 0 ? Phrasing.duration(chapter.seconds) : "" }
 }
 
@@ -46,7 +53,11 @@ struct BookView: View {
                     Button(Wording.playFromStart) { Task { await model.play(book, chapter: 0) } }.frame(maxWidth: .infinity)
                 }
             }
-            Section { BookActions(model: model, book: book) }
+            if model.location.isCloud && model.state(of: book) == .here {
+                Section {
+                    Button(Wording.removeDownload, systemImage: "icloud") { model.removeDownload(book) }
+                }
+            }
             if !book.isSingleFile {
                 Section {
                     ForEach(Array(book.chapters.enumerated()), id: \.offset) { index, chapter in
@@ -75,10 +86,11 @@ struct BookView: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { BookActions(model: model, book: book) } }
     }
 }
 
-/// The quieter things to do with a book, under Play: each a word, not a guess.
+/// Favourite, listened to and send, as icons in the top-right corner.
 struct BookActions: View {
     @Bindable var model: AppModel
     let book: LibraryBook
@@ -86,20 +98,21 @@ struct BookActions: View {
     var body: some View {
         let favourite = model.listening.isFavourite(book)
         let heard = model.listening.isFinished(book)
-        Button(favourite ? Wording.removeFavourite : Wording.addFavourite, systemImage: favourite ? "heart.fill" : "heart") {
-            model.listening.setFavourite(!favourite, for: book)
+        Button { model.listening.setFavourite(!favourite, for: book) } label: {
+            Image(systemName: BookScreen.favouriteIcon(isOn: favourite))
         }
-        Button(heard ? Wording.markNotListened : Wording.markListened, systemImage: heard ? "checkmark.circle.fill" : "checkmark.circle") {
-            model.listening.setFinished(!heard, for: book)
+        .accessibilityLabel(BookScreen.favouriteName(isOn: favourite))
+        Button { model.listening.setFinished(!heard, for: book) } label: {
+            Image(systemName: BookScreen.listenedIcon(isOn: heard))
         }
+        .accessibilityLabel(BookScreen.listenedName(isOn: heard))
         if model.state(of: book) == .here {
-            ShareLink(items: book.chapters.map(book.url(of:))) { Label(Wording.send, systemImage: "square.and.arrow.up") }
+            ShareLink(items: book.chapters.map(book.url(of:))) { Image(systemName: "square.and.arrow.up") }
+                .accessibilityLabel(Wording.send)
         } else {
             // Still in iCloud: Send fetches it first; the line under the title shows how far.
-            Button(Wording.send, systemImage: "square.and.arrow.up") { _ = model.filesToSend(book) }
-        }
-        if model.location.isCloud && model.state(of: book) == .here {
-            Button(Wording.removeDownload, systemImage: "icloud") { model.removeDownload(book) }
+            Button { _ = model.filesToSend(book) } label: { Image(systemName: "square.and.arrow.up") }
+                .accessibilityLabel(Wording.send)
         }
     }
 }

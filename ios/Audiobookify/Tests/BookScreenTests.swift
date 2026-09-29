@@ -14,4 +14,18 @@ final class BookScreenTests: XCTestCase {
         XCTAssertEqual(BookScreen.chapterDetail(LibraryChapter(title: "Úvod", seconds: 754, file: "01 Úvod.m4a")), "13 minutes")
         XCTAssertEqual(BookScreen.chapterDetail(LibraryChapter(title: "Úvod", seconds: 0, file: "01 Úvod.m4a")), "")
     }
+
+    func testTheCornerIconsShowWhetherTheyAreOn() {
+        XCTAssertEqual(BookScreen.favouriteIcon(isOn: true), "heart.fill")
+        XCTAssertEqual(BookScreen.favouriteIcon(isOn: false), "heart")
+        XCTAssertEqual(BookScreen.listenedIcon(isOn: true), "checkmark.circle.fill")
+        XCTAssertEqual(BookScreen.listenedIcon(isOn: false), "checkmark.circle")
+    }
+
+    func testTheCornerIconsSayWhatTheyDoForVoiceOver() {
+        XCTAssertEqual(BookScreen.favouriteName(isOn: false), "Add to favourites")
+        XCTAssertEqual(BookScreen.favouriteName(isOn: true), "Remove from favourites")
+        XCTAssertEqual(BookScreen.listenedName(isOn: false), "Mark as listened to")
+        XCTAssertEqual(BookScreen.listenedName(isOn: true), "Mark as not listened to")
+    }
 }
