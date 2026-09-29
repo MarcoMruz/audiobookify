@@ -1,0 +1,134 @@
+{
+ "source": "samples/slovak.epub",
+ "title": "Alicine dobrodružstvá v krajine zázrakov",
+ "author": "Lewis Carroll",
+ "language": "sk",
+ "chapters": [
+  {
+   "title": "Prvá kapitola",
+   "text": "Alica začínala byť veľmi unavená z toho, ako sedela vedľa svojej\n\nsestry na brehu rieky a nemala čo robiť. Raz či dvakrát nazrela do\n\nknihy, ktorú čítala jej sestra, ale neboli v nej žiadne obrázky.\n\nA načo je dobrá kniha, pomyslela si Alica, keď v nej nie sú obrázky\n\nani rozhovory? Uvažovala teda vo svojej mysli, či potešenie z toho,\n\nže si uplete veniec zo sedmokrások, bude stáť za námahu vstať.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7.",
+   "chunks": [
+    {
+     "text": "Alica začínala byť veľmi unavená z toho, ako sedela vedľa svojej sestry na brehu rieky a nemala čo robiť. Raz či dvakrát nazrela do knihy, ktorú čítala jej sestra, ale neboli v nej žiadne obrázky.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Alica začínala byť veľmi unavená z toho, ako sedela vedľa svojej sestry na brehu rieky a nemala čo robiť. Raz či dvakrát nazrela do knihy, ktorú čítala jej sestra, ale neboli v nej žiadne obrázky."
+    },
+    {
+     "text": "A načo je dobrá kniha, pomyslela si Alica, keď v nej nie sú obrázky ani rozhovory? Uvažovala teda vo svojej mysli, či potešenie z toho, že si uplete veniec zo sedmokrások, bude stáť za námahu vstať.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "A načo je dobrá kniha, pomyslela si Alica, keď v nej nie sú obrázky ani rozhovory? Uvažovala teda vo svojej mysli, či potešenie z toho, že si uplete veniec zo sedmokrások, bude stáť za námahu vstať."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7."
+    }
+   ]
+  },
+  {
+   "title": "Druhá kapitola",
+   "text": "Ľudia v dedine hovorili o tom celé týždne. Bôľ v jej srdci bol\n\nveľký, no vôľa ešte väčšia. Stĺp pri ceste sa nakláňal a vŕba\n\nšumela nad vodou, kým sa mesiac dvíhal nad kopcami.\n\nKeď prišla jeseň, vzduch bol chladný a vlhký. Deti sa vracali\n\ndomov po tmavých uliciach a v oknách sa rozsvecovali lampy.\n\nStarý mlyn pri rieke už dávno nemlel, ale stále tam stál.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6.\n\nText pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7.",
+   "chunks": [
+    {
+     "text": "Ľudia v dedine hovorili o tom celé týždne. Bôľ v jej srdci bol veľký, no vôľa ešte väčšia. Stĺp pri ceste sa nakláňal a vŕba šumela nad vodou, kým sa mesiac dvíhal nad kopcami.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Ľudia v dedine hovorili o tom celé týždne. Bôľ v jej srdci bol veľký, no vôľa ešte väčšia. Stĺp pri ceste sa nakláňal a vŕba šumela nad vodou, kým sa mesiac dvíhal nad kopcami."
+    },
+    {
+     "text": "Keď prišla jeseň, vzduch bol chladný a vlhký. Deti sa vracali domov po tmavých uliciach a v oknách sa rozsvecovali lampy.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Keď prišla jeseň, vzduch bol chladný a vlhký. Deti sa vracali domov po tmavých uliciach a v oknách sa rozsvecovali lampy."
+    },
+    {
+     "text": "Starý mlyn pri rieke už dávno nemlel, ale stále tam stál.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Starý mlyn pri rieke už dávno nemlel, ale stále tam stál."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 1."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 2."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 3."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 4."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 5."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 6."
+    },
+    {
+     "text": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Text pokračuje ďalej a rozpráva o tom, čo sa stalo potom, keď sa všetci vrátili domov a deň sa pomaly končil. Odsek 7."
+    }
+   ]
+  }
+ ]
+}

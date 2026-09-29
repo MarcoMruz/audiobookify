@@ -1,0 +1,50 @@
+{
+ "source": "fixtures/reading/books/ukazka.md",
+ "title": "Ukážka novej verzie",
+ "author": "Audiobookify",
+ "language": "sk",
+ "chapters": [
+  {
+   "title": "Kapitola XIV",
+   "text": "Dňa 10. mája sme sa vybrali na chatu, tzv. „Horáreň pod Kečkou“. Cesta trvala 3-4 hodiny, resp. o niečo dlhšie, keď pršalo.\n\nNa trhu sme kúpili jablká, hrušky, slivky atď. Kilo jabĺk stálo 2,50 eura, čo je napr. o polovicu menej ako v meste.\n\nStarý horár nám ukázal mapu č. 7 a povedal, že najkrajšia časť cesty je medzi 12. a 15. kilometrom. Pozri obr. 3 na str. 42.",
+   "chunks": [
+    {
+     "text": "Dňa 10. mája sme sa vybrali na chatu, tzv. „Horáreň pod Kečkou“. Cesta trvala 3-4 hodiny, resp. o niečo dlhšie, keď pršalo.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Dňa desiateho mája sme sa vybrali na chatu, takzvaný „Horáreň pod Kečkou“. Cesta trvala 3 až 4 hodiny, respektíve o niečo dlhšie, keď pršalo."
+    },
+    {
+     "text": "Na trhu sme kúpili jablká, hrušky, slivky atď. Kilo jabĺk stálo 2,50 eura, čo je napr. o polovicu menej ako v meste.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Na trhu sme kúpili jablká, hrušky, slivky a tak ďalej. Kilo jabĺk stálo 2 celá 50 eura, čo je napríklad o polovicu menej ako v meste."
+    },
+    {
+     "text": "Starý horár nám ukázal mapu č. 7 a povedal, že najkrajšia časť cesty je medzi 12. a 15. kilometrom. Pozri obr. 3 na str. 42.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Starý horár nám ukázal mapu číslo 7 a povedal, že najkrajšia časť cesty je medzi 12. a 15. kilometrom. Pozri obrázok 3 na strana 42."
+    }
+   ]
+  },
+  {
+   "title": "Kapitola XV",
+   "text": "Večer sme sedeli pri ohni. Nikto nehovoril, len praskalo drevo a z diaľky sa ozývala sova.\n\nRáno 21. júna bolo chladné, teplota klesla na 4,5 stupňa. Balili sme sa pomaly, lebo sa nám domov vôbec nechcelo.",
+   "chunks": [
+    {
+     "text": "Večer sme sedeli pri ohni. Nikto nehovoril, len praskalo drevo a z diaľky sa ozývala sova.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Večer sme sedeli pri ohni. Nikto nehovoril, len praskalo drevo a z diaľky sa ozývala sova."
+    },
+    {
+     "text": "Ráno 21. júna bolo chladné, teplota klesla na 4,5 stupňa. Balili sme sa pomaly, lebo sa nám domov vôbec nechcelo.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Ráno dvadsiateho prvého júna bolo chladné, teplota klesla na 4 celá 5 stupňa. Balili sme sa pomaly, lebo sa nám domov vôbec nechcelo."
+    }
+   ]
+  }
+ ]
+}

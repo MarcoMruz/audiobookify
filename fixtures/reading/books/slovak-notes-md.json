@@ -1,0 +1,62 @@
+{
+ "source": "samples/slovak-notes.md",
+ "title": "Poznámky z ciest",
+ "author": "Marco Mruz",
+ "language": "sk",
+ "chapters": [
+  {
+   "title": "Prvá cesta",
+   "text": "Ráno sme vyrazili skoro, ešte pred svitaním. Cesta viedla popri rieke a vzduch bol chladný. Na kopcoch ležala hmla, ktorá sa pomaly dvíhala nad lesom.\n\nCestovanie nie je o cieli, ale o tom, čo cestou uvidíš.\n\nZastavili sme sa v malej dedine, kde nás privítali veľmi srdečne. Ľudia tam hovorili pomaly a s úsmevom. Kúpili sme si chlieb a syr na trhu.\n\nráno: odchod z mesta\n\nnapoludnie: obed pri rieke\n\nvečer: príchod do dediny\n\nViac informácií nájdete v našom denníku.",
+   "chunks": [
+    {
+     "text": "Ráno sme vyrazili skoro, ešte pred svitaním. Cesta viedla popri rieke a vzduch bol chladný. Na kopcoch ležala hmla, ktorá sa pomaly dvíhala nad lesom.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Ráno sme vyrazili skoro, ešte pred svitaním. Cesta viedla popri rieke a vzduch bol chladný. Na kopcoch ležala hmla, ktorá sa pomaly dvíhala nad lesom."
+    },
+    {
+     "text": "Cestovanie nie je o cieli, ale o tom, čo cestou uvidíš.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Cestovanie nie je o cieli, ale o tom, čo cestou uvidíš."
+    },
+    {
+     "text": "Zastavili sme sa v malej dedine, kde nás privítali veľmi srdečne. Ľudia tam hovorili pomaly a s úsmevom. Kúpili sme si chlieb a syr na trhu.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Zastavili sme sa v malej dedine, kde nás privítali veľmi srdečne. Ľudia tam hovorili pomaly a s úsmevom. Kúpili sme si chlieb a syr na trhu."
+    },
+    {
+     "text": "ráno: odchod z mesta napoludnie: obed pri rieke večer: príchod do dediny",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "ráno: odchod z mesta napoludnie: obed pri rieke večer: príchod do dediny"
+    },
+    {
+     "text": "Viac informácií nájdete v našom denníku.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Viac informácií nájdete v našom denníku."
+    }
+   ]
+  },
+  {
+   "title": "Druhá cesta",
+   "text": "Na druhý deň sme pokračovali ďalej na sever. Krajina sa menila, lesy ustúpili poliam a obloha sa vyjasnila. Bôľ v nohách bol veľký, ale vôľa ešte väčšia.\n\nStretli sme starca, ktorý nám porozprával o mlyne pri rieke. Mlyn už dávno nemelie, ale stále tam stojí a pripomína staré časy.",
+   "chunks": [
+    {
+     "text": "Na druhý deň sme pokračovali ďalej na sever. Krajina sa menila, lesy ustúpili poliam a obloha sa vyjasnila. Bôľ v nohách bol veľký, ale vôľa ešte väčšia.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Na druhý deň sme pokračovali ďalej na sever. Krajina sa menila, lesy ustúpili poliam a obloha sa vyjasnila. Bôľ v nohách bol veľký, ale vôľa ešte väčšia."
+    },
+    {
+     "text": "Stretli sme starca, ktorý nám porozprával o mlyne pri rieke. Mlyn už dávno nemelie, ale stále tam stojí a pripomína staré časy.",
+     "ends_sentence": true,
+     "ends_paragraph": true,
+     "spoken": "Stretli sme starca, ktorý nám porozprával o mlyne pri rieke. Mlyn už dávno nemelie, ale stále tam stojí a pripomína staré časy."
+    }
+   ]
+  }
+ ]
+}
