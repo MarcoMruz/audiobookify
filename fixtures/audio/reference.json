@@ -1,0 +1,330 @@
+{
+  "speed": {
+    "slower": 1.3,
+    "normal": 1.15,
+    "faster": 1.0,
+    "unknown": 1.15,
+    " Faster ": 1.0
+  },
+  "pauses": [
+    {
+      "text": "Veta.",
+      "ends_sentence": true,
+      "ends_paragraph": false,
+      "is_title": false,
+      "seconds": 0.3
+    },
+    {
+      "text": "Koniec odseku.",
+      "ends_sentence": true,
+      "ends_paragraph": true,
+      "is_title": false,
+      "seconds": 0.55
+    },
+    {
+      "text": "pol vety",
+      "ends_sentence": false,
+      "ends_paragraph": false,
+      "is_title": false,
+      "seconds": 0.05
+    },
+    {
+      "text": "pol vety",
+      "ends_sentence": false,
+      "ends_paragraph": true,
+      "is_title": false,
+      "seconds": 0.05
+    },
+    {
+      "text": "Nadpis.",
+      "ends_sentence": true,
+      "ends_paragraph": true,
+      "is_title": true,
+      "seconds": 0.45
+    }
+  ],
+  "title_chunks": [
+    {
+      "title": "Kapitola 1",
+      "text": "Kapitola 1."
+    },
+    {
+      "title": "Kapitola 1.",
+      "text": "Kapitola 1."
+    },
+    {
+      "title": "Kapitola 1...",
+      "text": "Kapitola 1."
+    },
+    {
+      "title": "Dr.",
+      "text": "Dr."
+    },
+    {
+      "title": "",
+      "text": "."
+    },
+    {
+      "title": "...",
+      "text": "."
+    },
+    {
+      "title": "Part 2. ",
+      "text": "Part 2. ."
+    },
+    {
+      "title": "Title.\n",
+      "text": "Title.\n."
+    }
+  ],
+  "silence_samples": {
+    "0.45": 9922,
+    "0.55": 12127,
+    "0.3": 6615,
+    "0.05": 1102
+  },
+  "slug": [
+    {
+      "in": "Alice's Adventures in Wonderland",
+      "out": "Alices Adventures in Wonderland"
+    },
+    {
+      "in": "Povesti: zväzok 1",
+      "out": "Povesti zväzok 1"
+    },
+    {
+      "in": "  Ľudové   rozprávky  ",
+      "out": "Ľudové rozprávky"
+    },
+    {
+      "in": "Chapter 1 — The Beginning!",
+      "out": "Chapter 1 The Beginning"
+    },
+    {
+      "in": "?!…",
+      "out": "Audiobook"
+    },
+    {
+      "in": "",
+      "out": "Audiobook"
+    },
+    {
+      "in": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "out": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    {
+      "in": "Kapitola 1/2",
+      "out": "Kapitola 12"
+    },
+    {
+      "in": "é decomposed",
+      "out": "e decomposed"
+    },
+    {
+      "in": "Tab\tand\nnewline",
+      "out": "Tab and newline"
+    },
+    {
+      "in": "under_score-dash",
+      "out": "under_score-dash"
+    },
+    {
+      "in": "Čo je nové? (2. vydanie)",
+      "out": "Čo je nové 2 vydanie"
+    },
+    {
+      "in": "日本語のタイトル",
+      "out": "日本語のタイトル"
+    },
+    {
+      "in": "ﬁrst ligature",
+      "out": "ﬁrst ligature"
+    },
+    {
+      "in": "emoji 📚 book",
+      "out": "emoji book"
+    }
+  ],
+  "progress": [
+    {
+      "done": 0,
+      "total": 100,
+      "elapsed": 5.0,
+      "fraction": 0.0,
+      "remaining": null
+    },
+    {
+      "done": 10,
+      "total": 100,
+      "elapsed": 2.0,
+      "fraction": 0.1,
+      "remaining": 18.0
+    },
+    {
+      "done": 3,
+      "total": 100,
+      "elapsed": 10.0,
+      "fraction": 0.03,
+      "remaining": null
+    },
+    {
+      "done": 50,
+      "total": 100,
+      "elapsed": 1.0,
+      "fraction": 0.5,
+      "remaining": null
+    },
+    {
+      "done": 100,
+      "total": 100,
+      "elapsed": 30.0,
+      "fraction": 1.0,
+      "remaining": 0.0
+    },
+    {
+      "done": 120,
+      "total": 100,
+      "elapsed": 30.0,
+      "fraction": 1.0,
+      "remaining": 0.0
+    },
+    {
+      "done": 5,
+      "total": 0,
+      "elapsed": 3.0,
+      "fraction": 0.0,
+      "remaining": null
+    },
+    {
+      "done": 40,
+      "total": 100,
+      "elapsed": 0.0,
+      "fraction": 0.4,
+      "remaining": null
+    }
+  ],
+  "humanise": [
+    {
+      "seconds": null,
+      "out": "Working out how long this will take"
+    },
+    {
+      "seconds": 0,
+      "out": "Less than a minute left"
+    },
+    {
+      "seconds": 44.9,
+      "out": "Less than a minute left"
+    },
+    {
+      "seconds": 45,
+      "out": "About a minute left"
+    },
+    {
+      "seconds": 89,
+      "out": "About a minute left"
+    },
+    {
+      "seconds": 90,
+      "out": "About 2 minutes left"
+    },
+    {
+      "seconds": 149.9,
+      "out": "About 2 minutes left"
+    },
+    {
+      "seconds": 150,
+      "out": "About 3 minutes left"
+    },
+    {
+      "seconds": 3599,
+      "out": "About an hour left"
+    },
+    {
+      "seconds": 3600,
+      "out": "About an hour left"
+    },
+    {
+      "seconds": 4049,
+      "out": "About an hour left"
+    },
+    {
+      "seconds": 4080,
+      "out": "About an hour and 8 minutes left"
+    },
+    {
+      "seconds": 7200,
+      "out": "About 2 hours left"
+    },
+    {
+      "seconds": 9000,
+      "out": "About 2 hours and 30 minutes left"
+    },
+    {
+      "seconds": 36000,
+      "out": "About 10 hours left"
+    }
+  ],
+  "loudness": [
+    {
+      "file": "signals/tone-1k.wav",
+      "integrated": -23.0,
+      "true_peak": -20.0
+    },
+    {
+      "file": "signals/tone-gap.wav",
+      "integrated": -23.4,
+      "true_peak": -20.0
+    },
+    {
+      "file": "signals/noise.wav",
+      "integrated": -23.1,
+      "true_peak": -12.3
+    },
+    {
+      "file": "signals/quarter-rate.wav",
+      "integrated": -5.6,
+      "true_peak": -5.4
+    },
+    {
+      "file": "signals/low-60hz.wav",
+      "integrated": -17.0,
+      "true_peak": -10.5
+    },
+    {
+      "file": "signals/near-silence.wav",
+      "integrated": -70.0,
+      "true_peak": -90.3
+    },
+    {
+      "file": "signals/silence.wav",
+      "integrated": -70.0,
+      "true_peak": null
+    },
+    {
+      "file": "signals/voice-sk.wav",
+      "integrated": -14.2,
+      "true_peak": 0.0
+    }
+  ],
+  "manifest": {
+    "version": 1,
+    "id": "d5f9db71d864446584fb5de68064dce6",
+    "title": "Povesti",
+    "author": "Pavol Dobšinský",
+    "language": "sk",
+    "kind": "chapters",
+    "chapters": [
+      {
+        "title": "Úvod",
+        "seconds": 12.35
+      },
+      {
+        "title": "Soľ nad zlato",
+        "seconds": 600.0
+      }
+    ],
+    "total_seconds": 612.35,
+    "created": "2026-09-29T07:14:18+00:00"
+  }
+}
