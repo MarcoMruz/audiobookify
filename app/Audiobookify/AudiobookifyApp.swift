@@ -15,6 +15,7 @@ struct AudiobookifyApp: App {
             ContentView(model: model, player: player, listening: listening)
                 .task {
                     Notifier.requestPermission()
+                    player.positions = listening
                     player.onChapterChange = { [model] book, index, previous in
                         model.follow(playingChapter: index, of: book, from: previous)
                     }

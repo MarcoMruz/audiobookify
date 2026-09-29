@@ -48,6 +48,10 @@ struct ContentView: View {
         } message: {
             Text(player.problem?.suggestion ?? "")
         }
+        .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil },
+                                                        set: { if !$0 { model.notice = nil } })) {
+            Button("All right") { model.notice = nil }
+        }
         .onChange(of: model.shareRequest) { _, request in
             guard let request else { return }
             shareItems = [request]

@@ -22,5 +22,14 @@
 	<!-- onnxruntime maps executable pages for its kernels. -->
 	<key>com.apple.security.cs.allow-unsigned-executable-memory</key>
 	<true/>
+	<!-- The library and the marks, shared with the iPhone through iCloud. -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array><string>iCloud.com.marcomruz.audiobookify</string></array>
+	<key>com.apple.developer.icloud-services</key>
+	<array><string>CloudDocuments</string></array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array><string>iCloud.com.marcomruz.audiobookify</string></array>
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)com.marcomruz.audiobookify</string>
 </dict>
 </plist>

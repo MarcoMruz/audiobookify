@@ -165,6 +165,13 @@ enum SidecarEvent: Decodable, Sendable {
                 case totalSeconds = "total_seconds"
             }
 
+            init(title: String, author: String, folder: String, kind: String, chapterCount: Int,
+                 totalSeconds: Double, created: String, chapters: [Chapter], stableID: String) {
+                (self.title, self.author, self.folder, self.kind) = (title, author, folder, kind)
+                (self.chapterCount, self.totalSeconds, self.created) = (chapterCount, totalSeconds, created)
+                (self.chapters, self.stableID) = (chapters, stableID)
+            }
+
             init(from decoder: Decoder) throws {
                 let container = try decoder.container(keyedBy: CodingKeys.self)
                 title = try container.decode(String.self, forKey: .title)

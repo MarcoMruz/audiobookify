@@ -30,6 +30,12 @@ final class AudiobookPlayer {
     /// and the file's name.
     var onChapterFinished: ((String, String) -> Void)?
 
+    /// Where she stopped in each book, shared with the iPhone. Set by the app.
+    var positions: PositionKeeping?
+    private(set) var book: SidecarEvent.Library.Book?
+    private var lastRemembered = 0
+    private static let rememberEvery = 15.0
+
     private let player = AVPlayer()
     private var loadedFile: URL?
     /// Set while a jump is under way. Until it lands, the clock still reports
@@ -82,6 +88,25 @@ final class AudiobookPlayer {
     /// Start `book` at chapter `index`. A joined file's chapters are read from
     /// its own chapter markers; without any, it plays as one long chapter.
     func play(_ book: SidecarEvent.Library.Book, chapter index: Int = 0) async {
+        await play(book, chapter: index, startingAt: nil)
+    }
+
+    func hasPlace(in book: SidecarEvent.Library.Book) -> Bool { positions?.position(for: book) != nil }
+
+    /// Where she stopped, on this Mac or on her iPhone, a couple of seconds early.
+    func continueListening(_ book: SidecarEvent.Library.Book) async {
+        await play(book, chapter: 0, startingAt: positions?.position(for: book))
+    }
+
+    /// Kept on pause, every 15 s of listening and on every chapter change.
+    func rememberPlace() {
+        guard let book, let mark = queue.currentMark,
+              ResumePolicy.shouldRemember(chapterIndex: queue.current, elapsedInChapter: elapsed) else { return }
+        positions?.setPosition(ResumePosition(file: mark.file.lastPathComponent, seconds: mark.start + elapsed,
+                                              at: Date().timeIntervalSince1970), for: book)
+    }
+
+    private func play(_ book: SidecarEvent.Library.Book, chapter index: Int, startingAt place: ResumePosition?) async {
         playRequest += 1
         let request = playRequest
         let marks = book.isSingleFile
@@ -89,7 +114,9 @@ final class AudiobookPlayer {
             : book.chapters.map { PlaybackQueue.Mark(file: $0.url(in: book), start: 0,
                                                      title: $0.title) }
         guard request == playRequest else { return }
-        let queue = PlaybackQueue(marks: marks, current: index)
+        var queue = PlaybackQueue(marks: marks, current: index)
+        let start = place.map { ResumePolicy.start(for: $0, in: queue, folder: URL(fileURLWithPath: book.folder)) }
+        if let start { queue = queue.moved(to: start.index) }
         guard let first = queue.currentMark else {
             problem = .nothingToPlay
             return
@@ -103,11 +130,21 @@ final class AudiobookPlayer {
         unload()
         bookID = book.id
         bookTitle = book.title
+        self.book = book
         self.queue = queue
-        go(to: queue.current)
+        lastRemembered = 0
+        // With a place to go to, nothing is remembered until listening moves on from it.
+        go(to: queue.current, remembering: start == nil)
+        if let start, start.seconds > first.start {
+            jump(to: start.seconds)
+            elapsed = start.seconds - first.start
+        }
     }
 
-    func pause() { player.pause() }
+    func pause() {
+        player.pause()
+        rememberPlace()
+    }
 
     func resume() {
         guard loadedFile != nil else { return }
@@ -137,6 +174,7 @@ final class AudiobookPlayer {
         playRequest += 1
         unload()
         bookID = nil
+        book = nil
         bookTitle = ""
         queue = PlaybackQueue(marks: [], current: 0)
         elapsed = 0
@@ -145,7 +183,7 @@ final class AudiobookPlayer {
 
     // MARK: - moving around
 
-    private func go(to index: Int) {
+    private func go(to index: Int, remembering: Bool = true) {
         let target = queue.moved(to: index)
         guard let mark = target.currentMark else { return }
 
@@ -166,6 +204,7 @@ final class AudiobookPlayer {
         elapsed = 0
         chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
         player.play()
+        if remembering { rememberPlace() }
     }
 
     private func load(_ file: URL) {
@@ -217,6 +256,11 @@ final class AudiobookPlayer {
             announce(from: before)
         }
         elapsed = queue.elapsed(inMark: queue.current, at: seconds)
+        let slot = Int(seconds / Self.rememberEvery)
+        if slot != lastRemembered {
+            lastRemembered = slot
+            rememberPlace()
+        }
     }
 
     private func itemEnded(_ item: AVPlayerItem?) {
@@ -227,6 +271,8 @@ final class AudiobookPlayer {
         // The end of the book -- or of a joined file, whose remaining chapters
         // are behind us, not ahead. Back to "Play from the start".
         guard let index = queue.next(), queue.nextStartsNewFile else {
+            // The end of the book: next time is "Play from the start", on every device.
+            if let book { positions?.setPosition(nil, for: book) }
             stop()
             return
         }

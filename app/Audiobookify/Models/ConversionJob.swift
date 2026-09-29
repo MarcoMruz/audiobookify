@@ -13,7 +13,9 @@ struct ConversionJob: Decodable, Sendable, Equatable, Identifiable, Hashable {
     let fraction: Double
     let secondsRemaining: Double?
     let message: String
-    let outputs: [String]
+    /// Where the finished book is. Rewritten by the app once it moves the book
+    /// from the converter's staging folder into the library.
+    var outputs: [String]
     let audioSeconds: Double
     let singleFile: Bool
     let error: PlainError?

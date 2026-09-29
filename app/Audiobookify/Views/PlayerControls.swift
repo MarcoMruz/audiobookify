@@ -24,6 +24,17 @@ struct PlayerControls: View {
     var body: some View {
         if isActive {
             controls
+        } else if chapter == nil && player.hasPlace(in: book) {
+            // Where she stopped, here or on her iPhone, is the one big button.
+            VStack(spacing: 8) {
+                Button { Task { await player.continueListening(book) } } label: {
+                    Label(ChapterActions.resume, systemImage: "play.fill").frame(minWidth: 160)
+                }
+                .controlSize(.large)
+                .buttonStyle(.borderedProminent)
+                Button(ChapterActions.playFromStart) { Task { await player.play(book, chapter: 0) } }
+                    .buttonStyle(.link)
+            }
         } else {
             Button {
                 Task { await player.play(book, chapter: chapter ?? 0) }

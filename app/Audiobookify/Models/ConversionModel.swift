@@ -234,14 +234,27 @@ final class ConversionModel {
             .reduce(0) { $0 + $1.estimatedSeconds }
     }
 
-    /// Where finished audiobooks are written, and therefore what the library
-    /// lists. A dedicated folder inside Music rather than Music itself: the
-    /// library is "every folder in here", and pointing that at the reader's
-    /// whole music collection would sweep up everything she already owns.
-    var destination: URL = (FileManager.default
+    /// Where the library lived before iCloud, and still lives without it. A folder
+    /// inside Music rather than Music itself: the library is "every folder in
+    /// here", and her whole music collection must not be swept up into it.
+    static let musicLibrary = (FileManager.default
         .urls(for: .musicDirectory, in: .userDomainMask).first
         ?? FileManager.default.homeDirectoryForCurrentUser)
         .appendingPathComponent("Audiobookify", isDirectory: true)
+
+    /// Where the converter writes a book. It is moved into the library whole when
+    /// finished, as the iPhone does, so iCloud never sees a half-made book.
+    var destination: URL = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        .appendingPathComponent("Audiobookify/Staging", isDirectory: true)
+
+    /// iCloud Drive's Audiobookify folder, or Music › Audiobookify without iCloud.
+    private(set) var location: LibraryLocation = .onDevice(ConversionModel.musicLibrary)
+    /// Said once: the books moved into iCloud Drive, or iCloud Drive is off.
+    var notice: String?
+    @ObservationIgnored private var watcher: LibraryWatching?
+    @ObservationIgnored private var kitBooks: [String: LibraryBook] = [:]
+    /// Where each finished job's book ended up, by job id.
+    @ObservationIgnored private var published: [String: [String]] = [:]
 
     private let sidecar = Sidecar()
     private var pendingBook: URL?
@@ -250,6 +263,7 @@ final class ConversionModel {
     // MARK: - Lifetime
 
     func start() {
+        Task { await openLibrary() }
         listener = Task { [sidecar] in
             do {
                 try await sidecar.start()
@@ -297,6 +311,8 @@ final class ConversionModel {
     }
 
     private func upsert(_ job: ConversionJob) {
+        var job = job
+        if let moved = published[job.id] { job.outputs = moved }
         if let index = jobs.firstIndex(where: { $0.id == job.id }) {
             jobs[index] = job
         } else {
@@ -322,8 +338,72 @@ final class ConversionModel {
         startOver()
     }
 
-    func refreshLibrary() {
-        perform { try await $0.requestLibrary() }
+    func refreshLibrary() { watcher?.refresh() }
+
+    /// Finds iCloud (off the main thread), moves the Mac's books in once, and lists
+    /// the library live from then on.
+    private func openLibrary() async {
+        let location = await Task.detached {
+            LibraryLocation.resolve(onDevice: ConversionModel.musicLibrary, container: {
+                FileManager.default.url(forUbiquityContainerIdentifier: LibraryLocation.containerID)
+            })
+        }.value
+        self.location = location
+        notice = await Task.detached { MacLibrary.moveIn(from: ConversionModel.musicLibrary, to: location, defaults: .standard) }.value
+        let watcher: LibraryWatching = location.isCloud ? CloudWatcher(library: location.folder) : FolderWatcher(folder: location.folder)
+        watcher.onChange = { [weak self, weak watcher] in
+            guard let self, let watcher else { return }
+            self.kitBooks = Dictionary(watcher.books.map { ($0.folder.path, $0) }, uniquingKeysWith: { a, _ in a })
+            self.show(library: watcher.books.map(MacLibrary.book))
+        }
+        self.watcher = watcher
+        watcher.start()
+    }
+
+    private func show(library books: [SidecarEvent.Library.Book]) {
+        library = books
+        // A selection whose folder has since gone is worse than none, and a
+        // book that is still here may have been remade with different
+        // chapters, so the selection is rebuilt from the fresh copy.
+        if let current = selection?.book {
+            if let fresh = books.first(where: { $0.id == current.id }) {
+                selection = _refreshed(selection, with: fresh)
+            } else {
+                selection = nil
+            }
+        }
+    }
+
+    /// Whether a book's audio is on this Mac.
+    func state(of book: SidecarEvent.Library.Book) -> DownloadState {
+        guard let watcher, let kit = kitBooks[book.folder] else { return .here }
+        return watcher.state(of: kit)
+    }
+
+    /// True when the book can be used now; otherwise it starts coming down from iCloud.
+    func isHere(_ book: SidecarEvent.Library.Book) -> Bool {
+        guard state(of: book) != .here else { return true }
+        if let kit = kitBooks[book.folder] { try? CloudFiles.download(kit) }
+        return false
+    }
+
+    /// A finished book moves from staging into the library; the job then points there.
+    private func publish(_ job: ConversionJob) async {
+        guard published[job.id] == nil, let folder = job.outputs.first.map(URL.init(fileURLWithPath:)) else { return }
+        let library = location.folder
+        do {
+            let landed = try await Task.detached {
+                try Publisher.publish(folder, into: library, name: folder.lastPathComponent)
+            }.value
+            // The first output is the book's folder; the rest are its files, which keep their names.
+            published[job.id] = [landed.path] + job.outputs.dropFirst()
+                .map { landed.appendingPathComponent(URL(fileURLWithPath: $0).lastPathComponent).path }
+            upsert(job)
+            watcher?.refresh()
+        } catch {
+            // The book stays in staging, so nothing is lost.
+            libraryProblem = PlainError(ConversionError.audioNotSaved)
+        }
     }
 
     /// Share one file that already exists.
@@ -379,7 +459,6 @@ final class ConversionModel {
             voicesReady = status.ready.values.contains(true)
             if voicesReady {
                 if case .settingUp = screen { screen = .waitingForBook }
-                perform { try await $0.requestLibrary() }
                 perform { try await $0.checkForUpdates() }
             } else {
                 prepareVoices()
@@ -404,24 +483,14 @@ final class ConversionModel {
             upsert(job)
             if job.state == .done {
                 Notifier.announceFinished(title: job.title)
-                perform { try await $0.requestLibrary() }
+                Task { await publish(job) }
             }
 
         case .jobs(let all):
-            jobs = all
+            jobs = all.map { job in var job = job; if let moved = published[job.id] { job.outputs = moved }; return job }
 
         case .library(let listing):
-            library = listing.books
-            // A selection whose folder has since gone is worse than none, and a
-            // book that is still here may have been remade with different
-            // chapters, so the selection is rebuilt from the fresh copy.
-            if let current = selection?.book {
-                if let fresh = listing.books.first(where: { $0.id == current.id }) {
-                    selection = _refreshed(selection, with: fresh)
-                } else {
-                    selection = nil
-                }
-            }
+            show(library: listing.books)
 
         case .packaged(let path):
             shareRequest = URL(fileURLWithPath: path)

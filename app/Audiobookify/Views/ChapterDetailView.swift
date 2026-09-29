@@ -54,12 +54,13 @@ struct ChapterDetailView: View {
                 }
                 .frame(maxWidth: 420)
 
-                PlayerControls(book: book, chapter: index, player: player)
+                CloudGate(model: model, book: book) { PlayerControls(book: book, chapter: index, player: player) }
 
                 HStack(spacing: 12) {
                     Button(ChapterActions.sendToPhone) {
                         model.share(chapter.url(in: book))
                     }
+                    .disabled(model.state(of: book) != .here)
 
                     Button(AppleBooks.addButtonTitle) {
                         if case .notPossible(let why) =
@@ -67,6 +68,7 @@ struct ChapterDetailView: View {
                             problem = why
                         }
                     }
+                    .disabled(model.state(of: book) != .here)
 
                     Button(ChapterActions.showInFinder) {
                         NSWorkspace.shared.activateFileViewerSelecting(

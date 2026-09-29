@@ -49,10 +49,11 @@ struct LibraryDetailView: View {
             }
             .frame(maxWidth: 420)
 
-            PlayerControls(book: book, chapter: nil, player: player)
+            CloudGate(model: model, book: book) { PlayerControls(book: book, chapter: nil, player: player) }
 
             HStack(spacing: 12) {
                 Button(ChapterActions.sendToPhone) { model.prepareForSharing(book) }
+                    .disabled(model.state(of: book) != .here)
                 // Always offered, never hidden. A button that vanishes leaves
                 // the reader hunting for it; one that explains itself when
                 // pressed tells her the single thing to do about it.
@@ -66,6 +67,7 @@ struct LibraryDetailView: View {
                         break
                     }
                 }
+                .disabled(model.state(of: book) != .here)
                 Button(ChapterActions.showInFinder) {
                     NSWorkspace.shared.activateFileViewerSelecting(
                         [URL(fileURLWithPath: book.folder)])

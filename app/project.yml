@@ -44,6 +44,7 @@ targets:
       - Audiobookify/Services/Notifier.swift
       - Audiobookify/Services/Sharing.swift
       - Audiobookify/Services/AppleBooks.swift
+      - Audiobookify/Models/MacLibrary.swift
     dependencies: [{ package: AudiobookifyKit }]
     settings:
       base:

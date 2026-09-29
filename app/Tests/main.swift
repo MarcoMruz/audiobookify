@@ -830,5 +830,29 @@ MainActor.assumeIsolated {
 check("installation check does not crash",
       Sharing.isLocalSendInstalled == Sharing.isLocalSendInstalled)
 
+print("\n=== the library in iCloud ===")
+do {
+    let kitBook = LibraryBook(stableID: "abc", title: "Povesti", author: "A", folder: URL(fileURLWithPath: "/x/Povesti"),
+                              kind: "chapters", chapterCount: 2, totalSeconds: 120, created: "2026-09-29T07:00:00+00:00",
+                              chapters: [LibraryChapter(title: "Úvod", seconds: 60, file: "01 Úvod.m4a"),
+                                         LibraryChapter(title: "Soľ", seconds: 60, file: "02 Soľ.m4a")])
+    let mac = MacLibrary.book(kitBook)
+    check("a kit book is the same book on the Mac", ListeningKey.book(mac) == ListeningKey.book(kitBook))
+    check("with its chapters and files", mac.chapters.map(\.file) == ["01 Úvod.m4a", "02 Soľ.m4a"])
+    check("and its folder", mac.folder == "/x/Povesti")
+
+    let old = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let cloud = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let defaults = UserDefaults(suiteName: UUID().uuidString)!
+    try! FileManager.default.createDirectory(at: old.appendingPathComponent("Povesti"), withIntermediateDirectories: true)
+    try! Data().write(to: old.appendingPathComponent("Povesti/01 A.mp3"))
+    let first = MacLibrary.moveIn(from: old, to: .cloud(cloud), defaults: defaults)
+    check("the Mac's books move into iCloud once, and it says so", first == Wording.movedToICloud)
+    check("the book is there", LibraryListing.list(cloud).count == 1)
+    check("and it is not said again", MacLibrary.moveIn(from: old, to: .cloud(cloud), defaults: defaults) == nil)
+    check("without iCloud nothing moves and it says so once",
+          MacLibrary.moveIn(from: old, to: .onDevice(old), defaults: UserDefaults(suiteName: UUID().uuidString)!) == Wording.iCloudOffMac)
+}
+
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
 exit(failures == 0 ? 0 : 1)
