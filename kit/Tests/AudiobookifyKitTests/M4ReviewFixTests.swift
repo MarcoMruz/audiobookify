@@ -38,6 +38,17 @@ final class M4ReviewFixTests: XCTestCase {
         XCTAssertNotEqual(listed.first?.state, .here)
     }
 
+    // A joined book is one file holding every chapter: all here means here.
+    func testAJoinedBookThatIsHereIsHere() {
+        let joined: (URL) -> [String: Any] = { _ in
+            ["title": "Povesti", "kind": "single", "created": "2026-09-29T07:00:00+00:00",
+             "chapters": (1...12).map { ["title": "K\($0)", "seconds": 60.0] }]
+        }
+        let items = [item("Povesti/audiobook.json"), item("Povesti/Povesti.m4b")]
+        let listed = CloudIndex.books(from: items, in: library, manifest: joined)
+        XCTAssertEqual(listed.first?.state, .here)
+    }
+
     // I7: a manifest still in iCloud is not read (reading it would wait for the download).
     func testAManifestNotHereIsNotRead() {
         var read: [String] = []

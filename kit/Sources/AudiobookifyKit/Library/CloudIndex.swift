@@ -35,8 +35,10 @@ public enum CloudIndex {
             let described = manifestHere ? manifest(folder) : [:]
             guard let found = LibraryListing.book(folder: folder, audio: LibraryListing.audioNames(audio.map(\.url.lastPathComponent)),
                                                   manifest: described, created: "") else { return nil }
-            // The manifest knows how many chapters there are; files still arriving are not yet reported.
-            let expected = max((described["chapters"] as? [Any])?.count ?? 0, audio.count)
+            // The manifest knows how many chapter files there are; files still arriving are not yet
+            // reported. A joined book is one file whatever its chapters, so it expects one.
+            let listed = found.isSingleFile ? 1 : (described["chapters"] as? [Any])?.count ?? 0
+            let expected = max(listed, audio.count)
             let book = expected > found.chapterCount ? Self.book(found, chapterCount: expected) : found
             return (book, state(of: audio, expected: expected))
         }

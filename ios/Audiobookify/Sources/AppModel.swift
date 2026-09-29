@@ -91,6 +91,14 @@ final class AppModel {
         do { try download(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
     }
 
+    /// The files to hand to the share sheet, when the book is on this iPhone. A book
+    /// still in iCloud is fetched instead, so Send is never a dead tap; its screen
+    /// shows the download, and Send shares once it is here.
+    func filesToSend(_ book: LibraryBook) -> [URL]? {
+        guard state(of: book) == .here else { keepOnPhone(book); return nil }
+        return book.chapters.map(book.url(of:))
+    }
+
     func removeDownload(_ book: LibraryBook) {
         do { try evict(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
         watcher.refresh()

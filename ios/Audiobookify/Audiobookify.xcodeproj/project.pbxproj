@@ -33,6 +33,7 @@
 		BDA7D051BE08E080F895B058 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB58EB5CB9CEE77DA42C867 /* RootView.swift */; };
 		C2FADDA495286B100D2BF136 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 463D0B7FB8868F6C8E0C6E16 /* Assets.xcassets */; };
 		D934DF7D734F7012EB51D73E /* AppPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C4A197A3E621FC6AD6DDBFF /* AppPaths.swift */; };
+		DE8EF027A8D4486A5991B7B9 /* SendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3D78421218D2E5F82F5D7C /* SendTests.swift */; };
 		EE9CC07A9BF1E79893CD7B15 /* BookDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27851431515B57C4EC1CD876 /* BookDraft.swift */; };
 		F0798F13B22F9B317304692A /* NowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */; };
 		F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B1817241B100FB40D839F1 /* SetupView.swift */; };
@@ -40,6 +41,13 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
+		0291CB141F6A45E3B3FE1751 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EA80488DD6753CCCAD115318 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 30B57B4A070778EFFF2C54B0;
+			remoteInfo = Audiobookify;
+		};
 		D9004410E764AC95FE368BEB /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = EA80488DD6753CCCAD115318 /* Project object */;
@@ -73,11 +81,13 @@
 		7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealConversionTests.swift; sourceTree = "<group>"; };
 		8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelCloudTests.swift; sourceTree = "<group>"; };
 		9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRow.swift; sourceTree = "<group>"; };
+		9ED8908BEA08F6801BD763BE /* AudiobookifyUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AudiobookifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Audiobookify.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
 		B1751E4A2D8A51993C1F86AC /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
 		B21AB3D067DB1F0486A90E40 /* LaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchView.swift; sourceTree = "<group>"; };
 		BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
+		BB3D78421218D2E5F82F5D7C /* SendTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SendTests.swift; sourceTree = "<group>"; };
 		C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelLibraryTests.swift; sourceTree = "<group>"; };
 		CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFixTests.swift; sourceTree = "<group>"; };
 		CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookifyApp.swift; sourceTree = "<group>"; };
@@ -136,6 +146,7 @@
 				92FB31B621ABDAEA32958ECD /* Shared */,
 				0F59EE290143DD7F2A516EF0 /* Sources */,
 				FCBA13C4EAF07BBCB028D15A /* Tests */,
+				95AD7CD836D958EEB148FF54 /* UITests */,
 				D38FA75EC1E08A0A83F56112 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -150,11 +161,20 @@
 			path = ../Shared;
 			sourceTree = "<group>";
 		};
+		95AD7CD836D958EEB148FF54 /* UITests */ = {
+			isa = PBXGroup;
+			children = (
+				BB3D78421218D2E5F82F5D7C /* SendTests.swift */,
+			);
+			path = UITests;
+			sourceTree = "<group>";
+		};
 		D38FA75EC1E08A0A83F56112 /* Products */ = {
 			isa = PBXGroup;
 			children = (
 				A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */,
 				025908FED970B39FEDEB86E1 /* AudiobookifyTests.xctest */,
+				9ED8908BEA08F6801BD763BE /* AudiobookifyUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -236,6 +256,24 @@
 			productReference = A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */;
 			productType = "com.apple.product-type.application";
 		};
+		C84E21CB5EAD5DA30044237E /* AudiobookifyUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 3E79E158AA766A1AD73EE180 /* Build configuration list for PBXNativeTarget "AudiobookifyUITests" */;
+			buildPhases = (
+				4FCCD119912929CF2C4A8412 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				417B62CA0BC8C17B0C371DE5 /* PBXTargetDependency */,
+			);
+			name = AudiobookifyUITests;
+			packageProductDependencies = (
+			);
+			productName = AudiobookifyUITests;
+			productReference = 9ED8908BEA08F6801BD763BE /* AudiobookifyUITests.xctest */;
+			productType = "com.apple.product-type.bundle.ui-testing";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -248,6 +286,9 @@
 					30B57B4A070778EFFF2C54B0 = {
 						DevelopmentTeam = TBW9DM524F;
 						ProvisioningStyle = Automatic;
+					};
+					C84E21CB5EAD5DA30044237E = {
+						TestTargetID = 30B57B4A070778EFFF2C54B0;
 					};
 				};
 			};
@@ -270,6 +311,7 @@
 			targets = (
 				30B57B4A070778EFFF2C54B0 /* Audiobookify */,
 				17536C6926C8BC3E5A09E9CF /* AudiobookifyTests */,
+				C84E21CB5EAD5DA30044237E /* AudiobookifyUITests */,
 			);
 		};
 /* End PBXProject section */
@@ -305,6 +347,14 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		4FCCD119912929CF2C4A8412 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DE8EF027A8D4486A5991B7B9 /* SendTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		BCD8F8C10ED593C7624B68F9 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -331,6 +381,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		417B62CA0BC8C17B0C371DE5 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 30B57B4A070778EFFF2C54B0 /* Audiobookify */;
+			targetProxy = 0291CB141F6A45E3B3FE1751 /* PBXContainerItemProxy */;
+		};
 		65502CF073F2B0DC1E640074 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = 30B57B4A070778EFFF2C54B0 /* Audiobookify */;
@@ -339,6 +394,42 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		0A08C05C24A422FF6584CC19 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Audiobookify;
+			};
+			name = Debug;
+		};
+		27B9061A3CB4AF0C93EB69D5 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = Audiobookify;
+			};
+			name = Release;
+		};
 		2B42F7C0C8A1F569C5B34766 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -539,6 +630,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		3E79E158AA766A1AD73EE180 /* Build configuration list for PBXNativeTarget "AudiobookifyUITests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				0A08C05C24A422FF6584CC19 /* Debug */,
+				27B9061A3CB4AF0C93EB69D5 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
 		486E6F7CE7E9F23C13122273 /* Build configuration list for PBXNativeTarget "AudiobookifyTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

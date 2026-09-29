@@ -45,3 +45,28 @@ final class M4AppReviewFixTests: XCTestCase {
         XCTAssertEqual(opened, [url, url], "once ready, straight through")
     }
 }
+
+@MainActor
+final class SendTests: XCTestCase {
+    private func model(_ watcher: FakeWatcher) -> AppModel {
+        AppModel(paths: .temporary(), installer: FakeInstaller(), location: .cloud(FileManager.default.temporaryDirectory),
+                 watcher: watcher, listening: ListeningStore(local: MemoryShelf(), cloud: MemoryShelf()),
+                 defaults: UserDefaults(suiteName: UUID().uuidString)!)
+    }
+
+    func testSendingABookThatIsHereSharesItsFiles() {
+        let watcher = FakeWatcher(), book = LibraryBook.sample(files: ["01 Úvod.m4a", "02 Soľ.m4a"])
+        watcher.books = [book]; watcher.states[book.id] = .here
+        XCTAssertEqual(model(watcher).filesToSend(book)?.map(\.lastPathComponent), ["01 Úvod.m4a", "02 Soľ.m4a"])
+    }
+
+    func testSendingABookInICloudFetchesItFirst() {
+        let watcher = FakeWatcher(), book = LibraryBook.sample()
+        watcher.books = [book]; watcher.states[book.id] = .inCloud
+        let m = model(watcher)
+        var fetched: [String] = []
+        m.download = { fetched.append($0.id) }
+        XCTAssertNil(m.filesToSend(book))
+        XCTAssertEqual(fetched, [book.id], "a tap on Send is never a dead tap")
+    }
+}

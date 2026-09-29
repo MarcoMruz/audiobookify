@@ -68,7 +68,20 @@ targets:
       SWIFT_VERSION: "5.0"
       GENERATE_INFOPLIST_FILE: YES
       "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+  AudiobookifyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    dependencies: [{ target: Audiobookify }]
+    settings:
+      SWIFT_VERSION: "5.0"
+      GENERATE_INFOPLIST_FILE: YES
+      "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
 schemes:
   Audiobookify iPhone:
     build: { targets: { Audiobookify: all, AudiobookifyTests: [test] } }
     test: { targets: [AudiobookifyTests] }
+  # Taps through the real app on a simulator that has a finished book (see CLAUDE.md).
+  Audiobookify iPhone UI:
+    build: { targets: { Audiobookify: all, AudiobookifyUITests: [test] } }
+    test: { targets: [AudiobookifyUITests] }

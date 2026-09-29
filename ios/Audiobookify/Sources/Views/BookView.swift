@@ -92,8 +92,12 @@ struct BookActions: View {
         Button(heard ? Wording.markNotListened : Wording.markListened, systemImage: heard ? "checkmark.circle.fill" : "checkmark.circle") {
             model.listening.setFinished(!heard, for: book)
         }
-        ShareLink(items: book.chapters.map(book.url(of:))) { Label(Wording.send, systemImage: "square.and.arrow.up") }
-            .disabled(model.state(of: book) != .here)
+        if model.state(of: book) == .here {
+            ShareLink(items: book.chapters.map(book.url(of:))) { Label(Wording.send, systemImage: "square.and.arrow.up") }
+        } else {
+            // Still in iCloud: Send fetches it first; the line under the title shows how far.
+            Button(Wording.send, systemImage: "square.and.arrow.up") { _ = model.filesToSend(book) }
+        }
         if model.location.isCloud && model.state(of: book) == .here {
             Button(Wording.removeDownload, systemImage: "icloud") { model.removeDownload(book) }
         }
