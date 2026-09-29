@@ -18,15 +18,15 @@ to justify itself.
 cli/         the converter: parsing, speech, audio. Python. All the real logic.
   audiobookify/
   tests/                       442 tests
-app/         the Mac app: SwiftUI window around the converter.
+app/         the Mac app: SwiftUI window around the converter (XcodeGen, uses the kit).
   Audiobookify/
   Tests/main.swift             285 assertions
 kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
-  Tests/                       168 tests
+  Tests/                       193 tests
 ios/         the iPhone app
-  Audiobookify/                SwiftUI app (XcodeGen), 29 tests
+  Audiobookify/                SwiftUI app (XcodeGen), 42 tests
   VoiceProbe/                  the Milestone 0 speed probe
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
@@ -39,8 +39,9 @@ samples/     fixtures + the scripts that generate them
 # Python: converter + sidecar protocol
 cd cli && .venv/bin/python -m pytest tests -q
 
-# Swift: event decoding, file acceptance, phrasing, no-jargon rule
+# Swift: event decoding, file acceptance, phrasing, no-jargon rule (builds with the kit)
 cd app && ./run-tests.sh
+# Mac app project is generated: cd app && xcodegen generate
 
 # Build and run the app
 cd app && xcodebuild -project Audiobookify.xcodeproj -scheme Audiobookify \
@@ -249,10 +250,22 @@ voice, on this Mac). Audio itself goes to disk. Arena shrinkage made it worse
 
 **Foundation writes accented file names decomposed.** Any `URL`/path write
 turns `Soľ` into `Sol` + combining caron on disk; Python writes and reads
-them as given (composed on the Mac), and git stores names composed. The kit's
-`LibraryListing` composes every name as it reads, so keys and titles match the
-Mac's. The kit still *writes* decomposed names: the Mac reading an iPhone-made
-book (Milestone 4) must compose too, or the kit must write with `rename(2)`.
+them as given (composed), and git stores names composed. The kit names every
+file and folder it publishes with `rename(2)` (`ComposedNames`), and composes
+every name it reads, so both devices spell a book the same.
+
+**On the iPhone, a book not downloaded is invisible to a directory listing.**
+Its files exist only as hidden placeholders. The iCloud library is listed from
+`NSMetadataQuery` (`CloudWatcher`, `CloudIndex`), which has the real names and
+download states; only the small manifests are fetched.
+
+**The marks are shared because both apps are `com.marcomruz.audiobookify`.**
+The key-value store identifier is `$(TeamIdentifierPrefix)` + bundle id, so the
+iPhone and the Mac read and write the same store.
+
+**The hooks' `.omc` folders end up wherever the shell was.** Both apps'
+`project.yml` exclude `**/.omc/**` and `bundle-sidecar.sh` prunes them; once
+they shipped inside the app.
 
 **The iPhone test target does not link the kit.** The host app does; linking
 it twice duplicates onnxruntime and `xcodebuild` refuses to build.
@@ -303,9 +316,7 @@ one, re-measure it — do not adjust the prose.
 - **One Slovak voice exists**, finetuned from an English one.
 - **PDF chapter splitting is weak** without bookmarks: fixed 25-page "Parts".
 - **OCR reading order is single-column.**
-- **iCloud sync of favourites and finished chapters is off until the app is
-  signed with a team.** The code mirrors every change to
-  `NSUbiquitousKeyValueStore`, but the build is ad-hoc signed, and the iCloud
-  entitlement without a provisioning profile stops the app launching. Until
-  then everything is kept on this Mac only. To turn it on: set a Team in
-  Signing & Capabilities, add iCloud → Key-value storage.
+- **iCloud runs only on Macs registered to the team** (`TBW9DM524F`). The
+  release is signed "Apple Development" with a team provisioning profile, not
+  Developer ID, and is not notarised. Register a new Mac in the developer
+  account, then rebuild.
