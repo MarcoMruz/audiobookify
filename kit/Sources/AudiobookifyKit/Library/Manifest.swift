@@ -64,7 +64,15 @@ public enum Publisher {
         // A new phone's library may not exist until its first book.
         try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         let target = LibraryNames.uniqueFolder(in: library, name: name.precomposedStringWithCanonicalMapping)
-        return try move(built, to: target)
+        // Coordinated, so iCloud sees one finished folder arrive, never a half-moved one.
+        var coordination: NSError?
+        var outcome: Result<URL, Error> = .failure(CocoaError(.fileWriteUnknown))
+        NSFileCoordinator().coordinate(writingItemAt: built, options: .forMoving,
+                                       writingItemAt: target, options: .forReplacing, error: &coordination) { from, to in
+            outcome = Result { try move(from, to: to) }
+        }
+        if let coordination { throw coordination }
+        return try outcome.get()
     }
 
     /// Named composed, as the Mac names it. Across disks a rename cannot work, so
