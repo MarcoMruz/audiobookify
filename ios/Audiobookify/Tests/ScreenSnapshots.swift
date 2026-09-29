@@ -1,0 +1,44 @@
+import AudiobookifyKit
+import SwiftUI
+import XCTest
+@testable import Audiobookify
+
+/// Renders the screens that cannot be reached without tapping, into the
+/// temporary folder, so they can be looked at. Each must draw something.
+@MainActor
+final class ScreenSnapshots: XCTestCase {
+    private func snapshot<V: View>(_ view: V, named name: String) throws -> URL {
+        // Only a window in the app's scene draws on iOS 26.
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.first as? UIWindowScene)
+        let window = UIWindow(windowScene: scene)
+        window.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        window.rootViewController = UIHostingController(rootView: view)
+        window.makeKeyAndVisible()
+        RunLoop.main.run(until: Date().addingTimeInterval(1))
+        let image = UIGraphicsImageRenderer(bounds: window.bounds).image { _ in
+            window.drawHierarchy(in: window.bounds, afterScreenUpdates: true)
+        }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("abk-\(name).png")
+        try XCTUnwrap(image.pngData()).write(to: url)
+        XCTAssertGreaterThan(Self.inkedPixels(image), 2_000, "\(name) drew nothing")
+        window.isHidden = true
+        print("SNAPSHOT \(url.path)")
+        return url
+    }
+
+    func testTheBookAndPlayerScreensDraw() async throws {
+        let paths = AppPaths.temporary()
+        let model = AppModel(paths: paths, installer: FakeInstaller())
+        let book = LibraryBook.sample(files: ["01 Úvod.m4a", "02 Soľ nad zlato.m4a", "03 Koniec.m4a"])
+        let urls = [try snapshot(NavigationStack { BookView(model: model, book: book) }, named: "book"),
+                    try snapshot(PlayerSheet(player: model.player), named: "player")]
+        XCTAssertEqual(urls.count, 2)
+    }
+
+    /// Pixels clearly darker than a blank screen.
+    private static func inkedPixels(_ image: UIImage) -> Int {
+        guard let cg = image.cgImage, let data = cg.dataProvider?.data, let bytes = CFDataGetBytePtr(data) else { return 0 }
+        let step = cg.bitsPerPixel / 8
+        return stride(from: 0, to: CFDataGetLength(data) - step, by: step).filter { Int(bytes[$0]) < 128 }.count
+    }
+}

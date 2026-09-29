@@ -5,6 +5,7 @@ struct RootView: View {
     static let readyScreen = LibraryView.self
     @Bindable var model: AppModel
     @Environment(\.scenePhase) private var phase
+    @State private var showsPlayer = false
 
     var body: some View {
         Group {
@@ -13,6 +14,14 @@ struct RootView: View {
                     LibraryView(model: model)
                         .navigationDestination(for: LibraryBook.self) { BookView(model: model, book: $0) }
                 }
+                .safeAreaInset(edge: .bottom) {
+                    if model.player.bookID != nil { MiniPlayer(player: model.player) { showsPlayer = true } }
+                }
+                .sheet(isPresented: $showsPlayer) { PlayerSheet(player: model.player) }
+                .alert(model.player.problem?.message ?? "",
+                       isPresented: Binding(get: { model.player.problem != nil }, set: { if !$0 { model.player.problem = nil } })) {
+                    Button(Wording.allRight) { model.player.problem = nil }
+                } message: { Text(model.player.problem?.suggestion ?? "") }
                 .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { _ in
                     NavigationStack {
                         if let binding = Binding($model.draft) {
