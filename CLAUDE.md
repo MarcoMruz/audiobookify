@@ -17,10 +17,13 @@ to justify itself.
 ```
 cli/         the converter: parsing, speech, audio. Python. All the real logic.
   audiobookify/
-  tests/                       425 tests
+  tests/                       442 tests
 app/         the Mac app: SwiftUI window around the converter.
   Audiobookify/
   Tests/main.swift             285 assertions
+kit/         AudiobookifyKit: the iPhone converter in Swift (reading, voice, audio)
+ios/         the iPhone app (VoiceProbe today; the real app from Milestone 3)
+fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them
 ```
@@ -38,6 +41,12 @@ cd app && ./run-tests.sh
 cd app && xcodebuild -project Audiobookify.xcodeproj -scheme Audiobookify \
     -configuration Debug -derivedDataPath build build
 open app/build/Build/Products/Debug/Audiobookify.app
+
+# Swift kit: parity with the Python pipeline, voice
+kit/Vendor/build-espeak-ng.sh        # once, after cloning
+cd kit && swift test
+# Re-record the parity fixtures after changing Python reading code
+cd cli && .venv/bin/python ../fixtures/reading/export.py
 
 # Full release: build, bundle Python + ffmpeg, sign, disk image
 cd packaging && ./build-release.sh
@@ -192,6 +201,16 @@ is "Audiobook" by "Unknown") and not the folder name (the next book of that
 title reuses it). Books made before ids fall back to the folder name. Marks
 merge per field between Macs, so one Mac's favourite never wipes another's
 chapter.
+
+**The Swift reading code is a port, and Python is the reference.** Change
+reading behaviour in Python first, re-export the fixtures, then make the Swift
+parity tests pass. Never edit a fixture by hand. Two dialect traps are handled
+in `kit/.../PyText.swift`: ICU's `\v` is every vertical space (Python's is
+U+000B alone), and ICU's `\w` includes combining marks (Python's does not).
+
+**The iOS SDK's libxml2 is 2.9.13; lxml bundles 2.14.** Every recorded EPUB
+document still parses to the same text, but a new failure in HTML parity is
+the first place to look.
 
 **`ebooklib` and PyMuPDF are AGPL** and are deliberately not used.
 

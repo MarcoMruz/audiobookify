@@ -235,7 +235,7 @@ The reader is non-technical. This is enforced by a test, not just intended.
 ## 7. Before saying it works
 
 ```bash
-cd cli && .venv/bin/python -m pytest tests -q      # 425 passing
+cd cli && .venv/bin/python -m pytest tests -q      # 442 passing
 cd app && ./run-tests.sh                            # 285 assertions
 cd app && xcodebuild -project Audiobookify.xcodeproj -scheme Audiobookify \
     -configuration Debug -derivedDataPath build build
