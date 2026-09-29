@@ -8,7 +8,7 @@ APP="$BUILD/Build/Products/Release/Audiobookify.app"
 
 echo "=============== 1/5  Building the app ==============="
 (cd "$APP_DIR" && xcodegen generate >/dev/null)
-xcodebuild -project "$APP_DIR/Audiobookify.xcodeproj" -scheme Audiobookify \
+xcodebuild -project "$APP_DIR/Audiobookify.xcodeproj" -scheme "Audiobookify Mac" \
     -configuration Release -derivedDataPath "$BUILD" \
     DEVELOPMENT_TEAM=TBW9DM524F -allowProvisioningUpdates build > /tmp/audiobookify-build.log 2>&1 \
     || { tail -30 /tmp/audiobookify-build.log; exit 1; }

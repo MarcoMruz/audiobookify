@@ -99,11 +99,8 @@ trace.zip
 kit/Vendor/espeak-ng.xcframework/
 kit/Vendor/build/
 kit/.build/
-ios/VoiceProbe/Voice/
-ios/VoiceProbe/*.xcodeproj/
-ios/VoiceProbe/build/
-ios/VoiceProbe/Sources/Info.plist
-ios/Audiobookify/*.xcodeproj/
 ios/Audiobookify/build/
 ios/Audiobookify/build-device/
-app/*.xcodeproj/
+# Generated projects are committed (open Audiobookify.xcworkspace); per-user state is not.
+*.xcodeproj/xcuserdata/
+*.xcworkspace/xcuserdata/

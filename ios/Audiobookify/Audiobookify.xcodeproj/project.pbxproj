@@ -1,0 +1,586 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01D2B9983F5624294AD0EB19 /* ChapterPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C84881F1B2E3B5E0016A4F7 /* ChapterPickerView.swift */; };
+		0A8A127112D9B6E51CACB3E4 /* NowPlayingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E27FAFDB7D7CC7046A8D76C /* NowPlayingTests.swift */; };
+		0FD45858533C2DBB7134A1BF /* PhonePlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */; };
+		2358EE23A58BABAC0F92F8FF /* AppModelLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */; };
+		2CB298FA92A088695164B0D3 /* AudiobookifyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */; };
+		3EF4AA507EA52AD8F4977947 /* BookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2389A04466B016FB2EC91EF9 /* BookView.swift */; };
+		40AD77436088843213BE3753 /* MiniPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 264E5132122982D9A17B8379 /* MiniPlayer.swift */; };
+		429A566489E29C1865BB903A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */; };
+		4843181EEF6076C572FC1780 /* ListeningScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */; };
+		4B87F5270FA49310958FC7D9 /* AppModelCloudTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */; };
+		5F624A73438F459BC85D317D /* AudiobookifyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5138F643538029B2352D6D79 /* AudiobookifyKit */; };
+		73AF8F2A3A6483A7C88F4438 /* ConfirmView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE41804611E4A7A4540C28A2 /* ConfirmView.swift */; };
+		80D28E52C3345C8925DD9E70 /* PlayerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCA5E2FF11DCE94A0BC5540 /* PlayerSheet.swift */; };
+		8A9E085E0BBCC81572725289 /* ScreenSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79614144CCDCCAE9575CF62A /* ScreenSnapshots.swift */; };
+		9D6F9BBFA8347DB5F4DF3D11 /* BookScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */; };
+		A044DD38E8A047B85C1B9105 /* JobRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */; };
+		A702C3B14AD13524A2BA5975 /* AppModelSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB1E7D87FE02C3389CB7A0E /* AppModelSetupTests.swift */; };
+		B38187C57E32C241B545C16B /* PhonePlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4895F0745FEC6D3FE64FAE67 /* PhonePlayer.swift */; };
+		B5620F272245167EB0E21A26 /* ReviewFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */; };
+		B75BEB3A24F51E6BA30EA82F /* AppModelBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C076244ECDF69C597E009BA /* AppModelBookTests.swift */; };
+		B7E1E5A56B52A594C94B5910 /* M4ReviewFixTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 219F7A640C9F8E510BA1F920 /* M4ReviewFixTests.swift */; };
+		BA4E4EF6DD465C284A20DA55 /* LaunchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B21AB3D067DB1F0486A90E40 /* LaunchView.swift */; };
+		BD5E562DE683CA53F0A964B4 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1751E4A2D8A51993C1F86AC /* AppModel.swift */; };
+		BDA7D051BE08E080F895B058 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DB58EB5CB9CEE77DA42C867 /* RootView.swift */; };
+		C2FADDA495286B100D2BF136 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 463D0B7FB8868F6C8E0C6E16 /* Assets.xcassets */; };
+		D934DF7D734F7012EB51D73E /* AppPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C4A197A3E621FC6AD6DDBFF /* AppPaths.swift */; };
+		EE9CC07A9BF1E79893CD7B15 /* BookDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27851431515B57C4EC1CD876 /* BookDraft.swift */; };
+		F0798F13B22F9B317304692A /* NowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */; };
+		F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B1817241B100FB40D839F1 /* SetupView.swift */; };
+		FDC864B9B8FEA488C398AF23 /* RealConversionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		D9004410E764AC95FE368BEB /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = EA80488DD6753CCCAD115318 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 30B57B4A070778EFFF2C54B0;
+			remoteInfo = Audiobookify;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		023D22220B1FEF3E5EAF5B10 /* Audiobookify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Audiobookify.entitlements; sourceTree = "<group>"; };
+		025908FED970B39FEDEB86E1 /* AudiobookifyTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AudiobookifyTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		0BCA5E2FF11DCE94A0BC5540 /* PlayerSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerSheet.swift; sourceTree = "<group>"; };
+		0C4A197A3E621FC6AD6DDBFF /* AppPaths.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppPaths.swift; sourceTree = "<group>"; };
+		0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ListeningScreenTests.swift; sourceTree = "<group>"; };
+		0C84881F1B2E3B5E0016A4F7 /* ChapterPickerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChapterPickerView.swift; sourceTree = "<group>"; };
+		0CB1E7D87FE02C3389CB7A0E /* AppModelSetupTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelSetupTests.swift; sourceTree = "<group>"; };
+		219F7A640C9F8E510BA1F920 /* M4ReviewFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = M4ReviewFixTests.swift; sourceTree = "<group>"; };
+		2389A04466B016FB2EC91EF9 /* BookView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookView.swift; sourceTree = "<group>"; };
+		264E5132122982D9A17B8379 /* MiniPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MiniPlayer.swift; sourceTree = "<group>"; };
+		27851431515B57C4EC1CD876 /* BookDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookDraft.swift; sourceTree = "<group>"; };
+		30B1817241B100FB40D839F1 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		3B2C9D3D16529AA9CE69291C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		463D0B7FB8868F6C8E0C6E16 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		4895F0745FEC6D3FE64FAE67 /* PhonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePlayer.swift; sourceTree = "<group>"; };
+		4DB58EB5CB9CEE77DA42C867 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		4E27FAFDB7D7CC7046A8D76C /* NowPlayingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingTests.swift; sourceTree = "<group>"; };
+		72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookScreenTests.swift; sourceTree = "<group>"; };
+		79614144CCDCCAE9575CF62A /* ScreenSnapshots.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenSnapshots.swift; sourceTree = "<group>"; };
+		7C076244ECDF69C597E009BA /* AppModelBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelBookTests.swift; sourceTree = "<group>"; };
+		7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealConversionTests.swift; sourceTree = "<group>"; };
+		8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelCloudTests.swift; sourceTree = "<group>"; };
+		9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRow.swift; sourceTree = "<group>"; };
+		A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Audiobookify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
+		B1751E4A2D8A51993C1F86AC /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		B21AB3D067DB1F0486A90E40 /* LaunchView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchView.swift; sourceTree = "<group>"; };
+		BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlaying.swift; sourceTree = "<group>"; };
+		C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelLibraryTests.swift; sourceTree = "<group>"; };
+		CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFixTests.swift; sourceTree = "<group>"; };
+		CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookifyApp.swift; sourceTree = "<group>"; };
+		D45A00988A0A88AC49321E70 /* kit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = kit; path = ../../kit; sourceTree = SOURCE_ROOT; };
+		DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePlayerTests.swift; sourceTree = "<group>"; };
+		FE41804611E4A7A4540C28A2 /* ConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmView.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		6F95535E749732981AB211BF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5F624A73438F459BC85D317D /* AudiobookifyKit in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		0F59EE290143DD7F2A516EF0 /* Sources */ = {
+			isa = PBXGroup;
+			children = (
+				B1751E4A2D8A51993C1F86AC /* AppModel.swift */,
+				0C4A197A3E621FC6AD6DDBFF /* AppPaths.swift */,
+				023D22220B1FEF3E5EAF5B10 /* Audiobookify.entitlements */,
+				CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */,
+				27851431515B57C4EC1CD876 /* BookDraft.swift */,
+				3B2C9D3D16529AA9CE69291C /* Info.plist */,
+				EE80D757F9EEE20E57ECC838 /* Player */,
+				481EE877EBD28FDAC796F014 /* Views */,
+			);
+			path = Sources;
+			sourceTree = "<group>";
+		};
+		481EE877EBD28FDAC796F014 /* Views */ = {
+			isa = PBXGroup;
+			children = (
+				2389A04466B016FB2EC91EF9 /* BookView.swift */,
+				0C84881F1B2E3B5E0016A4F7 /* ChapterPickerView.swift */,
+				FE41804611E4A7A4540C28A2 /* ConfirmView.swift */,
+				9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */,
+				A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */,
+				264E5132122982D9A17B8379 /* MiniPlayer.swift */,
+				0BCA5E2FF11DCE94A0BC5540 /* PlayerSheet.swift */,
+				4DB58EB5CB9CEE77DA42C867 /* RootView.swift */,
+				30B1817241B100FB40D839F1 /* SetupView.swift */,
+			);
+			path = Views;
+			sourceTree = "<group>";
+		};
+		585B2DD41B742B4AF161FA98 = {
+			isa = PBXGroup;
+			children = (
+				F07B54102ED1855D6F571098 /* Packages */,
+				92FB31B621ABDAEA32958ECD /* Shared */,
+				0F59EE290143DD7F2A516EF0 /* Sources */,
+				FCBA13C4EAF07BBCB028D15A /* Tests */,
+				D38FA75EC1E08A0A83F56112 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		92FB31B621ABDAEA32958ECD /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				463D0B7FB8868F6C8E0C6E16 /* Assets.xcassets */,
+				B21AB3D067DB1F0486A90E40 /* LaunchView.swift */,
+			);
+			name = Shared;
+			path = ../Shared;
+			sourceTree = "<group>";
+		};
+		D38FA75EC1E08A0A83F56112 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */,
+				025908FED970B39FEDEB86E1 /* AudiobookifyTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		EE80D757F9EEE20E57ECC838 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */,
+				4895F0745FEC6D3FE64FAE67 /* PhonePlayer.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		F07B54102ED1855D6F571098 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				D45A00988A0A88AC49321E70 /* kit */,
+			);
+			name = Packages;
+			sourceTree = "<group>";
+		};
+		FCBA13C4EAF07BBCB028D15A /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				7C076244ECDF69C597E009BA /* AppModelBookTests.swift */,
+				8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */,
+				C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */,
+				0CB1E7D87FE02C3389CB7A0E /* AppModelSetupTests.swift */,
+				72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */,
+				0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */,
+				219F7A640C9F8E510BA1F920 /* M4ReviewFixTests.swift */,
+				4E27FAFDB7D7CC7046A8D76C /* NowPlayingTests.swift */,
+				DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */,
+				7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */,
+				CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */,
+				79614144CCDCCAE9575CF62A /* ScreenSnapshots.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		17536C6926C8BC3E5A09E9CF /* AudiobookifyTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 486E6F7CE7E9F23C13122273 /* Build configuration list for PBXNativeTarget "AudiobookifyTests" */;
+			buildPhases = (
+				36C3C939036140CD8137530D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				65502CF073F2B0DC1E640074 /* PBXTargetDependency */,
+			);
+			name = AudiobookifyTests;
+			packageProductDependencies = (
+			);
+			productName = AudiobookifyTests;
+			productReference = 025908FED970B39FEDEB86E1 /* AudiobookifyTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		30B57B4A070778EFFF2C54B0 /* Audiobookify */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 93CD08109CF9AD10F3CC6D39 /* Build configuration list for PBXNativeTarget "Audiobookify" */;
+			buildPhases = (
+				BCD8F8C10ED593C7624B68F9 /* Sources */,
+				BCF06B54DACAEE83875FD0FC /* Resources */,
+				6F95535E749732981AB211BF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Audiobookify;
+			packageProductDependencies = (
+				5138F643538029B2352D6D79 /* AudiobookifyKit */,
+			);
+			productName = Audiobookify;
+			productReference = A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		EA80488DD6753CCCAD115318 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					30B57B4A070778EFFF2C54B0 = {
+						DevelopmentTeam = TBW9DM524F;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = D65F0D0B8EE879756E1DBAD4 /* Build configuration list for PBXProject "Audiobookify" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 585B2DD41B742B4AF161FA98;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				81C396288E98687D31BD32BD /* XCLocalSwiftPackageReference "../../kit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = D38FA75EC1E08A0A83F56112 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				30B57B4A070778EFFF2C54B0 /* Audiobookify */,
+				17536C6926C8BC3E5A09E9CF /* AudiobookifyTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		BCF06B54DACAEE83875FD0FC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C2FADDA495286B100D2BF136 /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		36C3C939036140CD8137530D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B75BEB3A24F51E6BA30EA82F /* AppModelBookTests.swift in Sources */,
+				4B87F5270FA49310958FC7D9 /* AppModelCloudTests.swift in Sources */,
+				2358EE23A58BABAC0F92F8FF /* AppModelLibraryTests.swift in Sources */,
+				A702C3B14AD13524A2BA5975 /* AppModelSetupTests.swift in Sources */,
+				9D6F9BBFA8347DB5F4DF3D11 /* BookScreenTests.swift in Sources */,
+				4843181EEF6076C572FC1780 /* ListeningScreenTests.swift in Sources */,
+				B7E1E5A56B52A594C94B5910 /* M4ReviewFixTests.swift in Sources */,
+				0A8A127112D9B6E51CACB3E4 /* NowPlayingTests.swift in Sources */,
+				0FD45858533C2DBB7134A1BF /* PhonePlayerTests.swift in Sources */,
+				FDC864B9B8FEA488C398AF23 /* RealConversionTests.swift in Sources */,
+				B5620F272245167EB0E21A26 /* ReviewFixTests.swift in Sources */,
+				8A9E085E0BBCC81572725289 /* ScreenSnapshots.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BCD8F8C10ED593C7624B68F9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BD5E562DE683CA53F0A964B4 /* AppModel.swift in Sources */,
+				D934DF7D734F7012EB51D73E /* AppPaths.swift in Sources */,
+				2CB298FA92A088695164B0D3 /* AudiobookifyApp.swift in Sources */,
+				EE9CC07A9BF1E79893CD7B15 /* BookDraft.swift in Sources */,
+				3EF4AA507EA52AD8F4977947 /* BookView.swift in Sources */,
+				01D2B9983F5624294AD0EB19 /* ChapterPickerView.swift in Sources */,
+				73AF8F2A3A6483A7C88F4438 /* ConfirmView.swift in Sources */,
+				A044DD38E8A047B85C1B9105 /* JobRow.swift in Sources */,
+				BA4E4EF6DD465C284A20DA55 /* LaunchView.swift in Sources */,
+				429A566489E29C1865BB903A /* LibraryView.swift in Sources */,
+				40AD77436088843213BE3753 /* MiniPlayer.swift in Sources */,
+				F0798F13B22F9B317304692A /* NowPlaying.swift in Sources */,
+				B38187C57E32C241B545C16B /* PhonePlayer.swift in Sources */,
+				80D28E52C3345C8925DD9E70 /* PlayerSheet.swift in Sources */,
+				BDA7D051BE08E080F895B058 /* RootView.swift in Sources */,
+				F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		65502CF073F2B0DC1E640074 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 30B57B4A070778EFFF2C54B0 /* Audiobookify */;
+			targetProxy = D9004410E764AC95FE368BEB /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2B42F7C0C8A1F569C5B34766 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Audiobookify.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TBW9DM524F;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				INFOPLIST_FILE = Sources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcomruz.audiobookify;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3D9CC33445915628C79CD590 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = Sources/Audiobookify.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = TBW9DM524F;
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				INFOPLIST_FILE = Sources/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcomruz.audiobookify;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		4BBB11DB6BBA28E21DA9D459 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		AE5C69738B40021018C78D6C /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Audiobookify.app/Audiobookify";
+			};
+			name = Debug;
+		};
+		B8A8567AE89954597E62A26B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Audiobookify.app/Audiobookify";
+			};
+			name = Release;
+		};
+		BDF91AC03AEA0C99919E722B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		486E6F7CE7E9F23C13122273 /* Build configuration list for PBXNativeTarget "AudiobookifyTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				AE5C69738B40021018C78D6C /* Debug */,
+				B8A8567AE89954597E62A26B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		93CD08109CF9AD10F3CC6D39 /* Build configuration list for PBXNativeTarget "Audiobookify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3D9CC33445915628C79CD590 /* Debug */,
+				2B42F7C0C8A1F569C5B34766 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D65F0D0B8EE879756E1DBAD4 /* Build configuration list for PBXProject "Audiobookify" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BDF91AC03AEA0C99919E722B /* Debug */,
+				4BBB11DB6BBA28E21DA9D459 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		81C396288E98687D31BD32BD /* XCLocalSwiftPackageReference "../../kit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = ../../kit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5138F643538029B2352D6D79 /* AudiobookifyKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = AudiobookifyKit;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = EA80488DD6753CCCAD115318 /* Project object */;
+}

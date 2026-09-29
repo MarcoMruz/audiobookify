@@ -54,3 +54,10 @@ targets:
         ARCHS: arm64
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "-"
+schemes:
+  Audiobookify Mac:
+    build: { targets: { Audiobookify: all } }
+    run: { config: Debug }
+    archive: { config: Release }
+  AudiobookifyChecks:
+    build: { targets: { AudiobookifyChecks: all } }
