@@ -1,0 +1,116 @@
+import Foundation
+
+/// Everything the reader is told, in one place, in the Mac's words
+/// (app/Audiobookify: ConversionModel, ConversionJob, ChapterActions, BookReadyView).
+public enum OutputChoice: String, CaseIterable, Sendable {
+    case separateChapters, singleFile
+
+    public var label: String {
+        switch self {
+        case .separateChapters: return "One file per chapter"
+        case .singleFile: return "Join into one file"
+        }
+    }
+
+    public var explanation: String {
+        switch self {
+        case .separateChapters: return "One audio file for each chapter you chose. Works on any phone or music player."
+        case .singleFile: return "Everything you chose in one file that remembers your place."
+        }
+    }
+
+    public var isSingleFile: Bool { self == .singleFile }
+}
+
+public enum Wording {
+    // Library
+    public static let libraryTitle = "Audiobooks"
+    public static let makeAnAudiobook = "Make an audiobook"
+    public static let makingNow = "Making now"
+    public static let waitingSection = "Waiting"
+    public static let myAudiobooks = "My audiobooks"
+    public static let nothingYet = "Nothing here yet."
+    public static let nothingYetHint = "Tap Make an audiobook and choose a book from Files."
+    public static let stop = "Stop"
+    public static let clear = "Clear"
+    public static let justFinished = "Just finished"
+
+    // First run
+    public static let gettingSlovakVoice = "Getting the Slovak voice ready"
+    public static let gettingVoice = "Getting the voice ready"
+    public static let tryAgain = "Try again"
+    public static let allRight = "All right"
+
+    // Confirm
+    public static let whatToRead = "What to read"
+    public static let allChapters = "All"
+    public static let none = "None"
+    public static let bookIsIn = "This book is in"
+    public static let changeIfWrong = "Change this if it doesn't sound right."
+    public static let readingSpeed = "Reading speed"
+    public static let saveAs = "Save as"
+    public static let makeTheAudiobook = "Make the audiobook"
+    public static let chooseDifferentBook = "Choose a different book"
+    public static let openingTheBook = "Opening the book"
+
+    // Jobs
+    public static let starting = "Starting"
+    public static let readyToListen = "Ready to listen to"
+    public static let stopped = "Stopped"
+
+    // Player
+    public static let play = "Play"
+    public static let playFromStart = "Play from the start"
+    public static let pause = "Pause"
+    public static let resume = "Continue"
+    public static let previous = "Previous chapter"
+    public static let next = "Next chapter"
+    public static let nowPlaying = "Now playing"
+    public static let whereYouAre = "Where you are in this chapter"
+
+    public static func speed(_ preset: SpeedPreset) -> String {
+        switch preset {
+        case .slower: return "Slower"
+        case .normal: return "Normal"
+        case .faster: return "Faster"
+        }
+    }
+
+    public static func language(_ code: String) -> String { code == Language.slovak ? "Slovak" : "English" }
+
+    /// The point is that it has not started; a position tells her how long.
+    public static func waiting(position: Int) -> String {
+        switch position {
+        case ..<1: return "Waiting"
+        case 1: return "Next to be made"
+        case 2: return "Waiting — 2nd in line"
+        case 3: return "Waiting — 3rd in line"
+        default: return "Waiting — \(position)th in line"
+        }
+    }
+
+    /// "18 MB of 63 MB": how big the job is, not just how far along.
+    public static func downloadDetail(done: Int64, total: Int64?) -> String {
+        guard let total, total > 0 else { return "This happens once. It can be used offline afterwards." }
+        return "\(megabytes(done)) of \(megabytes(total))"
+    }
+
+    public static func chaptersChosen(_ chosen: Int, of total: Int) -> String {
+        guard chosen == total else { return "\(chosen) of \(total)" }
+        return total == 1 ? "All" : "All \(total)"
+    }
+
+    public static func progress(message: String, secondsRemaining: Double?) -> String {
+        guard let secondsRemaining else { return message }
+        return "\(message) · \(Estimate.humanise(secondsRemaining))"
+    }
+
+    private static func megabytes(_ bytes: Int64) -> String { String(format: "%.0f MB", Double(bytes) / 1_000_000) }
+
+    /// Every fixed string, for the no-jargon test.
+    public static let all = [libraryTitle, makeAnAudiobook, makingNow, waitingSection, myAudiobooks, nothingYet,
+                             nothingYetHint, stop, clear, justFinished, gettingSlovakVoice, gettingVoice, tryAgain,
+                             allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
+                             makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
+                             play, playFromStart, pause, resume, previous, next, nowPlaying, whereYouAre]
+}
