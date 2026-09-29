@@ -1,0 +1,64 @@
+import AudiobookifyKit
+import SwiftUI
+
+struct LibraryView: View {
+    @Bindable var model: AppModel
+    @State private var isChoosing = false
+
+    var body: some View {
+        List {
+            Section {
+                Button { isChoosing = true } label: {
+                    Label(Wording.makeAnAudiobook, systemImage: "plus.circle.fill")
+                        .font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
+            }
+            if !model.queue.making.isEmpty {
+                Section(Wording.makingNow) {
+                    ForEach(model.queue.making) { job in
+                        JobRow(job: job, status: model.queue.status(of: job)) { model.queue.stop(job.id) }
+                    }
+                }
+            }
+            if !model.queue.waiting.isEmpty {
+                Section(Wording.waitingSection) {
+                    ForEach(model.queue.waiting) { job in
+                        JobRow(job: job, status: model.queue.status(of: job)) { model.queue.stop(job.id) }
+                    }
+                }
+            }
+            if !model.queue.finished.isEmpty {
+                Section {
+                    ForEach(model.queue.finished) { JobRow(job: $0, status: model.queue.status(of: $0), onStop: nil) }
+                } header: {
+                    HStack { Text(Wording.justFinished); Spacer(); Button(Wording.clear) { model.queue.clearFinished() } }
+                }
+            }
+            Section(Wording.myAudiobooks) {
+                if model.library.isEmpty {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(Wording.nothingYet)
+                        Text(Wording.nothingYetHint).foregroundStyle(.secondary)
+                    }
+                }
+                ForEach(model.library) { book in
+                    NavigationLink(value: book) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(book.title).font(.headline)
+                            Text(Phrasing.summary(chapterCount: book.chapterCount, totalSeconds: book.totalSeconds,
+                                                  isSingleFile: book.isSingleFile))
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle(Wording.libraryTitle)
+        .fileImporter(isPresented: $isChoosing, allowedContentTypes: model.importTypes) { result in
+            if case .success(let url) = result { Task { await model.open(url) } }
+        }
+        .refreshable { model.refreshLibrary() }
+    }
+}

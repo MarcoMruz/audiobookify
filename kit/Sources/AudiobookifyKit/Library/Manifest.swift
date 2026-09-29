@@ -61,6 +61,8 @@ public struct ManifestChapter: Codable, Equatable, Sendable {
 /// Moves a finished book folder into the library, never over another book.
 public enum Publisher {
     public static func publish(_ built: URL, into library: URL, name: String) throws -> URL {
+        // A new phone's library may not exist until its first book.
+        try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         let target = LibraryNames.uniqueFolder(in: library, name: name)
         try FileManager.default.moveItem(at: built, to: target)
         return target

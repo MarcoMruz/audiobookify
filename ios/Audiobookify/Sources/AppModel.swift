@@ -1,6 +1,7 @@
 import AudiobookifyKit
 import Foundation
 import Observation
+import UniformTypeIdentifiers
 
 protocol VoiceInstalling: Sendable {
     func isInstalled(language: String) -> Bool
@@ -34,6 +35,8 @@ final class AppModel {
             defer { if let source = request.source { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) } }
             return try await convert(request, progress)
         })
+        queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
+        refreshLibrary()
     }
 
     /// First run: the Slovak voice, with its megabytes. Afterwards: straight in.
@@ -114,4 +117,15 @@ final class AppModel {
         try FileManager.default.copyItem(at: url, to: copy)
         return copy
     }
+
+    private(set) var library: [LibraryBook] = []
+
+    var keepsScreenAwake: Bool { queue.isConverting }
+
+    var importTypes: [UTType] {
+        [.pdf, UTType("org.idpf.epub-container"), UTType(filenameExtension: "md"), UTType(filenameExtension: "markdown")]
+            .compactMap { $0 }
+    }
+
+    func refreshLibrary() { library = LibraryListing.list(paths.library) }
 }

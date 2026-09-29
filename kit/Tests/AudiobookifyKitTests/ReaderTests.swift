@@ -18,3 +18,4 @@ final class ReaderTests: XCTestCase {
         XCTAssertNil(ConversionRequest(book: request.book, chapters: nil, language: nil, speed: .normal, singleFile: false).source)
     }
 }
+
