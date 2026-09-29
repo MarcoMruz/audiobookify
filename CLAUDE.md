@@ -26,7 +26,7 @@ kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
   Tests/                       204 tests
 ios/         the iPhone app
-  Audiobookify/                SwiftUI app (XcodeGen), 67 tests + 5 UI tests
+  Audiobookify/                SwiftUI app (XcodeGen), 69 tests + 5 UI tests
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them

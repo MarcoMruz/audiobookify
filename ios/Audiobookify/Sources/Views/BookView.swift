@@ -1,6 +1,12 @@
 import AudiobookifyKit
 import SwiftUI
 
+/// The little bounce of the big button when tapped: a squeeze, a small overshoot, then back.
+enum Bop {
+    static func scales(reduceMotion: Bool) -> [CGFloat] { reduceMotion ? [1] : [1, 0.94, 1.05, 1] }
+    static let step = 0.09
+}
+
 enum BookScreen {
     static func primaryAction(hasPlace: Bool) -> String { hasPlace ? Wording.resume : Wording.play }
     static func showsPlayFromStart(hasPlace: Bool) -> Bool { hasPlace }
@@ -18,6 +24,8 @@ enum BookScreen {
 struct BookView: View {
     @Bindable var model: AppModel
     let opened: LibraryBook
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var bops = 0
 
     init(model: AppModel, book: LibraryBook) {
         self.model = model
@@ -44,11 +52,22 @@ struct BookView: View {
                     }
                 }
                 Button {
+                    bops += 1
                     Task { await model.play(book) }
                 } label: {
                     Text(BookScreen.primaryAction(hasPlace: hasPlace)).font(.headline).frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
+                // Liquid Glass that swells and lights up under her finger, and bops when tapped.
+                .buttonStyle(.glassProminent).controlSize(.large)
+                .keyframeAnimator(initialValue: CGFloat(1), trigger: bops) { button, scale in
+                    button.scaleEffect(scale)
+                } keyframes: { _ in
+                    KeyframeTrack {
+                        for scale in Bop.scales(reduceMotion: reduceMotion).dropFirst() {
+                            SpringKeyframe(scale, duration: Bop.step)
+                        }
+                    }
+                }
                 if BookScreen.showsPlayFromStart(hasPlace: hasPlace) {
                     Button(Wording.playFromStart) { Task { await model.play(book, chapter: 0) } }.frame(maxWidth: .infinity)
                 }

@@ -28,4 +28,15 @@ final class BookScreenTests: XCTestCase {
         XCTAssertEqual(BookScreen.listenedName(isOn: false), "Mark as listened to")
         XCTAssertEqual(BookScreen.listenedName(isOn: true), "Mark as not listened to")
     }
+
+    func testTheBopSqueezesOvershootsAndSettles() {
+        let scales = Bop.scales(reduceMotion: false)
+        XCTAssertEqual(scales.first, 1); XCTAssertEqual(scales.last, 1)
+        XCTAssertLessThan(scales.min() ?? 1, 1, "it squeezes")
+        XCTAssertGreaterThan(scales.max() ?? 1, 1, "and overshoots")
+    }
+
+    func testReduceMotionMeansNoBop() {
+        XCTAssertEqual(Set(Bop.scales(reduceMotion: true)), [1])
+    }
 }
