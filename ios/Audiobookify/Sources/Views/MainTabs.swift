@@ -14,7 +14,7 @@ struct MainTabs: View {
                 Tab(value: MainTab.list(tab)) {
                     NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
                 } label: {
-                    label(for: tab)
+                    Label(tab.tabLabel, systemImage: tab.systemImage)
                 }
             }
             Tab(value: MainTab.search, role: .search) {
@@ -22,17 +22,6 @@ struct MainTabs: View {
             }
         }
         .nowPlayingAccessory(model: model, showsPlayer: $showsPlayer)
-    }
-
-    /// The icon, with its word only while the tab is selected.
-    @ViewBuilder
-    private func label(for tab: LibraryTab) -> some View {
-        let item = MainTab.list(tab)
-        if let text = item.visibleText(selected: selected) {
-            Label(text, systemImage: tab.systemImage)
-        } else {
-            Image(systemName: tab.systemImage).accessibilityLabel(item.spokenName)
-        }
     }
 }
 

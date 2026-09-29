@@ -72,21 +72,8 @@ enum LibraryTabs {
     }
 }
 
+
 /// Which tab is showing: one of the four lists, or search.
 enum MainTab: Hashable {
     case list(LibraryTab), search
-
-    /// Only the selected tab shows its word; four words side by side are squashed.
-    func visibleText(selected: MainTab) -> String? {
-        guard self == selected, case .list(let tab) = self else { return nil }
-        return tab.tabLabel
-    }
-
-    /// What VoiceOver says, whether or not the word is showing.
-    var spokenName: String {
-        switch self {
-        case .list(let tab): return tab.tabLabel
-        case .search: return "Search"
-        }
-    }
 }
