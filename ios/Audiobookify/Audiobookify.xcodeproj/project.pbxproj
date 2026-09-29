@@ -10,6 +10,7 @@
 		01D2B9983F5624294AD0EB19 /* ChapterPickerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C84881F1B2E3B5E0016A4F7 /* ChapterPickerView.swift */; };
 		0A8A127112D9B6E51CACB3E4 /* NowPlayingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E27FAFDB7D7CC7046A8D76C /* NowPlayingTests.swift */; };
 		0FD45858533C2DBB7134A1BF /* PhonePlayerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */; };
+		1CFE22ACB004AD1DEC2282EA /* NowPlayingBarTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DCA59E2E144358EB5D18638F /* NowPlayingBarTests.swift */; };
 		2358EE23A58BABAC0F92F8FF /* AppModelLibraryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */; };
 		2CB298FA92A088695164B0D3 /* AudiobookifyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */; };
 		3EF4AA507EA52AD8F4977947 /* BookView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2389A04466B016FB2EC91EF9 /* BookView.swift */; };
@@ -92,6 +93,7 @@
 		CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFixTests.swift; sourceTree = "<group>"; };
 		CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookifyApp.swift; sourceTree = "<group>"; };
 		D45A00988A0A88AC49321E70 /* kit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = kit; path = ../../kit; sourceTree = SOURCE_ROOT; };
+		DCA59E2E144358EB5D18638F /* NowPlayingBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBarTests.swift; sourceTree = "<group>"; };
 		DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePlayerTests.swift; sourceTree = "<group>"; };
 		FE41804611E4A7A4540C28A2 /* ConfirmView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfirmView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -164,6 +166,7 @@
 		95AD7CD836D958EEB148FF54 /* UITests */ = {
 			isa = PBXGroup;
 			children = (
+				DCA59E2E144358EB5D18638F /* NowPlayingBarTests.swift */,
 				BB3D78421218D2E5F82F5D7C /* SendTests.swift */,
 			);
 			path = UITests;
@@ -351,6 +354,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				1CFE22ACB004AD1DEC2282EA /* NowPlayingBarTests.swift in Sources */,
 				DE8EF027A8D4486A5991B7B9 /* SendTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
