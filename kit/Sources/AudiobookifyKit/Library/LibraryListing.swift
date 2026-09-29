@@ -62,8 +62,15 @@ public enum LibraryListing {
             return audioSuffixes.contains(file.pathExtension.lowercased()) && isRegularFile(file)
         }.map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
         guard !audio.isEmpty else { return nil }
-
         let manifest = readManifest(folder)
+        return book(folder: folder, audio: audio, manifest: manifest,
+                    created: string(manifest["created"]) == nil ? timestamp(of: folder) : "")
+    }
+
+    /// A book from its audio file names (composed, in order) and its manifest, however
+    /// they were found: on disk, or in iCloud's index before anything is downloaded.
+    public static func book(folder: URL, audio: [String], manifest: [String: Any], created fallback: String) -> LibraryBook? {
+        guard !audio.isEmpty else { return nil }
         return LibraryBook(
             stableID: string(manifest["id"]) ?? "",
             title: string(manifest["title"]) ?? folder.lastPathComponent,
@@ -72,8 +79,14 @@ public enum LibraryListing {
             kind: string(manifest["kind"]) ?? inferKind(audio),
             chapterCount: int(manifest["chapter_count"]) ?? audio.count,
             totalSeconds: double(manifest["total_seconds"]) ?? 0,
-            created: string(manifest["created"]) ?? timestamp(of: folder),
+            created: string(manifest["created"]) ?? fallback,
             chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []))
+    }
+
+    /// Audio file names as the Mac orders and spells them.
+    static func audioNames(_ names: [String]) -> [String] {
+        names.filter { audioSuffixes.contains(($0 as NSString).pathExtension.lowercased()) }
+            .map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
     }
 
     /// Titles and lengths from the manifest only when it describes the files on
@@ -89,7 +102,7 @@ public enum LibraryListing {
         }
     }
 
-    private static func readManifest(_ folder: URL) -> [String: Any] {
+    static func readManifest(_ folder: URL) -> [String: Any] {
         guard let data = try? Data(contentsOf: folder.appendingPathComponent(Manifest.fileName)),
               let object = try? JSONSerialization.jsonObject(with: data) else { return [:] }
         return object as? [String: Any] ?? [:]
