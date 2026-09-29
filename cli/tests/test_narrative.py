@@ -594,3 +594,16 @@ def test_a_page_starting_with_a_stray_obsah_is_read(first_line):
 
 def test_a_contents_heading_with_a_colon_is_recognised():
     assert is_contents_page("Obsah:\n\nÚvod 5\nKapitola 11\nKoniec 29")
+
+
+def test_a_contents_page_with_long_dot_leaders_is_recognised():
+    page = ("Obsah\nÚvod . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n"
+            "Zakliata hora . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 10\n"
+            "Laktibrada . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20")
+    assert is_contents_page(page)
+
+
+def test_a_contents_page_whose_entries_the_pdf_reader_ran_together_is_recognised():
+    page = ("Obsah\nÚvod . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4\n"
+            "Zakliata hora . . . . . . . . . . . . . . . . . . . Laktibrada . . . . . . . . . . . . 10\n20")
+    assert is_contents_page(page)

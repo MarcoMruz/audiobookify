@@ -437,7 +437,9 @@ def is_contents_page(text: str, allow_unnumbered: bool = False) -> bool:
     entries = lines[heading + 1:]
     if len(entries) < _CONTENTS_MIN_ENTRIES:
         return False
-    short = sum(1 for line in entries if len(line) <= _CONTENTS_ENTRY_MAX)
+    # Measured without the leaders and page: dot leaders run an entry to the
+    # edge of the page, and a PDF reader may run two entries into one line.
+    short = sum(1 for line in entries if len(_entry_title(line)) <= _CONTENTS_ENTRY_MAX)
     if short / len(entries) < _CONTENTS_ENTRY_SHARE:
         return False
 
@@ -451,6 +453,10 @@ def is_contents_page(text: str, allow_unnumbered: bool = False) -> bool:
         return False
     titles = [_TRAILING_LEADER.sub("", line) for line in entries]
     return sum(1 for title in titles if _is_sentence(title)) <= _CONTENTS_MAX_SENTENCES
+
+
+def _entry_title(line: str) -> str:
+    return _TRAILING_LEADER.sub("", _TRAILING_PAGE.sub("", line))
 
 
 def _page_numbers(lines: list[str]) -> list[int]:
