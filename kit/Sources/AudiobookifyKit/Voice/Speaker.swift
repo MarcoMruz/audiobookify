@@ -31,3 +31,5 @@ public final class Speaker {
         return samples.map { min(max($0 / peak, -1), 1) }
     }
 }
+
+extension Speaker: Narrator {}
