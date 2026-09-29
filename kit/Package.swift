@@ -8,6 +8,7 @@ let package = Package(
     dependencies: [
         .package(url: "https://github.com/microsoft/onnxruntime-swift-package-manager",
                  exact: "1.19.2"),
+        .package(url: "https://github.com/weichsel/ZIPFoundation", exact: "0.9.20"),
     ],
     targets: [
         .binaryTarget(name: "CEspeakNG", path: "Vendor/espeak-ng.xcframework"),
@@ -17,12 +18,13 @@ let package = Package(
             dependencies: [
                 "CEspeakBridge",
                 .product(name: "onnxruntime", package: "onnxruntime-swift-package-manager"),
+                "ZIPFoundation",
             ],
             resources: [.copy("Resources/espeak-ng-data")],
             swiftSettings: [.swiftLanguageMode(.v5)]),
         .testTarget(
             name: "AudiobookifyKitTests",
-            dependencies: ["AudiobookifyKit"],
+            dependencies: ["AudiobookifyKit", "ZIPFoundation"],
             swiftSettings: [.swiftLanguageMode(.v5)]),
     ]
 )

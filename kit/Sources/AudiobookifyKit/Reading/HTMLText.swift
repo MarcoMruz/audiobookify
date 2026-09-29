@@ -4,17 +4,18 @@ import libxml2
 /// A document as the reading rules see it: elements and text, nothing else.
 /// Comments and processing instructions carry no words and are left out.
 indirect enum HTMLNode {
-    case element(name: String, children: [HTMLNode])
+    case element(name: String, attributes: [String: String], children: [HTMLNode])
     case text(String)
 
-    var name: String? { if case .element(let name, _) = self { name } else { nil } }
-    var children: [HTMLNode] { if case .element(_, let children) = self { children } else { [] } }
+    var name: String? { if case .element(let name, _, _) = self { name } else { nil } }
+    var attributes: [String: String] { if case .element(_, let a, _) = self { a } else { [:] } }
+    var children: [HTMLNode] { if case .element(_, _, let children) = self { children } else { [] } }
 
     /// lxml's `text_content()`: every piece of text inside, in order.
     var textContent: String {
         switch self {
         case .text(let text): text
-        case .element(_, let children): children.map(\.textContent).joined()
+        case .element(_, _, let children): children.map(\.textContent).joined()
         }
     }
 
@@ -25,6 +26,11 @@ indirect enum HTMLNode {
             if let found = child.first(name) { return found }
         }
         return nil
+    }
+
+    /// Every element named `name` at any depth, in document order.
+    func all(_ name: String) -> [HTMLNode] {
+        children.flatMap { ($0.name == name ? [$0] : []) + $0.all(name) }
     }
 
     func count(_ name: String) -> Int {
@@ -60,7 +66,7 @@ enum HTMLText {
     static func fragment(_ html: String, strip: Set<String>) -> HTMLNode {
         let wrapped = Data("<div>\(html)</div>".utf8)
         let body = parse(wrapped)?.first("body")
-        let root = body?.children.first { $0.name == "div" } ?? .element(name: "div", children: [])
+        let root = body?.children.first { $0.name == "div" } ?? .element(name: "div", attributes: [:], children: [])
         return prepare(root, strip: strip)
     }
 
@@ -84,7 +90,7 @@ enum HTMLText {
     private static let declaredCharset = try! NSRegularExpression(
         pattern: "(?:encoding|charset)\\s*=\\s*[\"']?[A-Za-z0-9_.:-]+", options: .caseInsensitive)
 
-    private static func parse(_ raw: Data) -> HTMLNode? {
+    static func parse(_ raw: Data) -> HTMLNode? {
         // A document naming no charset is UTF-8, as EPUB requires; left to
         // itself the parser assumes Latin-1.
         let head = String(decoding: raw.prefix(1024), as: UTF8.self)
@@ -107,13 +113,22 @@ enum HTMLText {
         switch node.pointee.type {
         case XML_ELEMENT_NODE:
             let name = String(cString: node.pointee.name).lowercased()
+            var attributes: [String: String] = [:]
+            var attribute = node.pointee.properties
+            while let current = attribute {
+                if let value = xmlGetProp(node, current.pointee.name) {
+                    attributes[String(cString: current.pointee.name).lowercased()] = String(cString: value)
+                    xmlFree(value)
+                }
+                attribute = current.pointee.next
+            }
             var children: [HTMLNode] = []
             var child = node.pointee.children
             while let current = child {
                 if let converted = convert(current) { children.append(converted) }
                 child = current.pointee.next
             }
-            return .element(name: name, children: children)
+            return .element(name: name, attributes: attributes, children: children)
         case XML_TEXT_NODE, XML_CDATA_SECTION_NODE:
             guard let content = xmlNodeGetContent(node) else { return .text("") }
             defer { xmlFree(content) }
@@ -131,8 +146,8 @@ enum HTMLText {
     /// Removed with everything inside -- but the text that follows stays,
     /// because it belongs to the parent, not to the removed element.
     private static func stripped(_ node: HTMLNode, _ names: Set<String>) -> HTMLNode {
-        guard case .element(let name, let children) = node else { return node }
-        return .element(name: name, children: children
+        guard case .element(let name, let attributes, let children) = node else { return node }
+        return .element(name: name, attributes: attributes, children: children
             .filter { $0.name.map { !names.contains($0) } ?? true }
             .map { stripped($0, names) })
     }
@@ -143,17 +158,18 @@ enum HTMLText {
         switch node {
         case .text(let text):
             return .text(insidePre ? text : text.replacingOccurrences(of: "\n", with: " "))
-        case .element(let name, let children):
+        case .element(let name, let attributes, let children):
             let inPre = insidePre || name == "pre"
-            return .element(name: name, children: children.map { joiningNewlines($0, insidePre: inPre) })
+            return .element(name: name, attributes: attributes,
+                            children: children.map { joiningNewlines($0, insidePre: inPre) })
         }
     }
 
     /// A paragraph element gets a blank line on both sides, a line element a
     /// newline after it. The root's own outside is not part of its text.
     private static func breaks(_ node: HTMLNode, isRoot: Bool = false) -> [HTMLNode] {
-        guard case .element(let name, let children) = node else { return [node] }
-        let inner = HTMLNode.element(name: name, children: children.flatMap { breaks($0) })
+        guard case .element(let name, let attributes, let children) = node else { return [node] }
+        let inner = HTMLNode.element(name: name, attributes: attributes, children: children.flatMap { breaks($0) })
         if isRoot { return [inner] }
         if paragraphTags.contains(name) { return [.text("\n\n"), inner, .text("\n\n")] }
         if lineTags.contains(name) { return [inner, .text("\n")] }
