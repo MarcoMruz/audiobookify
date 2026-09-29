@@ -7,6 +7,10 @@ struct RootView: View {
     @Environment(\.scenePhase) private var phase
     @State private var showsPlayer = false
 
+    private var playerProblem: Binding<PlaybackError?> {
+        Binding(get: { model.player.problem }, set: { model.player.problem = $0 })
+    }
+
     var body: some View {
         Group {
             if model.setup == .ready {
@@ -17,11 +21,10 @@ struct RootView: View {
                 .safeAreaInset(edge: .bottom) {
                     if model.player.bookID != nil { MiniPlayer(player: model.player) { showsPlayer = true } }
                 }
-                .sheet(isPresented: $showsPlayer) { PlayerSheet(player: model.player) }
-                .alert(model.player.problem?.message ?? "",
-                       isPresented: Binding(get: { model.player.problem != nil }, set: { if !$0 { model.player.problem = nil } })) {
-                    Button(Wording.allRight) { model.player.problem = nil }
-                } message: { Text(model.player.problem?.suggestion ?? "") }
+                .sheet(isPresented: $showsPlayer) {
+                    PlayerSheet(player: model.player).problemAlert(playerProblem)
+                }
+                .problemAlert(showsPlayer ? .constant(nil) : playerProblem)
                 .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { _ in
                     NavigationStack {
                         if let binding = Binding($model.draft) {
@@ -29,15 +32,15 @@ struct RootView: View {
                                         onMake: { Task { await model.make() } }, onCancel: model.discardDraft)
                         }
                     }
+                    // An alert behind an open sheet may never show; this one is on the sheet.
+                    .problemAlert($model.problem)
                 }
                 .overlay { if model.isOpening { ProgressView(Wording.openingTheBook).padding().background(.regularMaterial, in: .rect(cornerRadius: 12)) } }
             } else {
                 SetupView(state: model.setup) { Task { await model.prepare() } }
             }
         }
-        .alert(model.problem?.message ?? "", isPresented: Binding(get: { model.problem != nil }, set: { if !$0 { model.problem = nil } })) {
-            Button(Wording.allRight) { model.problem = nil }
-        } message: { Text(model.problem?.suggestion ?? "") }
+        .problemAlert(model.draft == nil ? $model.problem : .constant(nil))
         .onOpenURL { url in Task { await model.open(url) } }
         .onChange(of: model.keepsScreenAwake, initial: true) { _, awake in UIApplication.shared.isIdleTimerDisabled = awake }
         .onChange(of: phase) { _, now in
@@ -48,3 +51,13 @@ struct RootView: View {
 }
 
 private struct DraftID: Identifiable { let id: URL; init(_ draft: BookDraft) { id = draft.source } }
+
+extension View {
+    /// A plain problem in the converter's words, with one button to put it away.
+    func problemAlert<P: PlainError>(_ problem: Binding<P?>) -> some View {
+        alert(problem.wrappedValue?.message ?? "",
+              isPresented: Binding(get: { problem.wrappedValue != nil }, set: { if !$0 { problem.wrappedValue = nil } })) {
+            Button(Wording.allRight) { problem.wrappedValue = nil }
+        } message: { Text(problem.wrappedValue?.suggestion ?? "") }
+    }
+}

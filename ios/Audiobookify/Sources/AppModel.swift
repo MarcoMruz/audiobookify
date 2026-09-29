@@ -37,7 +37,21 @@ final class AppModel {
             return try await convert(request, progress)
         })
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
+        Self.clearLeftovers(paths)
         refreshLibrary()
+    }
+
+    /// No conversion outlives the app in this milestone, so whatever a conversion or
+    /// an opened book left behind when iOS ended the app is removed at launch.
+    private static func clearLeftovers(_ paths: AppPaths) {
+        let fm = FileManager.default
+        [paths.working, paths.inbox, paths.mailInbox].forEach { try? fm.removeItem(at: $0) }
+        try? fm.createDirectory(at: paths.working, withIntermediateDirectories: true)
+        // Half-made audio is never worth backing up.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        var working = paths.working
+        try? working.setResourceValues(values)
     }
 
     /// First run: the Slovak voice, with its megabytes. Afterwards: straight in.
@@ -45,11 +59,9 @@ final class AppModel {
         guard !installer.isInstalled(language: Language.slovak) else { setup = .ready; return }
         setup = .downloading(done: 0, total: nil)
         do {
-            try await installer.install(language: Language.slovak) { done, total in
-                Task { @MainActor [weak self] in
-                    guard case .downloading = self?.setup else { return }
-                    self?.setup = .downloading(done: done, total: total)
-                }
+            try await fetchVoice(Language.slovak) { [weak self] done, total in
+                guard case .downloading = self?.setup else { return }
+                self?.setup = .downloading(done: done, total: total)
             }
             setup = .ready
         } catch let error as PlainError {
@@ -71,7 +83,7 @@ final class AppModel {
         isOpening = true
         defer { isOpening = false }
         do {
-            let copy = try Self.copyIntoInbox(url, inbox: paths.inbox)
+            let copy = try copyIntoInbox(url)
             do {
                 let book = try await Task.detached { try Reader.read(copy) }.value
                 draft = BookDraft(source: copy, book: book)
@@ -97,31 +109,57 @@ final class AppModel {
             voiceDownload = (0, nil)
             defer { voiceDownload = nil }
             do {
-                try await installer.install(language: draft.language) { done, total in
-                    Task { @MainActor [weak self] in if self?.voiceDownload != nil { self?.voiceDownload = (done, total) } }
+                try await fetchVoice(draft.language) { [weak self] done, total in
+                    if self?.voiceDownload != nil { self?.voiceDownload = (done, total) }
                 }
             } catch {
-                problem = Problem(error)
+                // Only her current book hears about it; one she moved on from stays quiet.
+                if self.draft?.source == draft.source { problem = Problem(error) }
                 return
             }
+            // She chose a different book while the voice came in: this one is not made.
+            guard self.draft?.source == draft.source else { return }
         }
         queue.add(draft.request())
         self.draft = nil
     }
 
-    private static func copyIntoInbox(_ url: URL, inbox: URL) throws -> URL {
+    /// One download per voice at a time, however many books are waiting for it.
+    private var fetching: [String: Task<Void, Error>] = [:]
+
+    private func fetchVoice(_ language: String, progress: @escaping @MainActor (Int64, Int64?) -> Void) async throws {
+        let task = fetching[language] ?? Task { [installer] in
+            try await installer.install(language: language) { done, total in
+                Task { @MainActor in progress(done, total) }
+            }
+        }
+        fetching[language] = task
+        defer { if fetching[language] == task { fetching[language] = nil } }
+        try await task.value
+    }
+
+    private func copyIntoInbox(_ url: URL) throws -> URL {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-        let folder = inbox.appendingPathComponent(UUID().uuidString)
+        let folder = paths.inbox.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         let copy = folder.appendingPathComponent(url.lastPathComponent)
         try FileManager.default.copyItem(at: url, to: copy)
+        // Mail and other apps deliver "Open in" copies into Documents/Inbox, which is
+        // her library in Files; it must not collect them.
+        if url.standardizedFileURL.path.hasPrefix(paths.mailInbox.standardizedFileURL.path + "/") {
+            try? FileManager.default.removeItem(at: url)
+        }
         return copy
     }
 
     private(set) var library: [LibraryBook] = []
 
-    var keepsScreenAwake: Bool { queue.isConverting }
+    /// While a book is made or a voice comes in: a locked phone would stop both.
+    var keepsScreenAwake: Bool {
+        if case .downloading = setup { return true }
+        return queue.isConverting || voiceDownload != nil
+    }
 
     var importTypes: [UTType] {
         [.pdf, UTType("org.idpf.epub-container"), UTType(filenameExtension: "md"), UTType(filenameExtension: "markdown")]

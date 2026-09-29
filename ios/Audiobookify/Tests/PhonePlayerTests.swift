@@ -83,3 +83,28 @@ final class PhonePlayerTests: XCTestCase {
         XCTAssertEqual(player.problem, .audioFileMissing)
     }
 }
+
+@MainActor
+final class PhonePlayerResumeTests: XCTestCase {
+    func testContinueKeepsThePlaceUntilListeningMovesIt() async throws {
+        let positions = MemoryPositions()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = ["01 Kapitola 1.m4a", "02 Kapitola 2.m4a"]
+        for name in names {
+            let spool = try PCMSpool(url: folder.appendingPathComponent(name + ".pcm"), sampleRate: 22050)
+            try spool.append((0..<(30 * 22050)).map { Float(0.2 * sin(Double($0) * 0.1)) })
+            try spool.finish()
+            try await AudioFileWriter.write([spool], gain: 1, to: folder.appendingPathComponent(name), fileType: .m4a,
+                                            tags: AudioTags(title: name, album: "P", artist: "A", track: nil, cover: nil, coverMime: nil),
+                                            chapters: [])
+            spool.remove()
+        }
+        let book = LibraryBook.sample(folder: folder, files: names)
+        positions.saved[ListeningKey.book(book)] = ResumePosition(file: "02 Kapitola 2.m4a", seconds: 20, at: 1)
+        let player = PhonePlayer(positions: positions)
+        await player.continueListening(book)
+        XCTAssertEqual(positions.saved[ListeningKey.book(book)]?.seconds ?? 0, 20, accuracy: 3)
+        player.stop()
+    }
+}

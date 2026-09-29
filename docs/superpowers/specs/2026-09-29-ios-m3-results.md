@@ -25,7 +25,13 @@ Not checked here: tapping through the screens, because no tool here can tap the 
 5. **Listening.** Play, then:
    - lock the phone, and use the Lock Screen controls and headphones;
    - pause, close the app from the app switcher, reopen it, and tap "Continue".
-6. **Send back:**
+6. **Edge cases:**
+   - **First run without a connection.** Turn on airplane mode, open the app, and wait for the plain message. Turn Wi-Fi on and tap "Try again". Then turn Wi-Fi off in the middle of the download. Expected: a plain message both times, and "Try again" works once there is a connection. The screen stays on while the voice downloads.
+   - **A second book while one is being made.** Open another book and make it. Expected: the first keeps its progress, and the second says "Next to be made".
+   - **Lock or leave mid-conversion.** Press the side button or go Home for a minute, then come back. Expected: the conversion continues where it was. It must not restart or fail. It does not run while locked; that comes in Milestone 5.
+   - **Opening a book from Mail.** Open a book attached to an email with Audiobookify. Expected: no "Inbox" folder appears in Files › On My iPhone › Audiobookify.
+   - **Problems over a sheet.** On the confirm screen, choose English with no connection and tap "Make the audiobook". Expected: the plain message shows over the confirm screen.
+7. **Send back:**
    - minutes per book;
    - the peak memory from Xcode's memory gauge during the English book;
    - anything that looked wrong or confusing.

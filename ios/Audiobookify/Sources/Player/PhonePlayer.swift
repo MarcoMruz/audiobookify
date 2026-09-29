@@ -168,7 +168,10 @@ final class PhonePlayer {
         bookID = book.id
         self.book = book
         self.queue = queue
-        go(to: queue.current)
+        lastRemembered = 0
+        // With a place to go to, nothing is remembered until listening moves on from it:
+        // remembering the chapter's start first would overwrite where she stopped.
+        go(to: queue.current, remembering: start == nil)
         if let start, start.seconds > first.start {
             jump(to: start.seconds)
             elapsed = start.seconds - first.start
@@ -176,7 +179,7 @@ final class PhonePlayer {
         }
     }
 
-    private func go(to index: Int) {
+    private func go(to index: Int, remembering: Bool = true) {
         let target = queue.moved(to: index)
         guard let mark = target.currentMark else { return }
 
@@ -195,7 +198,7 @@ final class PhonePlayer {
         chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
         try? AVAudioSession.sharedInstance().setActive(true)
         player.play()
-        rememberPlace()
+        if remembering { rememberPlace() }
         publishNowPlaying()
     }
 
@@ -248,7 +251,7 @@ final class PhonePlayer {
             publishNowPlaying()
         }
         elapsed = queue.elapsed(inMark: queue.current, at: seconds)
-        let slot = Int(elapsed / Self.rememberEvery)
+        let slot = Int((queue.currentMark?.start ?? 0) + elapsed) / Int(Self.rememberEvery)
         if slot != lastRemembered {
             lastRemembered = slot
             rememberPlace()

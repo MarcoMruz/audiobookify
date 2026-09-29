@@ -26,7 +26,7 @@ struct BookDraft: Equatable {
 }
 
 /// A failure, in the converter's own words.
-struct Problem: Identifiable, Equatable {
+struct Problem: PlainError, Identifiable, Equatable {
     let id = UUID()
     let message: String
     let suggestion: String

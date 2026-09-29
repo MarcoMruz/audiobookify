@@ -10,6 +10,9 @@ struct AppPaths {
     let inbox: URL
     let voices: URL
 
+    /// Where iOS puts books other apps hand over with "Open in": inside the library folder.
+    var mailInbox: URL { library.appendingPathComponent("Inbox") }
+
     static func standard() -> AppPaths {
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
