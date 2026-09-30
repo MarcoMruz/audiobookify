@@ -7,9 +7,19 @@ struct MainTabs: View {
     @Bindable var model: AppModel
     @Binding var showsPlayer: Bool
     @State private var selected: MainTab = .list(.all)
+    @State private var isSearching = false
+    @State private var query = ""
+
+    /// The field opens on the tap itself, not once the search screen has appeared.
+    private var selection: Binding<MainTab> {
+        Binding(get: { selected }, set: { tab in
+            isSearching = tab == .search
+            selected = tab
+        })
+    }
 
     var body: some View {
-        TabView(selection: $selected) {
+        TabView(selection: selection) {
             ForEach(LibraryTab.allCases, id: \.self) { tab in
                 Tab(value: MainTab.list(tab)) {
                     NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
@@ -18,9 +28,10 @@ struct MainTabs: View {
                 }
             }
             Tab(value: MainTab.search, role: .search) {
-                NavigationStack { SearchView(model: model).bookDestination(model) }
+                NavigationStack { SearchView(model: model, query: query).bookDestination(model) }
             }
         }
+        .searchable(text: $query, isPresented: $isSearching, prompt: Wording.searchPrompt)
         .nowPlayingAccessory(model: model, showsPlayer: $showsPlayer)
     }
 }
@@ -28,9 +39,7 @@ struct MainTabs: View {
 /// Every list and the search results with their titles filtered as she types.
 struct SearchView: View {
     @Bindable var model: AppModel
-    @State private var query = ""
-    /// Tapping the search button is asking to type: the field is ready at once.
-    @FocusState private var fieldFocused: Bool
+    let query: String
 
     var body: some View {
         let found = LibraryTabs.search(query, in: model.library)
@@ -45,9 +54,6 @@ struct SearchView: View {
             }
         }
         .navigationTitle(Wording.libraryTitle)
-        .searchable(text: $query, prompt: Wording.searchPrompt)
-        .searchFocused($fieldFocused)
-        .onAppear { fieldFocused = true }
     }
 }
 
