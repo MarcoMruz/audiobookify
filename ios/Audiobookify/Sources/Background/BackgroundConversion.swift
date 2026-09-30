@@ -1,3 +1,4 @@
+import AudiobookifyKit
 import BackgroundTasks
 import Foundation
 import os
@@ -120,7 +121,11 @@ final class BackgroundConversion {
             self?.stopHeartbeat()
             if self?.task === handle { self?.task = nil }
             self?.onExpired()
-            handle.complete(success: false)
+            // The book picks up where it stopped on her next visit: iOS must not call it failed.
+            if let paused = self?.latest.status?.paused, !paused.isEmpty {
+                handle.show(title: paused, subtitle: Wording.openToCarryOn)
+            }
+            handle.complete(success: true)
         }
         show()
     }

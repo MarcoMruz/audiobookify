@@ -8,6 +8,8 @@ struct BackgroundStatus: Equatable {
     let title: String
     let subtitle: String
     let completed: Int64
+    /// iOS's title once it has ended the task: a pause, not a failure.
+    var paused = ""
 }
 
 enum BackgroundProgress {
@@ -16,6 +18,7 @@ enum BackgroundProgress {
         guard let name = title ?? nextTitle else { return nil }
         let share = min(max(title == nil ? 0 : fraction ?? 0, 0), 1)
         return BackgroundStatus(title: Wording.makingBook(name), subtitle: Wording.moreWaiting(waitingAfter),
-                                completed: Int64((share * Double(BackgroundStatus.total)).rounded()))
+                                completed: Int64((share * Double(BackgroundStatus.total)).rounded()),
+                                paused: Wording.pausedMaking(name))
     }
 }

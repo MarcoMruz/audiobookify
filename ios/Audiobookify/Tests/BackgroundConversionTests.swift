@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor
 final class BackgroundConversionTests: XCTestCase {
-    private let a = BackgroundStatus(title: "Making “A”", subtitle: "1 more waiting", completed: 0)
+    private let a = BackgroundStatus(title: "Making “A”", subtitle: "1 more waiting", completed: 0, paused: "Paused making “A”.")
     private let a2 = BackgroundStatus(title: "Making “A”", subtitle: "1 more waiting", completed: 400)
     private let b = BackgroundStatus(title: "Making “B”", subtitle: "", completed: 100)
 
@@ -50,7 +50,8 @@ final class BackgroundConversionTests: XCTestCase {
         background.update(a, appActive: true, lastSucceeded: false)
         scheduler.handles[0].onExpire?()
         XCTAssertEqual(expired, 1)
-        XCTAssertEqual(scheduler.handles[0].completed, false)
+        XCTAssertEqual(scheduler.handles[0].completed, true, "a pause is not a failure")
+        XCTAssertEqual(scheduler.handles[0].shown.last, "Paused making “A”.")
         background.update(a, appActive: false, lastSucceeded: false)
         XCTAssertEqual(scheduler.starts.count, 1, "not from the background")
         background.update(a, appActive: true, lastSucceeded: false)
@@ -78,7 +79,7 @@ final class BackgroundConversionTests: XCTestCase {
         background.update(a, appActive: true, lastSucceeded: false)
         let expire = scheduler.loose[0]()?.onExpire
         expire?()
-        XCTAssertEqual(scheduler.completions, [false], "iOS is told the task is over")
+        XCTAssertEqual(scheduler.completions, [true], "iOS is told the task is over")
         XCTAssertEqual(order, ["expired"])
     }
 

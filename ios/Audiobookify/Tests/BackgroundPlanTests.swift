@@ -5,7 +5,8 @@ import XCTest
 final class BackgroundPlanTests: XCTestCase {
     func testTheRunningBookIsNamedWithItsProgress() {
         XCTAssertEqual(BackgroundProgress.status(making: "Malý princ", fraction: 0.5, nextTitle: nil, waitingAfter: 2),
-                       BackgroundStatus(title: "Making “Malý princ”", subtitle: "2 more waiting", completed: 500_000))
+                       BackgroundStatus(title: "Making “Malý princ”", subtitle: "2 more waiting", completed: 500_000,
+                                        paused: "Paused making “Malý princ”."))
     }
 
     func testABookNotYetReportingStartsAtNothing() {
@@ -14,7 +15,7 @@ final class BackgroundPlanTests: XCTestCase {
 
     func testBetweenBooksTheNextOneIsNamed() {
         XCTAssertEqual(BackgroundProgress.status(making: nil, fraction: nil, nextTitle: "B", waitingAfter: 1),
-                       BackgroundStatus(title: "Making “B”", subtitle: "1 more waiting", completed: 0))
+                       BackgroundStatus(title: "Making “B”", subtitle: "1 more waiting", completed: 0, paused: "Paused making “B”."))
     }
 
     func testNothingLeftEndsTheTask() {
