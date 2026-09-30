@@ -6,6 +6,7 @@ import UserNotifications
 protocol NoticeCentre {
     func ask() async -> Bool
     func post(_ notice: Notice)
+    func clearPaused()
 }
 
 /// Tells her, away from the app, that a book is ready, failed, or paused.
@@ -28,6 +29,9 @@ final class ConversionNotices {
     }
 
     func send(_ notice: Notice) { centre.post(notice) }
+
+    /// Back in the app the book is making again, so its paused notice no longer holds.
+    func clearPaused() { centre.clearPaused() }
 }
 
 enum NoticeTap {
@@ -51,7 +55,15 @@ final class SystemNoticeCentre: NoticeCentre {
         content.body = notice.body
         content.sound = .default
         content.userInfo = notice.userInfo
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: notice.id, content: content, trigger: nil))
+    }
+
+    func clearPaused() {
+        let centre = UNUserNotificationCenter.current()
+        centre.getDeliveredNotifications { delivered in
+            let paused = delivered.map(\.request.identifier).filter { $0.hasPrefix("paused-") }
+            centre.removeDeliveredNotifications(withIdentifiers: paused)
+        }
     }
 }
 
@@ -86,4 +98,5 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
 struct NoNotices: NoticeCentre {
     func ask() async -> Bool { false }
     func post(_ notice: Notice) {}
+    func clearPaused() {}
 }

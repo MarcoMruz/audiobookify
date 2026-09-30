@@ -19,6 +19,14 @@ final class ConversionNoticesTests: XCTestCase {
         XCTAssertEqual(centre.posted, [.paused(title: "M")])
     }
 
+    func testAPausedBookRepeatsOneNoticeInsteadOfStackingThem() {
+        // Seen on the phone: each pause of the same book added another notice.
+        XCTAssertEqual(Notice.paused(title: "M").id, Notice.paused(title: "M").id)
+        XCTAssertNotEqual(Notice.paused(title: "M").id, Notice.paused(title: "N").id)
+        XCTAssertNotEqual(Notice.paused(title: "M").id, Notice.failed(title: "M", message: "", suggestion: "").id)
+        XCTAssertNotEqual(Notice.ready(title: "M", folder: "M").id, Notice.paused(title: "M").id)
+    }
+
     func testATapWaitsForTheBookToBeListed() async {
         let book = LibraryBook.sample(folder: URL(fileURLWithPath: "/lib/Malý princ"), files: ["01 A.m4a"])
         var listed: [LibraryBook] = []

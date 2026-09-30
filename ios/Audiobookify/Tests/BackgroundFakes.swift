@@ -50,4 +50,6 @@ final class FakeCentre: NoticeCentre {
     var posted: [Notice] = []
     func ask() async -> Bool { asked += 1; return true }
     func post(_ notice: Notice) { posted.append(notice) }
+    var clearedPaused = 0
+    func clearPaused() { clearedPaused += 1 }
 }

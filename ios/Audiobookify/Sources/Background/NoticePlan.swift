@@ -20,6 +20,15 @@ enum Notice: Equatable {
         }
     }
 
+    /// One per book and kind: a book paused again replaces its notice rather than adding one.
+    var id: String {
+        switch self {
+        case .ready(_, let folder): return "ready-\(folder)"
+        case .failed(let title, _, _): return "failed-\(title)"
+        case .paused(let title): return "paused-\(title)"
+        }
+    }
+
     /// What a tap needs: the book to play, or the words to explain it with.
     var userInfo: [String: String] {
         switch self {

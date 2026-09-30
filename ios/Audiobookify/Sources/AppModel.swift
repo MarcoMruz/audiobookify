@@ -87,6 +87,7 @@ final class AppModel {
     /// Back in the app: a paused batch carries on, under a new background task.
     func becameActive() {
         if queue.isPaused { queue.resume() }
+        notices.clearPaused()
         background.retry()
         backgroundChanged()
     }

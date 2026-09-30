@@ -55,6 +55,7 @@ final class AppModelBackgroundTests: XCTestCase {
         model.becameActive(); await settle()
         XCTAssertFalse(model.queue.isPaused)
         XCTAssertEqual(scheduler.starts.count, 2)
+        XCTAssertEqual(centre.clearedPaused, 1, "the paused notice goes once it is making again")
     }
 
     func testThePausedNoticeGoesOutAtOnce() async {
