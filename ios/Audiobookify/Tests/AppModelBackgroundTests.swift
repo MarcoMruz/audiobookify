@@ -56,4 +56,25 @@ final class AppModelBackgroundTests: XCTestCase {
         XCTAssertFalse(model.queue.isPaused)
         XCTAssertEqual(scheduler.starts.count, 2)
     }
+
+    func testThePausedNoticeGoesOutAtOnce() async {
+        let (model, scheduler, centre, _) = model()
+        await model.open(markdown); await model.make(); await settle()
+        model.isActive = false
+        scheduler.handles[0].onExpire?()
+        XCTAssertEqual(centre.posted.count, 1, "before iOS suspends the app")
+        if case .paused = centre.posted.first {} else { XCTFail("a paused notice") }
+        await settle()
+        XCTAssertEqual(centre.posted.count, 1, "and only once")
+    }
+
+    func testExpiryWhileSheIsInTheAppCarriesOn() async {
+        let (model, scheduler, centre, recorder) = model()
+        await model.open(markdown); await model.make(); await settle()
+        scheduler.handles[0].onExpire?(); await settle()
+        XCTAssertFalse(model.queue.isPaused)
+        XCTAssertEqual(recorder.requests.count, 1, "the book is not interrupted")
+        XCTAssertEqual(scheduler.starts.count, 2, "a new task carries it on")
+        XCTAssertEqual(centre.posted, [])
+    }
 }

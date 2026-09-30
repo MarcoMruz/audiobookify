@@ -7,8 +7,10 @@ final class FakeHandle: BackgroundTaskHandle {
     var onExpire: (() -> Void)?
     var shown: [String] = []
     var completed: Bool?
+    private let report: (Bool) -> Void
+    init(report: @escaping (Bool) -> Void = { _ in }) { self.report = report }
     func show(title: String, subtitle: String) { shown.append(title) }
-    func complete(success: Bool) { completed = success }
+    func complete(success: Bool) { completed = success; report(success) }
 }
 
 @MainActor
@@ -18,7 +20,12 @@ final class FakeScheduler: BackgroundScheduling {
     var refuses = false
     /// Like iOS: the task arrives after `start` has returned, when `launch()` is called.
     var launchesLater = false
+    /// Like iOS: nothing but the code under test keeps the task alive.
+    var holdsHandles = true
+    private(set) var loose: [() -> FakeHandle?] = []
+    private(set) var completions: [Bool] = []
     private var pending: [(BackgroundTaskHandle) -> Void] = []
+
     func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws {
         if refuses { throw NSError(domain: "BGTaskSchedulerErrorDomain", code: 1) }
         starts.append(title)
@@ -30,8 +37,8 @@ final class FakeScheduler: BackgroundScheduling {
         let runs = pending
         pending = []
         runs.forEach { run in
-            let handle = FakeHandle()
-            handles.append(handle)
+            let handle = FakeHandle { [weak self] in self?.completions.append($0) }
+            if holdsHandles { handles.append(handle) } else { loose.append { [weak handle] in handle } }
             run(handle)
         }
     }

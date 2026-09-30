@@ -42,23 +42,6 @@ enum NoticeTap {
     }
 }
 
-/// Taps that arrive before the app is ready are played once it is.
-@MainActor
-final class PendingTaps {
-    private var waiting: [String] = []
-
-    func receive(_ folder: String, open: ((String) -> Void)?) {
-        guard let open else { waiting.append(folder); return }
-        open(folder)
-    }
-
-    func deliver(_ open: (String) -> Void) {
-        let folders = waiting
-        waiting = []
-        folders.forEach(open)
-    }
-}
-
 final class SystemNoticeCentre: NoticeCentre {
     func ask() async -> Bool {
         (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
@@ -76,14 +59,28 @@ final class SystemNoticeCentre: NoticeCentre {
 
 /// No banner while she is in the app; a tap on "ready" hands the book's folder on.
 final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
-    @MainActor var onTap: ((String) -> Void)?
+    /// Set once the app is ready; taps that came first are handed over then.
+    @MainActor var onTap: ((String) -> Void)? {
+        didSet {
+            guard let onTap else { return }
+            let folders = early
+            early = []
+            folders.forEach(onTap)
+        }
+    }
+    @MainActor private var early: [String] = []
+
+    @MainActor func tapped(_ folder: String) {
+        guard let onTap else { early.append(folder); return }
+        onTap(folder)
+    }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
         guard let folder = response.notification.request.content.userInfo[NoticeTap.folderKey] as? String else { return }
-        await MainActor.run { onTap?(folder) }
+        await MainActor.run { tapped(folder) }
     }
 }
 

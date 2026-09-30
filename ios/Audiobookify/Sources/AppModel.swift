@@ -71,9 +71,8 @@ final class AppModel {
             if let source = request.source { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
             self?.ended(request.book.title, state)
         }
-        background = BackgroundConversion(scheduler: scheduler ?? NoBackground(), onExpired: { [weak self] in self?.queue.pause() })
+        background = BackgroundConversion(scheduler: scheduler ?? NoBackground(), onExpired: { [weak self] in self?.expired() })
         queue.onChange = { [weak self] in self?.backgroundChanged() }
-        queue.onPaused = { [weak self] job in self?.notices.send(.paused(title: job.title)) }
         Self.clearLeftovers(paths)
         // Books kept on this iPhone while iCloud Drive was off move in once it is on.
         notice = LibraryMigration.moveIn(from: paths.library, to: location, defaults: defaults,
@@ -86,7 +85,17 @@ final class AppModel {
     /// Back in the app: a paused batch carries on, under a new background task.
     func becameActive() {
         if queue.isPaused { queue.resume() }
+        background.retry()
         backgroundChanged()
+    }
+
+    /// iOS ended the background task. Away from the app the book is paused and she is
+    /// told now, before iOS suspends the app; in the app it simply carries on.
+    private func expired() {
+        guard !isActive else { backgroundChanged(); return }
+        let title = queue.current?.title
+        queue.pause()
+        if let title { notices.send(.paused(title: title)) }
     }
 
     private func ended(_ title: String, _ state: ConversionQueue.State) {

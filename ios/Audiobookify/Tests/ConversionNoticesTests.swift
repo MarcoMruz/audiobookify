@@ -36,12 +36,12 @@ final class ConversionNoticesTests: XCTestCase {
         XCTAssertEqual(waits, 5)
     }
 
-    func testATapBeforeTheModelIsReadyIsKept() {
-        let taps = PendingTaps()
+    func testATapBeforeAnyoneListensIsKept() {
+        let delegate = NoticeDelegate()
         var opened: [String] = []
-        taps.receive("A", open: nil)
-        taps.deliver { opened.append($0) }
-        taps.receive("B") { opened.append($0) }
+        delegate.tapped("A")
+        delegate.onTap = { opened.append($0) }
+        delegate.tapped("B")
         XCTAssertEqual(opened, ["A", "B"])
     }
 }

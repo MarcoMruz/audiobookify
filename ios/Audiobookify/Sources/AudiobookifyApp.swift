@@ -6,7 +6,6 @@ import UserNotifications
 struct AudiobookifyApp: App {
     @State private var model: AppModel?
     @State private var opens = PendingOpens()
-    @State private var taps = PendingTaps()
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
@@ -20,13 +19,10 @@ struct AudiobookifyApp: App {
                     let made = await Self.makeModel()
                     model = made
                     opens.deliver { url in Task { await made.open(url) } }
-                    let play: (String) -> Void = { folder in Task { await made.playFromNotice(folder) } }
-                    delegate.notices.onTap = { [taps] folder in taps.receive(folder, open: play) }
-                    taps.deliver(play)
+                    delegate.notices.onTap = { folder in Task { await made.playFromNotice(folder) } }
                 }
                 // Here, not on a screen that exists only once the app is ready: a book
                 // opened from Mail during the launch animation must not be dropped.
-                .onAppear { if model == nil { delegate.notices.onTap = { [taps] in taps.receive($0, open: nil) } } }
                 .onOpenURL { url in opens.receive(url, open: model.map { made in { url in Task { await made.open(url) } } }) }
             }
         }

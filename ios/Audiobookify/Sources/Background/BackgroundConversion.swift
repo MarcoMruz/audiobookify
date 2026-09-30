@@ -24,6 +24,8 @@ final class BackgroundConversion {
     private var task: BackgroundTaskHandle?
     /// Submitted, and iOS has not handed the task over yet.
     private var onItsWay = false
+    /// iOS said no: asked again on her next visit, not on every progress report.
+    private var refused = false
     private var latest: (status: BackgroundStatus?, succeeded: Bool) = (nil, false)
 
     init(scheduler: BackgroundScheduling, onExpired: @escaping () -> Void) {
@@ -33,13 +35,16 @@ final class BackgroundConversion {
 
     func update(_ status: BackgroundStatus?, appActive: Bool, lastSucceeded: Bool) {
         latest = (status, lastSucceeded)
-        if let status, task == nil, !onItsWay, appActive { start(status) }
+        if let status, task == nil, !onItsWay, !refused, appActive { start(status) }
         show()
     }
+
+    func retry() { refused = false }
 
     private func show() {
         guard let task else { return }
         guard let status = latest.status else {
+            task.onExpire = nil
             task.complete(success: latest.succeeded)
             self.task = nil
             return
@@ -59,16 +64,19 @@ final class BackgroundConversion {
             // Refused (iOS is busy, or it is not allowed here): the book still converts
             // while she is in the app, and the next change tries again.
             onItsWay = false
+            refused = true
         }
     }
 
     private func arrived(_ handle: BackgroundTaskHandle) {
         onItsWay = false
         task = handle
-        handle.onExpire = { [weak self, weak handle] in
-            self?.task = nil
-            handle?.complete(success: false)
+        // Holds the handle itself: once the task is dropped below, nothing else may.
+        handle.onExpire = { [weak self] in
+            handle.onExpire = nil
+            if self?.task === handle { self?.task = nil }
             self?.onExpired()
+            handle.complete(success: false)
         }
         show()
     }

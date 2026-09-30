@@ -56,14 +56,29 @@ final class BackgroundConversionTests: XCTestCase {
         XCTAssertEqual(scheduler.starts.count, 2)
     }
 
-    func testARefusedStartIsTriedAgainNextTime() {
+    func testARefusedStartWaitsForTheNextVisit() {
         let scheduler = FakeScheduler()
         scheduler.refuses = true
         let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
         background.update(a, appActive: true, lastSucceeded: false)
         scheduler.refuses = false
         background.update(a2, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts.count, 0, "not on every progress report")
+        background.retry()
+        background.update(a2, appActive: true, lastSucceeded: false)
         XCTAssertEqual(scheduler.starts.count, 1)
+    }
+
+    func testExpiryCompletesTheTaskEvenWhenOnlyWeHeldIt() {
+        let scheduler = FakeScheduler()
+        scheduler.holdsHandles = false
+        var order: [String] = []
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: { order.append("expired") })
+        background.update(a, appActive: true, lastSucceeded: false)
+        let expire = scheduler.loose[0]()?.onExpire
+        expire?()
+        XCTAssertEqual(scheduler.completions, [false], "iOS is told the task is over")
+        XCTAssertEqual(order, ["expired"])
     }
 
     func testATaskOnItsWayIsNotAskedForTwice() {
