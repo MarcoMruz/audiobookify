@@ -19,12 +19,10 @@ struct RootView: View {
                     PlayerSheet(model: model).problemAlert(playerProblem)
                 }
                 .problemAlert(showsPlayer ? .constant(nil) : playerProblem)
-                .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { _ in
+                .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { shown in
                     NavigationStack {
-                        if let binding = Binding($model.draft) {
-                            ConfirmView(draft: binding, isFetchingVoice: model.voiceDownload,
-                                        onMake: { Task { await model.make() } }, onCancel: model.discardDraft)
-                        }
+                        ConfirmView(draft: Binding(lasting: $model.draft, last: shown.draft), isFetchingVoice: model.voiceDownload,
+                                    onMake: { Task { await model.make() } }, onCancel: model.discardDraft)
                     }
                     // An alert behind an open sheet may never show; this one is on the sheet.
                     .problemAlert($model.problem)
@@ -51,7 +49,11 @@ struct RootView: View {
     }
 }
 
-private struct DraftID: Identifiable { let id: URL; init(_ draft: BookDraft) { id = draft.source } }
+private struct DraftID: Identifiable {
+    let draft: BookDraft
+    var id: URL { draft.source }
+    init(_ draft: BookDraft) { self.draft = draft }
+}
 
 extension View {
     /// A plain problem in the converter's words, with one button to put it away.
