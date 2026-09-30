@@ -6,10 +6,14 @@ import XCTest
 private final class PausingNarrator: Narrator {
     let sampleRate = 22050
     var stopAfter: Int?
+    /// Cancels its own task once this many texts are said, but still returns the samples:
+    /// the next cancellation check is then in the file writer.
+    var cancelWritingAfter: Int?
     private(set) var texts: [String] = []
     func say(_ text: String, lengthScale: Float) async throws -> [Float] {
         if let stopAfter, texts.count >= stopAfter { throw CancellationError() }
         texts.append(text)
+        if texts.count == cancelWritingAfter { withUnsafeCurrentTask { $0?.cancel() } }
         return (0..<(PyText.count(text) * 200)).map { Float(0.8 * sin(Double($0) * 0.13)) }
     }
 }
@@ -121,6 +125,44 @@ final class ConverterResumeTests: XCTestCase {
         _ = try await Converter(library: root.appendingPathComponent("resumed"), workingRoot: work, narrator: { _ in narrator },
                                 clock: { 100 }, jobID: "same")
             .convert(request(), progress: { if first == nil, $0.fraction > 0 { first = $0.fraction } })
-        XCTAssertGreaterThan(first ?? 0, 0.3, "not from nothing")
+        XCTAssertGreaterThanOrEqual(first ?? 0, 0.3, "from the checkpoint, not from nothing")
+    }
+
+    private func pausedWhileWriting(single: Bool) async throws -> PausingNarrator {
+        let narrator = PausingNarrator()
+        narrator.cancelWritingAfter = 7
+        // Its own task: the narrator cancels whatever task it runs in.
+        let first = Task { [converter = converter(narrator), request = request(single: single)] in
+            try await converter.convert(request, progress: { _ in })
+        }
+        do {
+            _ = try await first.value
+            XCTFail("the writing is cancelled")
+        } catch is CancellationError {}
+        narrator.cancelWritingAfter = nil
+        return narrator
+    }
+
+    func testAPauseWhileAChapterFileIsWrittenLosesNothing() async throws {
+        let narrator = try await pausedWhileWriting(single: false)
+        _ = try await converter(narrator).convert(request(), progress: { _ in })
+        XCTAssertEqual(narrator.texts.count, 7, "nothing spoken again")
+    }
+
+    func testAPauseWhileTheOneFileIsWrittenLosesNothing() async throws {
+        let narrator = try await pausedWhileWriting(single: true)
+        let book = try await converter(narrator).convert(request(single: true), progress: { _ in })
+        XCTAssertEqual(narrator.texts.count, 7, "nothing spoken again")
+        XCTAssertEqual(book.manifest.chapters.count, 2)
+    }
+
+    func testTheBarShowsWhereItStoppedBeforeSpeakingOn() async throws {
+        let narrator = PausingNarrator()
+        try await stopped(after: 4, narrator)
+        var shownBeforeSpeaking: [Double] = []
+        _ = try await converter(narrator).convert(request(), progress: { report in
+            if narrator.texts.count == 4 { shownBeforeSpeaking.append(report.fraction) }
+        })
+        XCTAssertGreaterThan(shownBeforeSpeaking.max() ?? 0, 0.2, "at once, not only after the next chunk")
     }
 }

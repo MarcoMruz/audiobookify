@@ -104,8 +104,8 @@ public final class Converter {
                 try await self.writeChapter(spool, index: index, of: plan.chapters.count,
                                             title: plan.chapters[index].title, book: book, into: built)
             })
-            defer { spoken.spools.forEach { $0.remove() } }
-
+            // The spools stay until the book is published: a pause while the joined file is
+            // written must find them again. The working folder goes with them afterwards.
             let names = request.singleFile
                 ? [try await writeJoined(spoken.spools, titles: plan.chapters.map(\.title), book: book, into: built)]
                 : plan.chapters.enumerated().map { LibraryNames.chapterFileName(index: $0.offset + 1, title: $0.element.title) }
@@ -187,6 +187,12 @@ public final class Converter {
             try spool.finish()
             return spool
         }
+        if start != nil, plan.chapters.indices.contains(first) {
+            // Where it stopped, at once: not 0 % until the next chunk is spoken.
+            let reading = ReadingProgress(charactersDone: done, charactersTotal: plan.totalCharacters, elapsedSeconds: 0)
+            progress(ConversionProgress(fraction: reading.fraction, secondsRemaining: nil,
+                                        message: "Reading \(plan.chapters[first].title)"))
+        }
         // Sequential on purpose: one chapter after another, each awaiting the voice.
         for (index, chapter) in plan.chapters.enumerated().dropFirst(first) {
             let url = Self.spoolURL(folder, index)
@@ -213,17 +219,15 @@ public final class Converter {
                                                   samples: spool.sampleCount, characters: done, shape: shape), to: working)
             })
             try spool.finish()
+            // A pause while the chapter file is written keeps the spool: the checkpoint still
+            // points at it, and the next run writes the file from it.
+            if let finished { try await finished(index, spool) } else { spools.append(spool) }
             seconds.append(spool.seconds)
-            if let finished {
-                defer { spool.remove() }
-                try await finished(index, spool)
-            } else {
-                spools.append(spool)
-            }
             if index + 1 < shape.count {
                 try? ResumeFile.write(ResumePoint(finished: seconds, chapter: index + 1, position: 0, samples: 0,
                                                   characters: done, shape: shape), to: working)
             }
+            if finished != nil { spool.remove() }
         }
         return (spools, seconds)
     }

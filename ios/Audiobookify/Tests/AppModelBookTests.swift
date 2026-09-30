@@ -158,6 +158,14 @@ final class AppModelBookTests: XCTestCase {
         XCTAssertEqual(recorder.requests.first?.chapters, [1])
     }
 
+    func testABookWaitingToBeMadeIsNeverBackedUp() async throws {
+        let (model, _, recorder) = model()
+        recorder.hold = true
+        await model.open(markdown); await model.make(); await settle()
+        let folder = try XCTUnwrap(recorder.requests.first?.source?.deletingLastPathComponent())
+        XCTAssertEqual(try folder.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup, true)
+    }
+
     func testEachBookWorksInsideItsOwnJobFolder() {
         XCTAssertEqual(AppModel.workingRoot(for: URL(fileURLWithPath: "/q/1000-a/kniha.md"), fallback: URL(fileURLWithPath: "/w")).path,
                        "/q/1000-a")

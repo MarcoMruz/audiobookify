@@ -9,7 +9,7 @@ final class BackgroundConversionTests: XCTestCase {
 
     func testOneTaskForTheWholeBatch() {
         let scheduler = FakeScheduler()
-        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {}, clock: { 0 })
         background.update(a, appActive: true, lastSucceeded: false)
         background.update(a2, appActive: true, lastSucceeded: false)
         XCTAssertEqual(scheduler.starts, ["Making “A”"])
@@ -19,7 +19,8 @@ final class BackgroundConversionTests: XCTestCase {
 
     func testTheNextBookKeepsTheSameTask() {
         let scheduler = FakeScheduler()
-        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        // A still clock: the bar's own between-report movement is tested on its own.
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {}, clock: { 0 })
         background.update(a, appActive: true, lastSucceeded: false)
         background.update(b, appActive: false, lastSucceeded: true)
         XCTAssertEqual(scheduler.starts.count, 1)

@@ -14,8 +14,12 @@ enum PendingJobs {
     /// Moves the opened book into its own folder under `queue`, beside her choices.
     static func keep(_ draft: BookDraft, in queue: URL) throws -> URL {
         let fm = FileManager.default
-        let folder = queue.appendingPathComponent("\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString)")
+        var folder = queue.appendingPathComponent("\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString)")
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        // Half-made audio lives here while a book is paused; it is never worth backing up.
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try? folder.setResourceValues(values)
         let source = folder.appendingPathComponent(draft.source.lastPathComponent)
         try fm.moveItem(at: draft.source, to: source)
         let job = PendingJob(file: source.lastPathComponent, chapters: draft.chosen.sorted(), language: draft.language,
