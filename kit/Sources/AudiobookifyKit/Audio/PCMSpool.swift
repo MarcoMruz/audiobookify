@@ -25,6 +25,33 @@ public final class PCMSpool {
         meter = LoudnessMeter(sampleRate: sampleRate)
     }
 
+    /// A spool from an earlier run, cut back to the last checkpoint and measured again:
+    /// anything written after the checkpoint was never recorded as done.
+    public static func reopen(url: URL, sampleRate: Int, keeping samples: Int) throws -> PCMSpool {
+        let bytes = samples * MemoryLayout<Int16>.size
+        let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+        guard samples >= 0, size >= bytes else { throw CocoaError(.fileReadCorruptFile) }
+        let handle = try FileHandle(forUpdating: url)
+        try handle.truncate(atOffset: UInt64(bytes))
+        try handle.close()
+        let spool = try PCMSpool(existing: url, sampleRate: sampleRate)
+        spool.blocks(of: 65_536).forEach { block in
+            spool.meter.add(block)
+            spool.sampleCount += block.count
+        }
+        let writer = try FileHandle(forWritingTo: url)
+        try writer.seekToEnd()
+        spool.writer = writer
+        return spool
+    }
+
+    /// Opens a file without emptying it, for `reopen`.
+    private init(existing url: URL, sampleRate: Int) throws {
+        self.url = url
+        self.sampleRate = sampleRate
+        meter = LoudnessMeter(sampleRate: sampleRate)
+    }
+
     public var seconds: Double { Double(sampleCount) / Double(sampleRate) }
     public var loudness: LoudnessMeasurement { meter.measurement }
 
