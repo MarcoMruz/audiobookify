@@ -101,4 +101,77 @@ final class ConversionQueueTests: XCTestCase {
         XCTAssertEqual(queue.jobs, [])
         XCTAssertFalse(queue.isConverting)
     }
+
+    func testPausingPutsTheRunningBookBackFirstAndStartsNothing() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        var paused: [String] = []
+        queue.onPaused = { paused.append($0.title) }
+        queue.add(request("Prvá")); queue.add(request("Druhá")); await settle()
+        queue.pause(); await settle()
+        XCTAssertTrue(queue.isPaused)
+        XCTAssertEqual(queue.waiting.map(\.title), ["Prvá", "Druhá"])
+        XCTAssertEqual(paused, ["Prvá"])
+        XCTAssertEqual(gate.started, ["Prvá"], "nothing new starts while paused")
+        queue.resume(); await settle()
+        XCTAssertEqual(gate.started, ["Prvá", "Prvá"], "the paused book starts again")
+    }
+
+    func testAReportAfterPausingDoesNotReopenTheBook() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        queue.add(request("Prvá")); await settle()
+        let late = gate.progressFor["Prvá"]
+        queue.pause(); await settle()
+        late?(ConversionProgress(fraction: 0.4, secondsRemaining: 60, message: "Reading"))
+        await settle()
+        XCTAssertEqual(queue.waiting.map(\.title), ["Prvá"])
+        XCTAssertNil(queue.current)
+    }
+
+    func testPausingWithNothingRunningHoldsTheNextBook() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        queue.pause()
+        queue.add(request("Prvá")); await settle()
+        XCTAssertEqual(gate.started, [])
+        queue.resume(); await settle()
+        XCTAssertEqual(gate.started, ["Prvá"])
+    }
+
+    func testEveryEndIsReportedButAPauseIsNot() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        var ended: [String] = []
+        queue.onEnded = { request, state in ended.append("\(request.book.title) \(state == .stopped ? "stopped" : "other")") }
+        queue.add(request("Prvá")); queue.add(request("Druhá")); await settle()
+        queue.pause(); await settle()
+        XCTAssertEqual(ended, [])
+        queue.resume(); await settle()
+        gate.finish("Prvá"); await settle()
+        queue.stop(queue.current!.id); await settle()
+        XCTAssertEqual(ended, ["Prvá other", "Druhá stopped"])
+    }
+
+    func testStoppingAWaitingBookEndsIt() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        var ended: [String] = []
+        queue.onEnded = { request, _ in ended.append(request.book.title) }
+        queue.add(request("Prvá")); queue.add(request("Druhá")); await settle()
+        queue.stop(queue.waiting[0].id)
+        XCTAssertEqual(ended, ["Druhá"])
+    }
+
+    func testChangesAreAnnouncedAndProgressIsReadable() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        var changes = 0
+        queue.onChange = { changes += 1 }
+        queue.add(request("Prvá")); await settle()
+        gate.progressFor["Prvá"]?(ConversionProgress(fraction: 0.25, secondsRemaining: nil, message: "Reading"))
+        await settle()
+        XCTAssertEqual(queue.fraction, 0.25)
+        XCTAssertGreaterThanOrEqual(changes, 3, "added, started, progressed")
+    }
 }

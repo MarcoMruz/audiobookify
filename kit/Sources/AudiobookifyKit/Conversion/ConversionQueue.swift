@@ -20,11 +20,18 @@ public final class ConversionQueue {
 
     public private(set) var jobs: [Job] = []
     public var onFinished: ((ConvertedBook) -> Void)?
+    /// The running book was put back first in line, by `pause()`.
+    public var onPaused: ((Job) -> Void)?
+    /// A book is done, failed or stopped; never called for a pause.
+    public var onEnded: ((ConversionRequest, State) -> Void)?
+    public var onChange: (() -> Void)?
+    public private(set) var isPaused = false
 
     private let run: Run
     private var requests: [UUID: ConversionRequest] = [:]
     private var task: Task<Void, Never>?
     private var runningID: UUID?
+    private var pausing: UUID?
 
     public init(run: @escaping Run) { self.run = run }
 
@@ -33,6 +40,7 @@ public final class ConversionQueue {
         let id = UUID()
         requests[id] = request
         jobs.append(Job(id: id, title: request.book.title, state: .waiting))
+        onChange?()
         startNext()
         return id
     }
@@ -41,10 +49,35 @@ public final class ConversionQueue {
         if id == runningID { task?.cancel(); return }
         guard let index = jobs.firstIndex(where: { $0.id == id }), jobs[index].state == .waiting else { return }
         jobs[index].state = .stopped
+        if let request = requests[id] { onEnded?(request, .stopped) }
         requests[id] = nil
+        onChange?()
     }
 
-    public func clearFinished() { jobs = jobs.filter { !Self.isFinished($0.state) } }
+    /// iOS ended the background work: the running book goes back first in line and
+    /// nothing new starts until `resume()`.
+    public func pause() {
+        isPaused = true
+        guard let runningID else { return }
+        pausing = runningID
+        task?.cancel()
+    }
+
+    public func resume() {
+        isPaused = false
+        startNext()
+    }
+
+    public func clearFinished() {
+        jobs = jobs.filter { !Self.isFinished($0.state) }
+        onChange?()
+    }
+
+    public var current: Job? { runningID.flatMap { id in jobs.first { $0.id == id } } }
+    public var fraction: Double? {
+        if case .converting(let progress?) = current?.state { return progress.fraction }
+        return nil
+    }
 
     public var isConverting: Bool { runningID != nil }
     public var making: [Job] { jobs.filter { if case .converting = $0.state { return true }; return false } }
@@ -63,7 +96,7 @@ public final class ConversionQueue {
     }
 
     private func startNext() {
-        guard runningID == nil, let job = waiting.first, let request = requests[job.id] else { return }
+        guard !isPaused, runningID == nil, let job = waiting.first, let request = requests[job.id] else { return }
         runningID = job.id
         update(job.id, .converting(nil))
         task = Task { [weak self] in
@@ -79,6 +112,14 @@ public final class ConversionQueue {
                 }
                 update(id, .done(book.folder))
                 onFinished?(book)
+            } catch is CancellationError where pausing == id {
+                // Running jobs are always ahead of waiting ones, so it is first in line again.
+                pausing = nil
+                update(id, .waiting)
+                runningID = nil
+                if let job = jobs.first(where: { $0.id == id }) { onPaused?(job) }
+                startNext()
+                return
             } catch is CancellationError {
                 update(id, .stopped)
             } catch let error as PlainError {
@@ -86,6 +127,7 @@ public final class ConversionQueue {
             } catch {
                 update(id, .failed(message: ConversionError.unexpected.message, suggestion: ConversionError.unexpected.suggestion))
             }
+            if let state = jobs.first(where: { $0.id == id })?.state { onEnded?(request, state) }
             requests[id] = nil
             runningID = nil
             startNext()
@@ -95,6 +137,7 @@ public final class ConversionQueue {
     private func update(_ id: UUID, _ state: State) {
         guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[index].state = state
+        onChange?()
     }
 
     private static func isFinished(_ state: State) -> Bool {
