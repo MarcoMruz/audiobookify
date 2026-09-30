@@ -52,7 +52,7 @@ struct BookView: View {
                     downloadLine(book)
                 }
                 actions(book)
-                if !book.isSingleFile { chapters(book) }
+                chapters(book)
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
         }
@@ -112,8 +112,10 @@ struct BookView: View {
     private func chapters(_ book: LibraryBook) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(Wording.chapters).font(.headline).padding(.bottom, 6)
-            ForEach(Array(book.chapters.enumerated()), id: \.offset) { index, chapter in
-                let heard = model.listening.isFinished(chapter: chapter.file, of: book)
+            // A joined book's chapters are marks in its one file: listened to as a whole book only.
+            let joined = book.isSingleFile
+            ForEach(Array(book.playableChapters.enumerated()), id: \.offset) { index, chapter in
+                let heard = !joined && model.listening.isFinished(chapter: chapter.file, of: book)
                 Button { Task { await model.play(book, chapter: index) } } label: {
                     HStack(spacing: 12) {
                         Text("\(index + 1)").monospacedDigit().foregroundStyle(.secondary).frame(minWidth: 22, alignment: .trailing)
@@ -130,12 +132,12 @@ struct BookView: View {
                 }
                 .buttonStyle(.plain)
                 .contextMenu {
-                    Button(heard ? Wording.markChapterNotListened : Wording.markChapterListened,
+                    if !joined { Button(heard ? Wording.markChapterNotListened : Wording.markChapterListened,
                            systemImage: heard ? "checkmark.circle.badge.xmark" : "checkmark.circle") {
                         model.listening.setFinished(!heard, chapter: chapter.file, of: book)
-                    }
+                    } }
                 }
-                if index < book.chapters.count - 1 { Divider() }
+                if index < book.playableChapters.count - 1 { Divider() }
             }
         }
     }

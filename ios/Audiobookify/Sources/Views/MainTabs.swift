@@ -29,6 +29,8 @@ struct MainTabs: View {
 struct SearchView: View {
     @Bindable var model: AppModel
     @State private var query = ""
+    /// Tapping the search button is asking to type: the field is ready at once.
+    @FocusState private var fieldFocused: Bool
 
     var body: some View {
         let found = LibraryTabs.search(query, in: model.library)
@@ -44,6 +46,8 @@ struct SearchView: View {
         }
         .navigationTitle(Wording.libraryTitle)
         .searchable(text: $query, prompt: Wording.searchPrompt)
+        .searchFocused($fieldFocused)
+        .onAppear { fieldFocused = true }
     }
 }
 

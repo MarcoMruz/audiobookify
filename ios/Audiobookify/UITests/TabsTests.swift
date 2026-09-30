@@ -18,8 +18,9 @@ final class TabsTests: XCTestCase {
         app.tabBars.buttons["Search"].tap()
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 3))
-        field.tap()
-        field.typeText("ukazka")
+        // Focused on its own: typing works without tapping the field first.
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard is up")
+        app.typeText("ukazka")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ukážka novej verzie")).firstMatch
             .waitForExistence(timeout: 3), "search ignores accents")
     }

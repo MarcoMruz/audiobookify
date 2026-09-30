@@ -24,9 +24,9 @@ app/         the Mac app: SwiftUI window around the converter (XcodeGen, uses th
 kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
-  Tests/                       208 tests
+  Tests/                       211 tests
 ios/         the iPhone app
-  Audiobookify/                SwiftUI app (XcodeGen), 74 tests + 5 UI tests
+  Audiobookify/                SwiftUI app (XcodeGen), 74 tests + 6 UI tests
 fixtures/    what Python does, recorded; the Swift port must match it
 packaging/   bundle, sign, disk image, notarise
 samples/     fixtures + the scripts that generate them
@@ -66,8 +66,9 @@ bash fixtures/audio/compare.sh
 # iPhone app: test on the simulator
 cd ios/Audiobookify && xcodebuild test -project Audiobookify.xcodeproj \
     -scheme "Audiobookify iPhone" -destination 'platform=iOS Simulator,name=iPhone 17e'
-# iPhone UI test (taps Send): needs a finished book in the simulator app's Documents,
-# e.g. kit/.build/release/abk-convert fixtures/reading/books/ukazka.md --out <app container>/Documents
+# iPhone UI tests: need two finished books in the simulator app's Documents:
+#   kit/.build/release/abk-convert fixtures/reading/books/ukazka.md --out <app container>/Documents
+#   the same with --single, its folder and manifest title renamed "Spojená ukážka" (a joined book)
 cd ios/Audiobookify && xcodebuild test -project Audiobookify.xcodeproj \
     -scheme "Audiobookify iPhone UI" -destination 'platform=iOS Simulator,name=iPhone 17e'
 # Re-record the library listing fixtures after changing library.py

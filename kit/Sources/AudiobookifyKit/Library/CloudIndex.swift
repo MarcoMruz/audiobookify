@@ -85,7 +85,7 @@ public enum CloudIndex {
     private static func book(_ book: LibraryBook, chapterCount: Int) -> LibraryBook {
         LibraryBook(stableID: book.stableID, title: book.title, author: book.author, folder: book.folder, kind: book.kind,
                     chapterCount: chapterCount, totalSeconds: book.totalSeconds, created: book.created, chapters: book.chapters,
-                    cover: book.cover)
+                    cover: book.cover, playableChapters: book.playableChapters)
     }
 }
 

@@ -36,3 +36,33 @@ final class CoverTests: XCTestCase {
         XCTAssertEqual(CloudIndex.coversToFetch([item("P/cover.jpg", here: false), item("Q/cover.png")]).map(\.lastPathComponent), ["cover.jpg"])
     }
 }
+
+final class JoinedChaptersTests: XCTestCase {
+    func testAJoinedBookListsTheChaptersItsManifestNames() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("Povesti")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("Povesti.m4b"))
+        try Manifest.make(title: "Povesti", author: "A", language: "sk", kind: "single",
+                          chapters: [("Úvod", 60), ("Soľ nad zlato", 90), ("Koniec", 30)]).write(into: folder)
+        let book = try XCTUnwrap(LibraryListing.read(folder))
+        XCTAssertEqual(book.playableChapters.map(\.title), ["Úvod", "Soľ nad zlato", "Koniec"])
+        XCTAssertEqual(book.playableChapters.map(\.seconds), [60, 90, 30])
+        XCTAssertEqual(Set(book.playableChapters.map(\.file)), ["Povesti.m4b"], "all in the one file")
+        XCTAssertEqual(book.chapters.map(\.file), ["Povesti.m4b"], "the Mac's listing is unchanged")
+    }
+
+    func testABookOfChapterFilesPlaysItsFiles() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("P")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("01 A.m4a")); try Data().write(to: folder.appendingPathComponent("02 B.m4a"))
+        let book = try XCTUnwrap(LibraryListing.read(folder))
+        XCTAssertEqual(book.playableChapters, book.chapters)
+    }
+
+    func testAJoinedBookWithoutChapterNamesIsOneChapter() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString).appendingPathComponent("P")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("P.m4b"))
+        XCTAssertEqual(try XCTUnwrap(LibraryListing.read(folder)).playableChapters.count, 1)
+    }
+}

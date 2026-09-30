@@ -25,12 +25,17 @@ public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
     public let chapters: [LibraryChapter]
     /// The book's cover picture, when it came with one (`cover.jpg` or `cover.png` in its folder).
     public let cover: URL?
+    /// The chapters she can play: a file each, or for a joined book the chapters the
+    /// manifest names inside its one file. `chapters` stays the Mac's list, one per file.
+    public let playableChapters: [LibraryChapter]
 
     public init(stableID: String, title: String, author: String, folder: URL, kind: String, chapterCount: Int,
-                totalSeconds: Double, created: String, chapters: [LibraryChapter], cover: URL? = nil) {
+                totalSeconds: Double, created: String, chapters: [LibraryChapter], cover: URL? = nil,
+                playableChapters: [LibraryChapter]? = nil) {
         (self.stableID, self.title, self.author, self.folder, self.kind) = (stableID, title, author, folder, kind)
         (self.chapterCount, self.totalSeconds, self.created, self.chapters) = (chapterCount, totalSeconds, created, chapters)
         self.cover = cover
+        self.playableChapters = playableChapters ?? chapters
     }
 
     public var id: String { stableID.isEmpty ? "folder:" + folder.lastPathComponent : stableID }
@@ -88,7 +93,18 @@ public enum LibraryListing {
             totalSeconds: double(manifest["total_seconds"]) ?? 0,
             created: string(manifest["created"]) ?? fallback,
             chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []),
-            cover: cover)
+            cover: cover,
+            playableChapters: joinedChapters(audio, described: manifest["chapters"] as? [Any] ?? [],
+                                             kind: string(manifest["kind"]) ?? inferKind(audio)))
+    }
+
+    /// A joined book's chapters, all in its one file, as the manifest names them.
+    private static func joinedChapters(_ audio: [String], described: [Any], kind: String) -> [LibraryChapter]? {
+        guard kind == "single", audio.count == 1, !described.isEmpty else { return nil }
+        return described.map { $0 as? [String: Any] ?? [:] }.enumerated().map { index, entry in
+            LibraryChapter(title: string(entry["title"]) ?? "\(index + 1)",
+                           seconds: ((double(entry["seconds"]) ?? 0) * 100).rounded() / 100, file: audio[0])
+        }
     }
 
     /// Audio file names as the Mac orders and spells them.
