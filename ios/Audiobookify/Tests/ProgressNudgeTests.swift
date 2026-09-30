@@ -15,7 +15,8 @@ final class ProgressNudgeTests: XCTestCase {
         var nudge = ProgressNudge()
         nudge.report(1_000, at: 0)
         nudge.report(1_300, at: 30)
-        XCTAssertEqual(nudge.shown(at: 600), 1_900, "at most two steps past the last report")
+        XCTAssertEqual(nudge.shown(at: 90), 1_900, "two steps past the last report, one minute on")
+        XCTAssertLessThan(nudge.shown(at: 600), 1_900 + 12_000, "then only a creep")
     }
 
     func testItNeverGoesBack() {
@@ -27,18 +28,12 @@ final class ProgressNudgeTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(nudge.shown(at: 55), 1_500, "what was shown stays")
     }
 
-    func testWithOneReportItShowsThatReport() {
-        var nudge = ProgressNudge()
-        nudge.report(1_000, at: 0)
-        XCTAssertEqual(nudge.shown(at: 20), 1_000)
-    }
-
     func testANewBookStartsAgainFromItsOwnReports() {
         var nudge = ProgressNudge()
         nudge.report(900_000, at: 0)
         nudge.report(950_000, at: 30)
         nudge.report(0, at: 40)
-        XCTAssertEqual(nudge.shown(at: 45), 0)
+        XCTAssertLessThan(nudge.shown(at: 45), 1_000, "from nothing, not from the last book's end")
     }
 
     func testAResumedBooksJumpIsNotTakenForSpeed() {
@@ -47,8 +42,24 @@ final class ProgressNudgeTests: XCTestCase {
         var nudge = ProgressNudge()
         nudge.report(0, at: 0)
         nudge.report(190_000, at: 0.3)
-        XCTAssertEqual(nudge.shown(at: 10), 190_000)
+        XCTAssertLessThan(nudge.shown(at: 10), 190_500, "a creep, not the jump's speed")
         nudge.report(190_700, at: 5)
         XCTAssertEqual(nudge.shown(at: 10), 191_444, "moves at the speed seen since the jump")
+    }
+
+    func testASlowChunkStillMovesTheBarPastTheTwoStepCap() {
+        // Seen on the phone, warm and in the background: 55 s between reports, and iOS ended
+        // the task after the bar had stood still at the two-step cap for 44 s.
+        var nudge = ProgressNudge()
+        nudge.report(1_000, at: 0)
+        nudge.report(1_300, at: 30)
+        let capped = nudge.shown(at: 90)
+        XCTAssertGreaterThan(nudge.shown(at: 95), capped, "still creeping five seconds later")
+    }
+
+    func testBeforeASpeedIsKnownTheBarStillCreeps() {
+        var nudge = ProgressNudge()
+        nudge.report(1_000, at: 0)
+        XCTAssertGreaterThan(nudge.shown(at: 20), 1_000)
     }
 }
