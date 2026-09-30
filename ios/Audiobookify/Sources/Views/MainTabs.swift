@@ -10,16 +10,8 @@ struct MainTabs: View {
     @State private var isSearching = false
     @State private var query = ""
 
-    /// The field opens on the tap itself, not once the search screen has appeared.
-    private var selection: Binding<MainTab> {
-        Binding(get: { selected }, set: { tab in
-            isSearching = tab == .search
-            selected = tab
-        })
-    }
-
     var body: some View {
-        TabView(selection: selection) {
+        TabView(selection: $selected) {
             ForEach(LibraryTab.allCases, id: \.self) { tab in
                 Tab(value: MainTab.list(tab)) {
                     NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
@@ -28,7 +20,10 @@ struct MainTabs: View {
                 }
             }
             Tab(value: MainTab.search, role: .search) {
+                // Asked for once the screen is in the window: asked for on the tap, the
+                // field opened, closed and opened again.
                 NavigationStack { SearchView(model: model, query: query).bookDestination(model) }
+                    .onAppear { isSearching = true }
             }
         }
         .searchable(text: $query, isPresented: $isSearching, prompt: Wording.searchPrompt)
