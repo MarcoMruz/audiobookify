@@ -1,0 +1,108 @@
+import BackgroundTasks
+import Foundation
+
+@MainActor
+protocol BackgroundTaskHandle: AnyObject {
+    var progress: Progress { get }
+    var onExpire: (() -> Void)? { get set }
+    func show(title: String, subtitle: String)
+    func complete(success: Bool)
+}
+
+@MainActor
+protocol BackgroundScheduling {
+    func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws
+}
+
+/// One iOS background task for as long as books are waiting or being made. It can
+/// only be started while she is in the app; iOS shows its title and progress.
+@MainActor
+final class BackgroundConversion {
+    static let prefix = "com.marcomruz.audiobookify.convert."
+    private let scheduler: BackgroundScheduling
+    private let onExpired: () -> Void
+    private var task: BackgroundTaskHandle?
+    /// Submitted, and iOS has not handed the task over yet.
+    private var onItsWay = false
+    private var latest: (status: BackgroundStatus?, succeeded: Bool) = (nil, false)
+
+    init(scheduler: BackgroundScheduling, onExpired: @escaping () -> Void) {
+        self.scheduler = scheduler
+        self.onExpired = onExpired
+    }
+
+    func update(_ status: BackgroundStatus?, appActive: Bool, lastSucceeded: Bool) {
+        latest = (status, lastSucceeded)
+        if let status, task == nil, !onItsWay, appActive { start(status) }
+        show()
+    }
+
+    private func show() {
+        guard let task else { return }
+        guard let status = latest.status else {
+            task.complete(success: latest.succeeded)
+            self.task = nil
+            return
+        }
+        task.show(title: status.title, subtitle: status.subtitle)
+        task.progress.totalUnitCount = BackgroundStatus.total
+        task.progress.completedUnitCount = status.completed
+    }
+
+    private func start(_ status: BackgroundStatus) {
+        onItsWay = true
+        do {
+            try scheduler.start(id: Self.prefix + UUID().uuidString, title: status.title, subtitle: status.subtitle) { [weak self] handle in
+                self?.arrived(handle)
+            }
+        } catch {
+            // Refused (iOS is busy, or it is not allowed here): the book still converts
+            // while she is in the app, and the next change tries again.
+            onItsWay = false
+        }
+    }
+
+    private func arrived(_ handle: BackgroundTaskHandle) {
+        onItsWay = false
+        task = handle
+        handle.onExpire = { [weak self, weak handle] in
+            self?.task = nil
+            handle?.complete(success: false)
+            self?.onExpired()
+        }
+        show()
+    }
+}
+
+/// iOS's scheduler. Its launch handler runs on the main queue, where the queue it
+/// reports to lives.
+final class SystemScheduler: BackgroundScheduling {
+    func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws {
+        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { task in
+            guard let task = task as? BGContinuedProcessingTask else { return }
+            MainActor.assumeIsolated { run(SystemTask(task)) }
+        }
+        guard registered else { throw BGTaskScheduler.Error(.notPermitted) }
+        let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: subtitle)
+        // She tapped Make: now or not at all, never later.
+        request.strategy = .fail
+        try BGTaskScheduler.shared.submit(request)
+    }
+}
+
+@MainActor
+private final class SystemTask: BackgroundTaskHandle {
+    private let task: BGContinuedProcessingTask
+    var onExpire: (() -> Void)?
+    var progress: Progress { task.progress }
+
+    init(_ task: BGContinuedProcessingTask) {
+        self.task = task
+        task.expirationHandler = { [weak self] in
+            DispatchQueue.main.async { self?.onExpire?() }
+        }
+    }
+
+    func show(title: String, subtitle: String) { task.updateTitle(title, subtitle: subtitle) }
+    func complete(success: Bool) { task.setTaskCompleted(success: success) }
+}

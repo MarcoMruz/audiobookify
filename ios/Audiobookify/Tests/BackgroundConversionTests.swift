@@ -1,0 +1,80 @@
+import XCTest
+@testable import Audiobookify
+
+@MainActor
+final class BackgroundConversionTests: XCTestCase {
+    private let a = BackgroundStatus(title: "Making “A”", subtitle: "1 more waiting", completed: 0)
+    private let a2 = BackgroundStatus(title: "Making “A”", subtitle: "1 more waiting", completed: 400)
+    private let b = BackgroundStatus(title: "Making “B”", subtitle: "", completed: 100)
+
+    func testOneTaskForTheWholeBatch() {
+        let scheduler = FakeScheduler()
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        background.update(a2, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts, ["Making “A”"])
+        XCTAssertEqual(scheduler.handles[0].progress.completedUnitCount, 400)
+        XCTAssertEqual(scheduler.handles[0].progress.totalUnitCount, 1000)
+    }
+
+    func testTheNextBookKeepsTheSameTask() {
+        let scheduler = FakeScheduler()
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        background.update(b, appActive: false, lastSucceeded: true)
+        XCTAssertEqual(scheduler.starts.count, 1)
+        XCTAssertEqual(scheduler.handles[0].shown.last, "Making “B”")
+        XCTAssertEqual(scheduler.handles[0].progress.completedUnitCount, 100)
+    }
+
+    func testNothingLeftEndsTheTaskWithTheLastResult() {
+        let scheduler = FakeScheduler()
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        background.update(nil, appActive: false, lastSucceeded: true)
+        XCTAssertEqual(scheduler.handles[0].completed, true)
+    }
+
+    func testNoTaskCanStartFromTheBackground() {
+        let scheduler = FakeScheduler()
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: false, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts, [])
+    }
+
+    func testExpiryPausesAndTheNextVisitStartsAgain() {
+        let scheduler = FakeScheduler()
+        var expired = 0
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: { expired += 1 })
+        background.update(a, appActive: true, lastSucceeded: false)
+        scheduler.handles[0].onExpire?()
+        XCTAssertEqual(expired, 1)
+        XCTAssertEqual(scheduler.handles[0].completed, false)
+        background.update(a, appActive: false, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts.count, 1, "not from the background")
+        background.update(a, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts.count, 2)
+    }
+
+    func testARefusedStartIsTriedAgainNextTime() {
+        let scheduler = FakeScheduler()
+        scheduler.refuses = true
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        scheduler.refuses = false
+        background.update(a2, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts.count, 1)
+    }
+
+    func testATaskOnItsWayIsNotAskedForTwice() {
+        let scheduler = FakeScheduler()
+        scheduler.launchesLater = true
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        background.update(a2, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.starts.count, 1)
+        scheduler.launch()
+        background.update(b, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.handles[0].shown.last, "Making “B”")
+    }
+}
