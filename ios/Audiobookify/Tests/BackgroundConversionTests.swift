@@ -92,4 +92,16 @@ final class BackgroundConversionTests: XCTestCase {
         background.update(b, appActive: true, lastSucceeded: false)
         XCTAssertEqual(scheduler.handles[0].shown.last, "Making “B”")
     }
+
+    func testTheBarKeepsMovingBetweenReports() {
+        let scheduler = FakeScheduler()
+        var now = 0.0
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {}, clock: { now })
+        background.update(BackgroundStatus(title: "A", subtitle: "", completed: 1_000), appActive: true, lastSucceeded: false)
+        now = 30
+        background.update(BackgroundStatus(title: "A", subtitle: "", completed: 1_300), appActive: false, lastSucceeded: false)
+        now = 40
+        background.tick()
+        XCTAssertEqual(scheduler.handles[0].progress.completedUnitCount, 1_400)
+    }
 }

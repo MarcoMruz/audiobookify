@@ -26,6 +26,7 @@
 		433C86F685B48B5ED723013F /* SwipeToSkip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87BF3FE8FD986B4778A54A82 /* SwipeToSkip.swift */; };
 		4843181EEF6076C572FC1780 /* ListeningScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */; };
 		4982D934D2E1410FFEEB1738 /* ConversionNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */; };
+		4A97C831F03C8F86EE9B951E /* ProgressNudgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D6FA287EFDA9CCF238A372E8 /* ProgressNudgeTests.swift */; };
 		4B87F5270FA49310958FC7D9 /* AppModelCloudTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */; };
 		5F624A73438F459BC85D317D /* AudiobookifyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5138F643538029B2352D6D79 /* AudiobookifyKit */; };
 		627853DA718F8133FB252549 /* TabsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06835EE712C59ED0B27C2A2F /* TabsTests.swift */; };
@@ -41,6 +42,7 @@
 		9D6F9BBFA8347DB5F4DF3D11 /* BookScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */; };
 		A044DD38E8A047B85C1B9105 /* JobRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */; };
 		A41EAC85D42208AEE68CAF94 /* SwipeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E29331CBFB813DAFCDF113E /* SwipeTests.swift */; };
+		A4B9E405C445BB22EF0E8AEA /* ProgressNudge.swift in Sources */ = {isa = PBXBuildFile; fileRef = A66EB507519E43DECB12CD6F /* ProgressNudge.swift */; };
 		A661A51E8322600E31E4341E /* PendingJobsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = DE13A8A5F7178C62D7BF395F /* PendingJobsTests.swift */; };
 		A702C3B14AD13524A2BA5975 /* AppModelSetupTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CB1E7D87FE02C3389CB7A0E /* AppModelSetupTests.swift */; };
 		AEB919213516D92DC0F1464B /* BackgroundConversionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268331854D920E76A6C2CBD9 /* BackgroundConversionTests.swift */; };
@@ -129,6 +131,7 @@
 		9ED8908BEA08F6801BD763BE /* AudiobookifyUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AudiobookifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		A42F227084260C57D99D007B /* NoticeTargetTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NoticeTargetTests.swift; sourceTree = "<group>"; };
 		A43074E3FF5F4BFEF96DB256 /* Audiobookify.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Audiobookify.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A66EB507519E43DECB12CD6F /* ProgressNudge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressNudge.swift; sourceTree = "<group>"; };
 		A748F8FEFFF05EFFBB7385AD /* JoinedBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JoinedBookTests.swift; sourceTree = "<group>"; };
 		A79C8C7651375F283768B92C /* BackgroundProgress.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundProgress.swift; sourceTree = "<group>"; };
 		A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryView.swift; sourceTree = "<group>"; };
@@ -143,6 +146,7 @@
 		CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionNotices.swift; sourceTree = "<group>"; };
 		D43E775454CF3B2C1DC631C5 /* LastingBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastingBindingTests.swift; sourceTree = "<group>"; };
 		D45A00988A0A88AC49321E70 /* kit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = kit; path = ../../kit; sourceTree = SOURCE_ROOT; };
+		D6FA287EFDA9CCF238A372E8 /* ProgressNudgeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgressNudgeTests.swift; sourceTree = "<group>"; };
 		DCA59E2E144358EB5D18638F /* NowPlayingBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBarTests.swift; sourceTree = "<group>"; };
 		DE13A8A5F7178C62D7BF395F /* PendingJobsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PendingJobsTests.swift; sourceTree = "<group>"; };
 		DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePlayerTests.swift; sourceTree = "<group>"; };
@@ -188,6 +192,7 @@
 				CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */,
 				63037B7A2D7E40FD3AF31572 /* NoticePlan.swift */,
 				AD4AB119D4D7FF67BF3D3FAA /* PendingJobs.swift */,
+				A66EB507519E43DECB12CD6F /* ProgressNudge.swift */,
 			);
 			path = Background;
 			sourceTree = "<group>";
@@ -296,6 +301,7 @@
 				4E27FAFDB7D7CC7046A8D76C /* NowPlayingTests.swift */,
 				DE13A8A5F7178C62D7BF395F /* PendingJobsTests.swift */,
 				DEFF124651CB4CB39AC0F2E6 /* PhonePlayerTests.swift */,
+				D6FA287EFDA9CCF238A372E8 /* ProgressNudgeTests.swift */,
 				7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */,
 				CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */,
 				79614144CCDCCAE9575CF62A /* ScreenSnapshots.swift */,
@@ -441,6 +447,7 @@
 				0A8A127112D9B6E51CACB3E4 /* NowPlayingTests.swift in Sources */,
 				A661A51E8322600E31E4341E /* PendingJobsTests.swift in Sources */,
 				0FD45858533C2DBB7134A1BF /* PhonePlayerTests.swift in Sources */,
+				4A97C831F03C8F86EE9B951E /* ProgressNudgeTests.swift in Sources */,
 				FDC864B9B8FEA488C398AF23 /* RealConversionTests.swift in Sources */,
 				B5620F272245167EB0E21A26 /* ReviewFixTests.swift in Sources */,
 				8A9E085E0BBCC81572725289 /* ScreenSnapshots.swift in Sources */,
@@ -487,6 +494,7 @@
 				2267CFA27A1FC1DA106C086F /* PendingJobs.swift in Sources */,
 				B38187C57E32C241B545C16B /* PhonePlayer.swift in Sources */,
 				80D28E52C3345C8925DD9E70 /* PlayerSheet.swift in Sources */,
+				A4B9E405C445BB22EF0E8AEA /* ProgressNudge.swift in Sources */,
 				BDA7D051BE08E080F895B058 /* RootView.swift in Sources */,
 				EB78C62F5160C34824039A2B /* SearchField.swift in Sources */,
 				F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */,

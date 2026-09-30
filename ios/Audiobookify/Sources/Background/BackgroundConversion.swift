@@ -31,11 +31,22 @@ final class BackgroundConversion {
     /// iOS said no: asked again on her next visit, not on every progress report.
     private var refused = false
     private var lastMoved = Date()
+    private var nudge = ProgressNudge()
+    private let clock: () -> Double
+    private var heartbeat: Timer?
     private var latest: (status: BackgroundStatus?, succeeded: Bool) = (nil, false)
 
-    init(scheduler: BackgroundScheduling, onExpired: @escaping () -> Void) {
+    init(scheduler: BackgroundScheduling, onExpired: @escaping () -> Void,
+         clock: @escaping () -> Double = { Date().timeIntervalSinceReferenceDate }) {
         self.scheduler = scheduler
         self.onExpired = onExpired
+        self.clock = clock
+    }
+
+    /// Every few seconds while a task runs, so iOS never sees the bar stand still.
+    func tick() {
+        guard let task else { return }
+        task.progress.completedUnitCount = nudge.shown(at: clock())
     }
 
     func update(_ status: BackgroundStatus?, appActive: Bool, lastSucceeded: Bool) {
@@ -50,6 +61,7 @@ final class BackgroundConversion {
         guard let task else { return }
         guard let status = latest.status else {
             task.onExpire = nil
+            stopHeartbeat()
             backgroundLog.info("task completed, success \(self.latest.succeeded)")
             task.complete(success: latest.succeeded)
             self.task = nil
@@ -61,7 +73,8 @@ final class BackgroundConversion {
             backgroundLog.info("progress \(status.completed / 10_000) %, thermal \(ProcessInfo.processInfo.thermalState.rawValue)")
         }
         if status.completed != task.progress.completedUnitCount { lastMoved = Date() }
-        task.progress.completedUnitCount = status.completed
+        nudge.report(status.completed, at: clock())
+        task.progress.completedUnitCount = nudge.shown(at: clock())
     }
 
     private func start(_ status: BackgroundStatus) {
@@ -80,16 +93,26 @@ final class BackgroundConversion {
         }
     }
 
+    private func stopHeartbeat() {
+        heartbeat?.invalidate()
+        heartbeat = nil
+    }
+
     private func arrived(_ handle: BackgroundTaskHandle) {
         backgroundLog.info("task running")
         onItsWay = false
         task = handle
+        nudge = ProgressNudge()
+        heartbeat = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.tick() }
+        }
         // Holds the handle itself: once the task is dropped below, nothing else may.
         handle.onExpire = { [weak self] in
             let info = ProcessInfo.processInfo
             let quiet = Int(Date().timeIntervalSince(self?.lastMoved ?? .distantPast))
             backgroundLog.error("task expired by iOS at \(handle.progress.completedUnitCount)/\(handle.progress.totalUnitCount), thermal \(info.thermalState.rawValue), low power \(info.isLowPowerModeEnabled), last progress \(quiet)s ago")
             handle.onExpire = nil
+            self?.stopHeartbeat()
             if self?.task === handle { self?.task = nil }
             self?.onExpired()
             handle.complete(success: false)
