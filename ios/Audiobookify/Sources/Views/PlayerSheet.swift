@@ -3,7 +3,7 @@ import SwiftUI
 
 /// The full player, after the calm players of the listening apps: the cover on its
 /// own colour, the chapter and the book, the time played and left, and one big
-/// pause between fifteen seconds back and on.
+/// pause between fifteen seconds back and on. The cover swipes like the bar below.
 struct PlayerSheet: View {
     @Bindable var model: AppModel
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +17,9 @@ struct PlayerSheet: View {
                 top(book)
                 Spacer(minLength: 8)
                 CoverArt(book: book, size: 300)
+                    .swipeToSkip { direction in Task { await model.swipe(direction) } }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("playerCover")
                 Spacer(minLength: 8)
                 titles(book)
                 progress
@@ -52,6 +55,7 @@ struct PlayerSheet: View {
         VStack(alignment: .leading, spacing: 4) {
             Text(book.title).font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
             Text(player.queue.currentMark?.title ?? "").font(.title2.weight(.semibold)).lineLimit(2)
+                .accessibilityIdentifier("playerChapter")
             Text(book.author).font(.body).foregroundStyle(.secondary).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)

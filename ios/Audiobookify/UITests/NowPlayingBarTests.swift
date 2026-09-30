@@ -51,4 +51,32 @@ final class NowPlayingBarTests: XCTestCase {
         bar.swipeRight()
         XCTAssertTrue(bar.staticTexts["Kapitola XIV"].waitForExistence(timeout: 3), "swiping right goes back a chapter")
     }
+
+    func testSwipingTheCoverInThePlayerMovesBetweenChapters() throws {
+        let app = XCUIApplication()
+        app.launch()
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ukážka novej verzie")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 20))
+        book.tap()
+        let chapter = app.buttons.matching(NSPredicate(format: "label CONTAINS %@", "Kapitola XIV")).firstMatch
+        XCTAssertTrue(chapter.waitForExistence(timeout: 5))
+        chapter.tap()
+        let bar = app.otherElements["nowPlayingBar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        let cover = app.descendants(matching: .any)["playerCover"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 5), "the full player opens")
+        // The book page behind lists every chapter, so only the player's own title counts.
+        let playing = app.staticTexts["playerChapter"]
+        func shows(_ title: String) -> Bool {
+            let named = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", title), object: playing)
+            return XCTWaiter.wait(for: [named], timeout: 3) == .completed
+        }
+        XCTAssertEqual(playing.label, "Kapitola XIV")
+        cover.swipeLeft()
+        XCTAssertTrue(shows("Kapitola XV"), "swiping the cover left goes to the next chapter")
+        cover.swipeRight()
+        XCTAssertTrue(shows("Kapitola XIV"), "swiping it right goes back a chapter")
+        XCTAssertTrue(app.buttons["Back 15 seconds"].exists, "the player stays open")
+    }
 }
