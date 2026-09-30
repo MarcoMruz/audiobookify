@@ -5,7 +5,7 @@ import XCTest
 final class BackgroundPlanTests: XCTestCase {
     func testTheRunningBookIsNamedWithItsProgress() {
         XCTAssertEqual(BackgroundProgress.status(making: "Malý princ", fraction: 0.5, nextTitle: nil, waitingAfter: 2),
-                       BackgroundStatus(title: "Making “Malý princ”", subtitle: "2 more waiting", completed: 500))
+                       BackgroundStatus(title: "Making “Malý princ”", subtitle: "2 more waiting", completed: 500_000))
     }
 
     func testABookNotYetReportingStartsAtNothing() {
@@ -22,7 +22,7 @@ final class BackgroundPlanTests: XCTestCase {
     }
 
     func testProgressStaysInRange() {
-        XCTAssertEqual(BackgroundProgress.status(making: "A", fraction: 1.3, nextTitle: nil, waitingAfter: 0)?.completed, 1000)
+        XCTAssertEqual(BackgroundProgress.status(making: "A", fraction: 1.3, nextTitle: nil, waitingAfter: 0)?.completed, 1_000_000)
         XCTAssertEqual(BackgroundProgress.status(making: "A", fraction: -1, nextTitle: nil, waitingAfter: 0)?.completed, 0)
     }
 
@@ -50,5 +50,14 @@ final class BackgroundPlanTests: XCTestCase {
         let paused = Notice.paused(title: "M")
         XCTAssertEqual([paused.heading, paused.body], ["Paused making “M”.", "Open Audiobookify to carry on."])
         XCTAssertEqual(Notice.failed(title: "M", message: "No text.", suggestion: "Try another.").heading, "Couldn't make “M”.")
+    }
+
+    func testEveryReportMovesTheBar() {
+        // iOS ends a task whose progress stands still; a long book moves 0.07 % a report.
+        let before = BackgroundProgress.status(making: "A", fraction: 0.0696, nextTitle: nil, waitingAfter: 0)?.completed
+        let after = BackgroundProgress.status(making: "A", fraction: 0.0704, nextTitle: nil, waitingAfter: 0)?.completed
+        XCTAssertNotEqual(before, after)
+        XCTAssertNotEqual(BackgroundProgress.status(making: "A", fraction: 0.06960, nextTitle: nil, waitingAfter: 0)?.completed,
+                          BackgroundProgress.status(making: "A", fraction: 0.06961, nextTitle: nil, waitingAfter: 0)?.completed)
     }
 }

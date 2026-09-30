@@ -14,7 +14,7 @@ final class BackgroundConversionTests: XCTestCase {
         background.update(a2, appActive: true, lastSucceeded: false)
         XCTAssertEqual(scheduler.starts, ["Making “A”"])
         XCTAssertEqual(scheduler.handles[0].progress.completedUnitCount, 400)
-        XCTAssertEqual(scheduler.handles[0].progress.totalUnitCount, 1000)
+        XCTAssertEqual(scheduler.handles[0].progress.totalUnitCount, BackgroundStatus.total)
     }
 
     func testTheNextBookKeepsTheSameTask() {

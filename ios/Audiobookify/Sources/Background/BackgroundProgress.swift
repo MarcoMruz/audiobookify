@@ -2,7 +2,9 @@ import AudiobookifyKit
 
 /// What iOS's own progress for the batch says.
 struct BackgroundStatus: Equatable {
-    static let total: Int64 = 1000
+    /// Fine enough that every report moves it: iOS ends a task whose progress stands still,
+    /// and in the background a long book moves about 0.07 % a report.
+    static let total: Int64 = 1_000_000
     let title: String
     let subtitle: String
     let completed: Int64

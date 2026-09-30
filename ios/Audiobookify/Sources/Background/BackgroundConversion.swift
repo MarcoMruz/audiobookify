@@ -1,5 +1,9 @@
 import BackgroundTasks
 import Foundation
+import os
+
+/// What the background work did, for Console and a device log.
+let backgroundLog = Logger(subsystem: "com.marcomruz.audiobookify", category: "background")
 
 @MainActor
 protocol BackgroundTaskHandle: AnyObject {
@@ -26,6 +30,7 @@ final class BackgroundConversion {
     private var onItsWay = false
     /// iOS said no: asked again on her next visit, not on every progress report.
     private var refused = false
+    private var lastMoved = Date()
     private var latest: (status: BackgroundStatus?, succeeded: Bool) = (nil, false)
 
     init(scheduler: BackgroundScheduling, onExpired: @escaping () -> Void) {
@@ -45,12 +50,17 @@ final class BackgroundConversion {
         guard let task else { return }
         guard let status = latest.status else {
             task.onExpire = nil
+            backgroundLog.info("task completed, success \(self.latest.succeeded)")
             task.complete(success: latest.succeeded)
             self.task = nil
             return
         }
         task.show(title: status.title, subtitle: status.subtitle)
         task.progress.totalUnitCount = BackgroundStatus.total
+        if status.completed / 10_000 != task.progress.completedUnitCount / 10_000 {
+            backgroundLog.info("progress \(status.completed / 10_000) %, thermal \(ProcessInfo.processInfo.thermalState.rawValue)")
+        }
+        if status.completed != task.progress.completedUnitCount { lastMoved = Date() }
         task.progress.completedUnitCount = status.completed
     }
 
@@ -60,7 +70,9 @@ final class BackgroundConversion {
             try scheduler.start(id: Self.prefix + UUID().uuidString, title: status.title, subtitle: status.subtitle) { [weak self] handle in
                 self?.arrived(handle)
             }
+            backgroundLog.info("task requested: \(status.title, privacy: .public)")
         } catch {
+            backgroundLog.error("task refused: \(String(describing: error), privacy: .public)")
             // Refused (iOS is busy, or it is not allowed here): the book still converts
             // while she is in the app, and the next change tries again.
             onItsWay = false
@@ -69,10 +81,14 @@ final class BackgroundConversion {
     }
 
     private func arrived(_ handle: BackgroundTaskHandle) {
+        backgroundLog.info("task running")
         onItsWay = false
         task = handle
         // Holds the handle itself: once the task is dropped below, nothing else may.
         handle.onExpire = { [weak self] in
+            let info = ProcessInfo.processInfo
+            let quiet = Int(Date().timeIntervalSince(self?.lastMoved ?? .distantPast))
+            backgroundLog.error("task expired by iOS at \(handle.progress.completedUnitCount)/\(handle.progress.totalUnitCount), thermal \(info.thermalState.rawValue), low power \(info.isLowPowerModeEnabled), last progress \(quiet)s ago")
             handle.onExpire = nil
             if self?.task === handle { self?.task = nil }
             self?.onExpired()

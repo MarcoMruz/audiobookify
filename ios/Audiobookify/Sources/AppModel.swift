@@ -92,6 +92,7 @@ final class AppModel {
     /// iOS ended the background task. Away from the app the book is paused and she is
     /// told now, before iOS suspends the app; in the app it simply carries on.
     private func expired() {
+        backgroundLog.info("expired while \(self.isActive ? "in the app" : "away", privacy: .public)")
         guard !isActive else { backgroundChanged(); return }
         let title = queue.current?.title
         queue.pause()
@@ -99,6 +100,7 @@ final class AppModel {
     }
 
     private func ended(_ title: String, _ state: ConversionQueue.State) {
+        backgroundLog.info("book ended: \(String(describing: state), privacy: .public), app active \(self.isActive)")
         lastSucceeded = { if case .done = state { return true }; return false }()
         if let notice = NoticePlan.notice(after: state, title: title, appActive: isActive) { notices.send(notice) }
     }
