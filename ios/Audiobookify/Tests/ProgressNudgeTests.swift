@@ -40,4 +40,15 @@ final class ProgressNudgeTests: XCTestCase {
         nudge.report(0, at: 40)
         XCTAssertEqual(nudge.shown(at: 45), 0)
     }
+
+    func testAResumedBooksJumpIsNotTakenForSpeed() {
+        // Seen on the phone: 0 %, then straight to the checkpoint's 19 %, pushed the bar to 58 %,
+        // where it stood still until iOS ended the task.
+        var nudge = ProgressNudge()
+        nudge.report(0, at: 0)
+        nudge.report(190_000, at: 0.3)
+        XCTAssertEqual(nudge.shown(at: 10), 190_000)
+        nudge.report(190_700, at: 5)
+        XCTAssertEqual(nudge.shown(at: 10), 191_444, "moves at the speed seen since the jump")
+    }
 }
