@@ -81,4 +81,38 @@ final class ChapterRendererTests: XCTestCase {
         do { try await task.value; XCTFail("expected cancellation") } catch { XCTAssertTrue(error is CancellationError) }
         s.remove()
     }
+
+    private let three = PlannedChapter(title: "Úvod", chunks: [
+        Chunk(text: "Prvá veta.", endsSentence: true, endsParagraph: true),
+        Chunk(text: "Druhá veta.", endsSentence: true, endsParagraph: true),
+        Chunk(text: "Tretia veta.", endsSentence: true, endsParagraph: true)])
+
+    func testResumingSkipsTheChunksAlreadySpoken() async throws {
+        let narrator = CountingNarrator(), s = try spool()
+        var reached: [Int] = []
+        try await ChapterRenderer.render(three, language: "sk", narrator: narrator, lengthScale: 1, into: s,
+                                         from: 2, spoken: { _ in }, reached: { reached.append($0) })
+        XCTAssertEqual(ChapterRenderer.chunkCount(three), 4)
+        XCTAssertEqual(narrator.said, [Speech.speak("Druhá veta.", language: "sk"), Speech.speak("Tretia veta.", language: "sk")])
+        XCTAssertEqual(reached, [2, 3])
+        s.remove()
+    }
+
+    func testResumingAtTheStartOfAChapterSaysItsTitle() async throws {
+        let narrator = CountingNarrator(), s = try spool()
+        var reached: [Int] = []
+        try await ChapterRenderer.render(three, language: "sk", narrator: narrator, lengthScale: 1, into: s,
+                                         from: 0, spoken: { _ in }, reached: { reached.append($0) })
+        XCTAssertEqual(narrator.said.first, Speech.speak("Úvod.", language: "sk"))
+        XCTAssertEqual(reached, [0, 1, 2, 3])
+        s.remove()
+    }
+
+    func testAChapterAlreadyAllSpokenSaysNothing() async throws {
+        let narrator = CountingNarrator(), s = try spool()
+        try await ChapterRenderer.render(three, language: "sk", narrator: narrator, lengthScale: 1, into: s,
+                                         from: 4, spoken: { _ in })
+        XCTAssertEqual(narrator.said, [])
+        s.remove()
+    }
 }
