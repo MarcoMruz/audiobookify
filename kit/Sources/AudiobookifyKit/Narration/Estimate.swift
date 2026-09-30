@@ -10,11 +10,15 @@ public struct ReadingProgress: Equatable, Sendable {
     public let charactersDone: Int
     public let charactersTotal: Int
     public let elapsedSeconds: Double
+    /// Characters already done when this run began: a resumed book's rate counts only
+    /// what was spoken since, or time left would be far too hopeful.
+    public let charactersAtStart: Int
 
-    public init(charactersDone: Int, charactersTotal: Int, elapsedSeconds: Double) {
+    public init(charactersDone: Int, charactersTotal: Int, elapsedSeconds: Double, charactersAtStart: Int = 0) {
         self.charactersDone = charactersDone
         self.charactersTotal = charactersTotal
         self.elapsedSeconds = elapsedSeconds
+        self.charactersAtStart = charactersAtStart
     }
 
     public var fraction: Double {
@@ -24,10 +28,11 @@ public struct ReadingProgress: Equatable, Sendable {
 
     /// Nil until there is enough evidence for an honest guess.
     public var secondsRemaining: Double? {
-        guard charactersDone > 0, charactersTotal > 0,
+        let since = charactersDone - charactersAtStart
+        guard since > 0, charactersTotal > 0,
               elapsedSeconds >= Self.minSecondsForEstimate,
-              fraction >= Self.minFractionForEstimate else { return nil }
-        let rate = Double(charactersDone) / elapsedSeconds
+              Double(since) / Double(charactersTotal) >= Self.minFractionForEstimate else { return nil }
+        let rate = Double(since) / elapsedSeconds
         guard rate > 0 else { return nil }
         return max(0, Double(charactersTotal - charactersDone) / rate)
     }

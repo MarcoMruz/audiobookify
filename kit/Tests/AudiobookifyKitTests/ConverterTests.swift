@@ -100,7 +100,8 @@ final class ConverterTests: XCTestCase {
         XCTAssertEqual(seen.map(\.fraction), seen.map(\.fraction).sorted())
     }
 
-    func testCancellingLeavesNothingBehind() async throws {
+    /// Nothing she can see; only the hidden work, so a paused book carries on from it.
+    func testCancellingLeavesOnlyTheHiddenWork() async throws {
         let narrator = ToneNarrator(); narrator.failAfter = 3
         do {
             _ = try await converter(narrator).convert(
@@ -109,7 +110,7 @@ final class ConverterTests: XCTestCase {
             XCTFail("expected cancellation")
         } catch { XCTAssertTrue(error is CancellationError) }
         XCTAssertEqual(try visible().filter { !$0.hasPrefix(".") }, [])
-        XCTAssertEqual(try visible(), [])
+        XCTAssertEqual(try visible(), [LibraryNames.workingFolderName(bookTitle: book().title, jobID: "job1")])
     }
 
     func testAFailedWriteLeavesNothingBehind() async throws {

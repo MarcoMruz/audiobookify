@@ -83,15 +83,20 @@ public final class Converter {
 
         let working = workingRoot.appendingPathComponent(
             LibraryNames.workingFolderName(bookTitle: book.title, jobID: jobID))
-        defer { try? FileManager.default.removeItem(at: working) }
+        let built = working.appendingPathComponent("book")
+        let pcm = working.appendingPathComponent("pcm")
+        let shape = plan.chapters.map(ChapterRenderer.chunkCount)
         do {
-            let built = working.appendingPathComponent("book")
-            let pcm = working.appendingPathComponent("pcm")
-            try? FileManager.default.removeItem(at: working)
+            // A paused run's work is kept; anything else there is stale and goes.
+            let start = ResumeFile.read(working, fitting: shape).flatMap {
+                Self.backedByDisk($0, plan: plan, singleFile: request.singleFile, built: built, pcm: pcm) ? $0 : nil
+            }
+            if start == nil { try? FileManager.default.removeItem(at: working) }
             try FileManager.default.createDirectory(at: built, withIntermediateDirectories: true)
             try FileManager.default.createDirectory(at: pcm, withIntermediateDirectories: true)
 
             let spoken = try await speak(plan, book: book, voice: voice, speed: request.speed, into: pcm,
+                                         from: start, checkpoints: working, shape: shape,
                                          progress: progress,
                                          // Chapter files are made as each chapter ends, so only one
                                          // chapter's samples are ever on disk.
@@ -116,19 +121,42 @@ public final class Converter {
             }
 
             let folder = try Publisher.publish(built, into: library, name: LibraryNames.slug(book.title))
+            try? FileManager.default.removeItem(at: working)
             progress(ConversionProgress(fraction: 1, secondsRemaining: 0,
                                         message: plan.chapters.last.map { "Reading \($0.title)" } ?? "Reading"))
             return ConvertedBook(folder: folder, files: names.map { folder.appendingPathComponent($0) },
                                  manifest: manifest)
         } catch let error as CancellationError {
+            // Paused or stopped: the work stays, so the next run carries on from it.
             throw error
         } catch let error as PlainError {
+            try? FileManager.default.removeItem(at: working)
             throw error
         } catch is AudioWriteError, is CocoaError, is POSIXError {
+            try? FileManager.default.removeItem(at: working)
             throw ConversionError.audioNotSaved
         } catch {
+            try? FileManager.default.removeItem(at: working)
             throw ConversionError.unexpected
         }
+    }
+
+    /// Whether the files a checkpoint relies on are still there.
+    private static func backedByDisk(_ point: ResumePoint, plan: (chapters: [PlannedChapter], totalCharacters: Int),
+                                     singleFile: Bool, built: URL, pcm: URL) -> Bool {
+        let fm = FileManager.default
+        let finishedHere = (0..<point.chapter).allSatisfy { index in
+            singleFile
+                ? fm.fileExists(atPath: spoolURL(pcm, index).path)
+                : fm.fileExists(atPath: built.appendingPathComponent(
+                    LibraryNames.chapterFileName(index: index + 1, title: plan.chapters[index].title)).path)
+        }
+        let size = (try? fm.attributesOfItem(atPath: spoolURL(pcm, point.chapter).path)[.size] as? Int) ?? 0
+        return finishedHere && (point.samples == 0 || size >= point.samples * MemoryLayout<Int16>.size)
+    }
+
+    private static func spoolURL(_ folder: URL, _ index: Int) -> URL {
+        folder.appendingPathComponent(String(format: "%03d.pcm", index + 1))
     }
 
     /// Anything that is neither plain nor a cancel becomes "something unexpected" (sidecar.py).
@@ -137,32 +165,53 @@ public final class Converter {
         catch let error as PlainError { throw error } catch { throw ConversionError.unexpected }
     }
 
-    /// Speaks every chapter. With `finished`, each spool is handed over and deleted as its
-    /// chapter ends; without it, the spools are kept and returned for the joined file.
+    /// Speaks every chapter, from `start` on. With `finished`, each spool is handed over
+    /// and deleted as its chapter ends; without it, the spools are kept and returned for
+    /// the joined file. After every chunk a checkpoint says how far it got.
     private func speak(_ plan: (chapters: [PlannedChapter], totalCharacters: Int), book: Book, voice: Narrator,
-                       speed: SpeedPreset, into folder: URL, progress: @escaping (ConversionProgress) -> Void,
+                       speed: SpeedPreset, into folder: URL, from start: ResumePoint?, checkpoints working: URL,
+                       shape: [Int], progress: @escaping (ConversionProgress) -> Void,
                        finished: ((Int, PCMSpool) async throws -> Void)?) async throws
                        -> (spools: [PCMSpool], seconds: [Double]) {
         let started = clock()
+        let atStart = start?.characters ?? 0
         var lastReport = -Double.infinity
-        var done = 0
-        var spools: [PCMSpool] = []
-        var seconds: [Double] = []
+        var done = atStart
+        var seconds = start?.finished ?? []
+        let first = start?.chapter ?? 0
+        // One file: the chapters already made are kept whole, and measured again.
+        var spools: [PCMSpool] = try finished != nil ? [] : (0..<first).map { index in
+            let url = Self.spoolURL(folder, index)
+            let size = (try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int) ?? 0
+            let spool = try PCMSpool.reopen(url: url, sampleRate: voice.sampleRate, keeping: size / MemoryLayout<Int16>.size)
+            try spool.finish()
+            return spool
+        }
         // Sequential on purpose: one chapter after another, each awaiting the voice.
-        for (index, chapter) in plan.chapters.enumerated() {
-            let spool = try PCMSpool(url: folder.appendingPathComponent(String(format: "%03d.pcm", index + 1)),
-                                     sampleRate: voice.sampleRate)
+        for (index, chapter) in plan.chapters.enumerated().dropFirst(first) {
+            let url = Self.spoolURL(folder, index)
+            let resuming = index == start?.chapter ? start : nil
+            let spool = try resuming.map { point in
+                point.samples == 0 && point.position == 0
+                    ? try PCMSpool(url: url, sampleRate: voice.sampleRate)
+                    : try PCMSpool.reopen(url: url, sampleRate: voice.sampleRate, keeping: point.samples)
+            } ?? PCMSpool(url: url, sampleRate: voice.sampleRate)
             try await ChapterRenderer.render(chapter, language: book.language, narrator: voice,
-                                             lengthScale: speed.lengthScale, into: spool) { characters in
+                                             lengthScale: speed.lengthScale, into: spool,
+                                             from: resuming?.position ?? 0, spoken: { characters in
                 done += characters
                 let now = self.clock()
                 guard now - lastReport >= Self.progressInterval else { return }
                 lastReport = now
                 let reading = ReadingProgress(charactersDone: done, charactersTotal: plan.totalCharacters,
-                                              elapsedSeconds: now - started)
+                                              elapsedSeconds: now - started, charactersAtStart: atStart)
                 progress(ConversionProgress(fraction: reading.fraction, secondsRemaining: reading.secondsRemaining,
                                             message: "Reading \(chapter.title)"))
-            }
+            }, reached: { position in
+                // A lost checkpoint costs only resume precision, never the book.
+                try? ResumeFile.write(ResumePoint(finished: seconds, chapter: index, position: position + 1,
+                                                  samples: spool.sampleCount, characters: done, shape: shape), to: working)
+            })
             try spool.finish()
             seconds.append(spool.seconds)
             if let finished {
@@ -170,6 +219,10 @@ public final class Converter {
                 try await finished(index, spool)
             } else {
                 spools.append(spool)
+            }
+            if index + 1 < shape.count {
+                try? ResumeFile.write(ResumePoint(finished: seconds, chapter: index + 1, position: 0, samples: 0,
+                                                  characters: done, shape: shape), to: working)
             }
         }
         return (spools, seconds)

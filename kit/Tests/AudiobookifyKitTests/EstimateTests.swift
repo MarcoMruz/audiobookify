@@ -20,4 +20,11 @@ final class EstimateTests: XCTestCase {
     func testTimeLeftIsWordedAsTheMacWordsIt() {
         for c in ref.humanise { XCTAssertEqual(Estimate.humanise(c.seconds), c.out, "\(String(describing: c.seconds))") }
     }
+
+    func testTimeLeftCountsOnlyWhatWasSpokenSinceTheResume() {
+        // 500 of 1000 were done before; 100 more in 10 s is 10 a second, so 40 s left.
+        let resumed = ReadingProgress(charactersDone: 600, charactersTotal: 1000, elapsedSeconds: 10, charactersAtStart: 500)
+        XCTAssertEqual(resumed.fraction, 0.6)
+        XCTAssertEqual(resumed.secondsRemaining ?? -1, 40, accuracy: 0.001)
+    }
 }
