@@ -127,6 +127,13 @@ final class AppModel {
         }
     }
 
+    /// A tap on "ready": the book plays once the library lists it.
+    func playFromNotice(_ folder: String) async {
+        let book = await NoticeTap.book(folder: folder, library: { library },
+                                        wait: { try? await Task.sleep(for: .milliseconds(500)) })
+        if let book { await play(book) }
+    }
+
     func removeDownload(_ book: LibraryBook) {
         do { try evict(book) } catch { problem = Problem(CloudProblem.downloadFailed) }
         watcher.refresh()

@@ -1,10 +1,13 @@
 import AudiobookifyKit
 import SwiftUI
+import UserNotifications
 
 @main
 struct AudiobookifyApp: App {
     @State private var model: AppModel?
     @State private var opens = PendingOpens()
+    @State private var taps = PendingTaps()
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
         WindowGroup {
@@ -17,9 +20,13 @@ struct AudiobookifyApp: App {
                     let made = await Self.makeModel()
                     model = made
                     opens.deliver { url in Task { await made.open(url) } }
+                    let play: (String) -> Void = { folder in Task { await made.playFromNotice(folder) } }
+                    delegate.notices.onTap = { [taps] folder in taps.receive(folder, open: play) }
+                    taps.deliver(play)
                 }
                 // Here, not on a screen that exists only once the app is ready: a book
                 // opened from Mail during the launch animation must not be dropped.
+                .onAppear { if model == nil { delegate.notices.onTap = { [taps] in taps.receive($0, open: nil) } } }
                 .onOpenURL { url in opens.receive(url, open: model.map { made in { url in Task { await made.open(url) } } }) }
             }
         }
@@ -35,6 +42,17 @@ struct AudiobookifyApp: App {
             })
         }.value
         return AppModel(paths: paths, installer: VoiceInstaller(directory: paths.voices), location: location)
+    }
+}
+
+/// The notice delegate is set before launch finishes, or a tap that launched the app is lost.
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    let notices = NoticeDelegate()
+
+    func application(_ application: UIApplication,
+                     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        UNUserNotificationCenter.current().delegate = notices
+        return true
     }
 }
 

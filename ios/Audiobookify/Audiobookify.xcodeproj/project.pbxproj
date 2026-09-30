@@ -24,6 +24,7 @@
 		429A566489E29C1865BB903A /* LibraryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A8FDCF59CE23E13F63EAE682 /* LibraryView.swift */; };
 		433C86F685B48B5ED723013F /* SwipeToSkip.swift in Sources */ = {isa = PBXBuildFile; fileRef = 87BF3FE8FD986B4778A54A82 /* SwipeToSkip.swift */; };
 		4843181EEF6076C572FC1780 /* ListeningScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */; };
+		4982D934D2E1410FFEEB1738 /* ConversionNotices.swift in Sources */ = {isa = PBXBuildFile; fileRef = CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */; };
 		4B87F5270FA49310958FC7D9 /* AppModelCloudTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */; };
 		5F624A73438F459BC85D317D /* AudiobookifyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5138F643538029B2352D6D79 /* AudiobookifyKit */; };
 		627853DA718F8133FB252549 /* TabsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06835EE712C59ED0B27C2A2F /* TabsTests.swift */; };
@@ -34,6 +35,7 @@
 		80D28E52C3345C8925DD9E70 /* PlayerSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BCA5E2FF11DCE94A0BC5540 /* PlayerSheet.swift */; };
 		8A9E085E0BBCC81572725289 /* ScreenSnapshots.swift in Sources */ = {isa = PBXBuildFile; fileRef = 79614144CCDCCAE9575CF62A /* ScreenSnapshots.swift */; };
 		902C1863127F36B9C6F01AE7 /* LookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49B765D3B34C012CFEE55CA9 /* LookTests.swift */; };
+		97BDB733BF6F9D2E6D120CEE /* ConversionNoticesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8807A40E78DA22156561ED0C /* ConversionNoticesTests.swift */; };
 		9D47E76F9B1308DED8962EB0 /* BackgroundPlanTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2BBD7674E16E7573D4359129 /* BackgroundPlanTests.swift */; };
 		9D6F9BBFA8347DB5F4DF3D11 /* BookScreenTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */; };
 		A044DD38E8A047B85C1B9105 /* JobRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */; };
@@ -119,6 +121,7 @@
 		7C076244ECDF69C597E009BA /* AppModelBookTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelBookTests.swift; sourceTree = "<group>"; };
 		7C28291F7C6818E3F8E036E6 /* RealConversionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RealConversionTests.swift; sourceTree = "<group>"; };
 		87BF3FE8FD986B4778A54A82 /* SwipeToSkip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeToSkip.swift; sourceTree = "<group>"; };
+		8807A40E78DA22156561ED0C /* ConversionNoticesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionNoticesTests.swift; sourceTree = "<group>"; };
 		8D747A207FF5A27E3411EE33 /* AppModelCloudTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelCloudTests.swift; sourceTree = "<group>"; };
 		9DFCB84B2AD9AEFD95A370AD /* JobRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JobRow.swift; sourceTree = "<group>"; };
 		9ED8908BEA08F6801BD763BE /* AudiobookifyUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = AudiobookifyUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -134,6 +137,7 @@
 		C6756F7F16E66AC969D0D3FB /* AppModelLibraryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelLibraryTests.swift; sourceTree = "<group>"; };
 		CB0640D8425A045CBB0FF63A /* ReviewFixTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReviewFixTests.swift; sourceTree = "<group>"; };
 		CE750AF4BBE882FEB55C2EC7 /* AudiobookifyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AudiobookifyApp.swift; sourceTree = "<group>"; };
+		CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionNotices.swift; sourceTree = "<group>"; };
 		D43E775454CF3B2C1DC631C5 /* LastingBindingTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LastingBindingTests.swift; sourceTree = "<group>"; };
 		D45A00988A0A88AC49321E70 /* kit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = kit; path = ../../kit; sourceTree = SOURCE_ROOT; };
 		DCA59E2E144358EB5D18638F /* NowPlayingBarTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBarTests.swift; sourceTree = "<group>"; };
@@ -177,6 +181,7 @@
 			children = (
 				36CACB5E80D6415D2188A7C6 /* BackgroundConversion.swift */,
 				A79C8C7651375F283768B92C /* BackgroundProgress.swift */,
+				CEAFDB9A513B10E23367B9FA /* ConversionNotices.swift */,
 				63037B7A2D7E40FD3AF31572 /* NoticePlan.swift */,
 				AD4AB119D4D7FF67BF3D3FAA /* PendingJobs.swift */,
 			);
@@ -276,6 +281,7 @@
 				5AC316E40D2B3B471764130D /* BackgroundFakes.swift */,
 				2BBD7674E16E7573D4359129 /* BackgroundPlanTests.swift */,
 				72DB0186D6025FFF9EF56061 /* BookScreenTests.swift */,
+				8807A40E78DA22156561ED0C /* ConversionNoticesTests.swift */,
 				D43E775454CF3B2C1DC631C5 /* LastingBindingTests.swift */,
 				3138866A24FFC09E5E4B4456 /* LibraryTabsTests.swift */,
 				0C53D5357CB7A357FC0F6873 /* ListeningScreenTests.swift */,
@@ -418,6 +424,7 @@
 				3FB93715C9DE8C4ACCF7556D /* BackgroundFakes.swift in Sources */,
 				9D47E76F9B1308DED8962EB0 /* BackgroundPlanTests.swift in Sources */,
 				9D6F9BBFA8347DB5F4DF3D11 /* BookScreenTests.swift in Sources */,
+				97BDB733BF6F9D2E6D120CEE /* ConversionNoticesTests.swift in Sources */,
 				C46B8541CB42278C70873491 /* LastingBindingTests.swift in Sources */,
 				69D07C917129BE1630B8DB5A /* LibraryTabsTests.swift in Sources */,
 				4843181EEF6076C572FC1780 /* ListeningScreenTests.swift in Sources */,
@@ -457,6 +464,7 @@
 				3EF4AA507EA52AD8F4977947 /* BookView.swift in Sources */,
 				01D2B9983F5624294AD0EB19 /* ChapterPickerView.swift in Sources */,
 				73AF8F2A3A6483A7C88F4438 /* ConfirmView.swift in Sources */,
+				4982D934D2E1410FFEEB1738 /* ConversionNotices.swift in Sources */,
 				3FCAD312634E8C0ABBB77871 /* CoverArt.swift in Sources */,
 				A044DD38E8A047B85C1B9105 /* JobRow.swift in Sources */,
 				314B70E3D784378E4AB1324D /* LastingBinding.swift in Sources */,

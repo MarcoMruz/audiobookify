@@ -36,3 +36,11 @@ final class FakeScheduler: BackgroundScheduling {
         }
     }
 }
+
+@MainActor
+final class FakeCentre: NoticeCentre {
+    var asked = 0
+    var posted: [Notice] = []
+    func ask() async -> Bool { asked += 1; return true }
+    func post(_ notice: Notice) { posted.append(notice) }
+}
