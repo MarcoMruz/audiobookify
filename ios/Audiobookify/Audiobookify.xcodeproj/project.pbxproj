@@ -48,6 +48,7 @@
 		DE8EF027A8D4486A5991B7B9 /* SendTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB3D78421218D2E5F82F5D7C /* SendTests.swift */; };
 		E5C1BC75C01C25A6AEE1A926 /* Look.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D810C98FF3E35455E8FFC60 /* Look.swift */; };
 		E76A08A7F707103744D8790A /* JoinedBookTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A748F8FEFFF05EFFBB7385AD /* JoinedBookTests.swift */; };
+		EB78C62F5160C34824039A2B /* SearchField.swift in Sources */ = {isa = PBXBuildFile; fileRef = 344EE4BDEE2C33DBA240B442 /* SearchField.swift */; };
 		EE9CC07A9BF1E79893CD7B15 /* BookDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27851431515B57C4EC1CD876 /* BookDraft.swift */; };
 		F0798F13B22F9B317304692A /* NowPlaying.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAA5CF6E90BD5F67E6A4ABF6 /* NowPlaying.swift */; };
 		F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B1817241B100FB40D839F1 /* SetupView.swift */; };
@@ -90,6 +91,7 @@
 		2E29331CBFB813DAFCDF113E /* SwipeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeTests.swift; sourceTree = "<group>"; };
 		30B1817241B100FB40D839F1 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
 		3138866A24FFC09E5E4B4456 /* LibraryTabsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryTabsTests.swift; sourceTree = "<group>"; };
+		344EE4BDEE2C33DBA240B442 /* SearchField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchField.swift; sourceTree = "<group>"; };
 		3B2C9D3D16529AA9CE69291C /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		463D0B7FB8868F6C8E0C6E16 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4895F0745FEC6D3FE64FAE67 /* PhonePlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhonePlayer.swift; sourceTree = "<group>"; };
@@ -167,6 +169,7 @@
 				264E5132122982D9A17B8379 /* MiniPlayer.swift */,
 				0BCA5E2FF11DCE94A0BC5540 /* PlayerSheet.swift */,
 				4DB58EB5CB9CEE77DA42C867 /* RootView.swift */,
+				344EE4BDEE2C33DBA240B442 /* SearchField.swift */,
 				30B1817241B100FB40D839F1 /* SetupView.swift */,
 				87BF3FE8FD986B4778A54A82 /* SwipeToSkip.swift */,
 			);
@@ -330,6 +333,7 @@
 						ProvisioningStyle = Automatic;
 					};
 					C84E21CB5EAD5DA30044237E = {
+						DevelopmentTeam = TBW9DM524F;
 						TestTargetID = 30B57B4A070778EFFF2C54B0;
 					};
 				};
@@ -428,6 +432,7 @@
 				B38187C57E32C241B545C16B /* PhonePlayer.swift in Sources */,
 				80D28E52C3345C8925DD9E70 /* PlayerSheet.swift in Sources */,
 				BDA7D051BE08E080F895B058 /* RootView.swift in Sources */,
+				EB78C62F5160C34824039A2B /* SearchField.swift in Sources */,
 				F3989F1598C02B9BD20331D0 /* SetupView.swift in Sources */,
 				7FC182531D4C61A70ED7C290 /* Swipe.swift in Sources */,
 				433C86F685B48B5ED723013F /* SwipeToSkip.swift in Sources */,
@@ -454,6 +459,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = TBW9DM524F;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -461,6 +467,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcomruz.audiobookify.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -472,6 +479,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
+				DEVELOPMENT_TEAM = TBW9DM524F;
 				"EXCLUDED_ARCHS[sdk=iphonesimulator*]" = x86_64;
 				GENERATE_INFOPLIST_FILE = YES;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -479,6 +487,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.marcomruz.audiobookify.uitests;
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

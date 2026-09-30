@@ -1,0 +1,20 @@
+import UIKit
+
+/// The tab bar's search field ignores @FocusState, and opening the search does not
+/// always bring up the keyboard, so the field is focused directly.
+@MainActor
+enum SearchField {
+    /// While the bar is still animating the field refuses focus, so it is asked again.
+    static func focus(attempts: Int = 10) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
+            let windows = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows)
+            let field = windows.lazy.compactMap { find(in: $0) }.first
+            if field?.isFirstResponder == true || field?.becomeFirstResponder() == true { return }
+            if attempts > 1 { focus(attempts: attempts - 1) }
+        }
+    }
+
+    private static func find(in view: UIView) -> UISearchTextField? {
+        (view as? UISearchTextField) ?? view.subviews.lazy.compactMap(find(in:)).first
+    }
+}

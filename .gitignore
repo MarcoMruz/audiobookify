@@ -101,6 +101,7 @@ kit/Vendor/build/
 kit/.build/
 ios/Audiobookify/build/
 ios/Audiobookify/build-device/
+ios/Audiobookify/build-device/
 # Generated projects are committed (open Audiobookify.xcworkspace); per-user state is not.
 *.xcodeproj/xcuserdata/
 *.xcworkspace/xcuserdata/

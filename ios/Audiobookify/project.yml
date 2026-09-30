@@ -75,6 +75,9 @@ targets:
     dependencies: [{ target: Audiobookify }]
     settings:
       SWIFT_VERSION: "5.0"
+      # A device run signs the test runner too.
+      PRODUCT_BUNDLE_IDENTIFIER: com.marcomruz.audiobookify.uitests
+      DEVELOPMENT_TEAM: TBW9DM524F
       GENERATE_INFOPLIST_FILE: YES
       "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
 schemes:

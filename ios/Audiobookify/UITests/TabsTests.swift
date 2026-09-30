@@ -24,4 +24,20 @@ final class TabsTests: XCTestCase {
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ukážka novej verzie")).firstMatch
             .waitForExistence(timeout: 3), "search ignores accents")
     }
+
+    func testSearchOpensEveryTimeAndATapOutsidePutsTheKeyboardAway() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 20))
+        app.tabBars.buttons["Search"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard is up")
+        // Empty space below the results, well clear of the field and the keyboard.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)).tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3), "a tap outside puts the keyboard away")
+        // Away to a list and back: the field is ready again.
+        app.buttons["All"].tap()
+        XCTAssertTrue(app.tabBars.buttons["Search"].waitForExistence(timeout: 3))
+        app.tabBars.buttons["Search"].tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 3), "the keyboard is up the second time too")
+    }
 }
