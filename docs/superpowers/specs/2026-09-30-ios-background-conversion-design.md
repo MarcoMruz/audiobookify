@@ -142,3 +142,66 @@ No widget extension, no new entitlement, no push.
 - Our own Live Activity or Dynamic Island design.
 - Resuming a book mid-way (by chapter).
 - Voice downloads in the background (still foreground only).
+
+---
+
+## Addendum, 2026-09-30: a paused book carries on where it stopped
+
+Seen on Marco's iPhone: iOS let a long book run for about 15 minutes in the background,
+then ended the task at 12 %. Starting again from 0 % throws that work away. Marco chose
+resuming **mid-chapter**, not from the last finished chapter.
+
+### What she gets
+
+- After a pause, or after iOS closes the app, the book picks up at the sentence it
+  reached. The bar resumes at, say, 12 %, not 0 %.
+- At most the sentence being spoken when it stopped is spoken again.
+- The paused notice and its explanation say "carries on from where it stopped",
+  not "started again from the beginning".
+
+### How
+
+- **The work lives with the job.** The converter's working folder for a queued book is
+  `Queue/<id>/work/`, not `Working/`. The app gives the converter that folder and a fixed
+  job id, so a restart finds the same folder.
+- **Kept on a cancel.** The converter removes its working folder when the book is made
+  or fails, never on a cancel. An in-app Stop still removes everything: the job folder
+  goes, and the work inside it with it.
+- **A checkpoint after every chunk.** `work/resume.json`, written atomically:
+  - the chapters already finished, with their seconds;
+  - the chapter in progress, with the chunk position reached, its sample count, and the
+    characters spoken so far across the book.
+  In "separate chapters" mode, a finished chapter's audio file is already in `work/book/`.
+  In "one file" mode, its PCM spool stays in `work/pcm/`.
+- **Resuming.**
+  - Finished chapters are skipped, and their seconds come from the checkpoint.
+  - The chapter in progress reopens its spool and cuts it back to the checkpoint's
+    sample count, which drops anything written after the last checkpoint.
+  - Its loudness is measured again from the samples on disk. The meter's own state is
+    not saved, and a meter fed the 16-bit samples differs from the original by far less
+    than 0.1 LU.
+  - Speech starts at the next chunk.
+  - One-file mode: finished spools are reopened read-only, and each is measured again
+    for the joined gain.
+- **Progress and time left.** Characters done start from the checkpoint. The rate
+  behind the estimate counts only characters spoken since the restart, so time left
+  is not over-optimistic.
+- **A checkpoint that doesn't fit** (unreadable, from a different plan, or pointing
+  past the book) is discarded, and the book starts from the beginning. It is never an
+  error.
+
+### Tests
+
+- **Kit, with a fake voice:**
+  - Cancel part-way through the second chapter and convert again with the same working
+    folder. The voice hears only the chunks after the checkpoint, and each chunk is
+    spoken exactly once overall, except the one in flight.
+  - The result matches an uninterrupted conversion: same chapter count and titles, same
+    seconds to the sample, loudness within 0.1 LU.
+  - The same in one-file mode.
+  - A corrupt `resume.json` starts from the beginning.
+  - A spool longer than its checkpoint is cut back to it.
+- **App:**
+  - A paused job's `work/` survives, and the relaunch or resume passes the same folder.
+  - A Stop removes it.
+  - The paused wording says it carries on.
