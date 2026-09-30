@@ -45,6 +45,10 @@ struct RootView: View {
                 model.player.rememberPlace()
             }
         }
+        .onChange(of: phase, initial: true) { _, now in
+            model.isActive = now == .active
+            if now == .active { model.becameActive() }
+        }
         .task { await model.prepare() }
     }
 }

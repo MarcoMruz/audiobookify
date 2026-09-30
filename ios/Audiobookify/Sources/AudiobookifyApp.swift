@@ -41,7 +41,8 @@ struct AudiobookifyApp: App {
                 FileManager.default.url(forUbiquityContainerIdentifier: LibraryLocation.containerID)
             })
         }.value
-        return AppModel(paths: paths, installer: VoiceInstaller(directory: paths.voices), location: location)
+        return AppModel(paths: paths, installer: VoiceInstaller(directory: paths.voices), location: location,
+                        scheduler: SystemScheduler(), noticeCentre: SystemNoticeCentre())
     }
 }
 

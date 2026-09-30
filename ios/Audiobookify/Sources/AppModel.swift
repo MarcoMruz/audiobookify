@@ -33,10 +33,16 @@ final class AppModel {
     var download: (LibraryBook) throws -> Void = CloudFiles.download
     var evict: (LibraryBook) throws -> Void = CloudFiles.removeDownload
     @ObservationIgnored private var cloudWatch: NSObjectProtocol?
+    /// In the app, on screen: set by the root view from the scene phase.
+    var isActive = false
+    @ObservationIgnored private var background: BackgroundConversion!
+    @ObservationIgnored private let notices: ConversionNotices
+    @ObservationIgnored private var lastSucceeded = false
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
          location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
-         listening: ListeningStore? = nil, defaults: UserDefaults = .standard, restore: Bool = true) {
+         listening: ListeningStore? = nil, scheduler: BackgroundScheduling? = nil,
+         noticeCentre: NoticeCentre? = nil, defaults: UserDefaults = .standard, restore: Bool = true) {
         self.paths = paths
         self.installer = installer
         let location = location ?? .onDevice(paths.library)
@@ -58,11 +64,16 @@ final class AppModel {
                 .convert(request, progress: progress)
         }
         queue = ConversionQueue(run: convert)
+        notices = ConversionNotices(centre: noticeCentre ?? NoNotices(), defaults: defaults)
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
         // Kept through a pause; gone once the book is made, failed or stopped.
-        queue.onEnded = { request, _ in
+        queue.onEnded = { [weak self] request, state in
             if let source = request.source { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
+            self?.ended(request.book.title, state)
         }
+        background = BackgroundConversion(scheduler: scheduler ?? NoBackground(), onExpired: { [weak self] in self?.queue.pause() })
+        queue.onChange = { [weak self] in self?.backgroundChanged() }
+        queue.onPaused = { [weak self] job in self?.notices.send(.paused(title: job.title)) }
         Self.clearLeftovers(paths)
         // Books kept on this iPhone while iCloud Drive was off move in once it is on.
         notice = LibraryMigration.moveIn(from: paths.library, to: location, defaults: defaults,
@@ -70,6 +81,24 @@ final class AppModel {
         self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
         self.watcher.start()
         if restore { Task { await restorePending() } }
+    }
+
+    /// Back in the app: a paused batch carries on, under a new background task.
+    func becameActive() {
+        if queue.isPaused { queue.resume() }
+        backgroundChanged()
+    }
+
+    private func ended(_ title: String, _ state: ConversionQueue.State) {
+        lastSucceeded = { if case .done = state { return true }; return false }()
+        if let notice = NoticePlan.notice(after: state, title: title, appActive: isActive) { notices.send(notice) }
+    }
+
+    private func backgroundChanged() {
+        let status = BackgroundProgress.status(making: queue.current?.title, fraction: queue.fraction,
+                                               nextTitle: queue.waiting.first?.title,
+                                               waitingAfter: max(queue.waiting.count - (queue.current == nil ? 1 : 0), 0))
+        background.update(status, appActive: isActive, lastSucceeded: lastSucceeded)
     }
 
     /// Books iOS ended the app on, queued again from the start.
@@ -203,6 +232,8 @@ final class AppModel {
     /// with its megabytes; without a connection, her choices stay as they were.
     func make() async {
         guard let draft, draft.canMake else { return }
+        await notices.askOnce()
+        guard self.draft?.source == draft.source else { return }
         if !installer.isInstalled(language: draft.language) {
             voiceDownload = (0, nil)
             defer { voiceDownload = nil }

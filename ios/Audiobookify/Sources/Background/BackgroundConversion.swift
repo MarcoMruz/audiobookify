@@ -106,3 +106,10 @@ private final class SystemTask: BackgroundTaskHandle {
     func show(title: String, subtitle: String) { task.updateTitle(title, subtitle: subtitle) }
     func complete(success: Bool) { task.setTaskCompleted(success: success) }
 }
+
+/// No background task at all: for screens and tests that do not need one.
+struct NoBackground: BackgroundScheduling {
+    func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws {
+        throw BGTaskScheduler.Error(.unavailable)
+    }
+}

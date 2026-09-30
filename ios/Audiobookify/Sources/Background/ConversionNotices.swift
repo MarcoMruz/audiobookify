@@ -86,3 +86,9 @@ final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
         await MainActor.run { onTap?(folder) }
     }
 }
+
+/// No notices at all: for tests that do not look at them.
+struct NoNotices: NoticeCentre {
+    func ask() async -> Bool { false }
+    func post(_ notice: Notice) {}
+}

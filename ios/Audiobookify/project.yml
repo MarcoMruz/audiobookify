@@ -31,6 +31,8 @@ targets:
           UIImageName: LaunchMark
           UIImageRespectsSafeAreaInsets: false
         UIBackgroundModes: [audio]
+        # One continued task per batch of books; the suffix is a UUID.
+        BGTaskSchedulerPermittedIdentifiers: [com.marcomruz.audiobookify.convert.*]
         # The library is the app's Documents, shown in Files as On My iPhone › Audiobookify.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true

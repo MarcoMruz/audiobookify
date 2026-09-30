@@ -174,4 +174,14 @@ final class ConversionQueueTests: XCTestCase {
         XCTAssertEqual(queue.fraction, 0.25)
         XCTAssertGreaterThanOrEqual(changes, 3, "added, started, progressed")
     }
+
+    func testTheLastChangeSeesTheQueueIdle() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        var seenIdle = false
+        queue.onChange = { seenIdle = !queue.isConverting && queue.waiting.isEmpty }
+        queue.add(request("Prvá")); await settle()
+        gate.finish("Prvá"); await settle()
+        XCTAssertTrue(seenIdle, "a watcher learns that nothing is left")
+    }
 }

@@ -118,6 +118,7 @@ public final class ConversionQueue {
                 update(id, .waiting)
                 runningID = nil
                 if let job = jobs.first(where: { $0.id == id }) { onPaused?(job) }
+                onChange?()
                 startNext()
                 return
             } catch is CancellationError {
@@ -130,6 +131,7 @@ public final class ConversionQueue {
             if let state = jobs.first(where: { $0.id == id })?.state { onEnded?(request, state) }
             requests[id] = nil
             runningID = nil
+            onChange?()
             startNext()
         }
     }
