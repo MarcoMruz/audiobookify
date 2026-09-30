@@ -33,6 +33,7 @@ struct RootView: View {
             }
         }
         .problemAlert(model.draft == nil ? $model.problem : .constant(nil))
+        .problemAlert($model.explanation)
         .alert(model.notice ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
             Button(Wording.allRight) { model.notice = nil }
         }

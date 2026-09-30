@@ -155,11 +155,24 @@ public enum Wording {
     public static func bookReady(_ title: String) -> String { "“\(title)” is ready." }
     public static func couldNotMake(_ title: String) -> String { "Couldn't make “\(title)”." }
     public static func pausedMaking(_ title: String) -> String { "Paused making “\(title)”." }
+    // What a tapped notice explains: what happened, where it stands, what comes next.
+    public static let nothingAdded = "Nothing was added to your library. To try again, open the book once more."
+    public static let pausedExplained = "Your iPhone paused it while you were away. It has started again from the beginning "
+        + "and will be in your library when it's done. Stay in the app or leave it; it carries on."
+    public static func couldNotBeMade(_ title: String) -> String { "“\(title)” couldn't be made" }
+    public static func makingAgain(_ title: String) -> String { "Making “\(title)” again" }
+    public static func othersStillMaking(_ count: Int) -> String {
+        switch count {
+        case 0: return ""
+        case 1: return "The other book is still being made."
+        default: return "The other \(count) books are still being made."
+        }
+    }
 
     private static func megabytes(_ bytes: Int64) -> String { String(format: "%.0f MB", Double(bytes) / 1_000_000) }
 
     /// Every fixed string, for the no-jargon test.
-    public static let all = [tapToListen, openToCarryOn, libraryTitle, makeAnAudiobook, makingNow, waitingSection, myAudiobooks, nothingYet,
+    public static let all = [tapToListen, openToCarryOn, nothingAdded, pausedExplained, libraryTitle, makeAnAudiobook, makingNow, waitingSection, myAudiobooks, nothingYet,
                              nothingYetHint, stop, clear, justFinished, gettingSlovakVoice, gettingVoice, tryAgain,
                              allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,

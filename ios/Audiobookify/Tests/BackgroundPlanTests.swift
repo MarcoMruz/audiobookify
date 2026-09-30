@@ -35,7 +35,8 @@ final class BackgroundPlanTests: XCTestCase {
 
     func testAFailureCarriesTheConvertersWords() {
         let failed = ConversionQueue.State.failed(message: "This book has no text.", suggestion: "Try another.")
-        XCTAssertEqual(NoticePlan.notice(after: failed, title: "X", appActive: false), .failed(title: "X", message: "This book has no text."))
+        XCTAssertEqual(NoticePlan.notice(after: failed, title: "X", appActive: false),
+                       .failed(title: "X", message: "This book has no text.", suggestion: "Try another."))
         XCTAssertNil(NoticePlan.notice(after: failed, title: "X", appActive: true))
     }
 
@@ -46,10 +47,8 @@ final class BackgroundPlanTests: XCTestCase {
     func testNoticeWords() {
         let ready = Notice.ready(title: "M", folder: "M")
         XCTAssertEqual([ready.heading, ready.body], ["“M” is ready.", "Tap to listen."])
-        XCTAssertEqual(ready.folder, "M")
         let paused = Notice.paused(title: "M")
         XCTAssertEqual([paused.heading, paused.body], ["Paused making “M”.", "Open Audiobookify to carry on."])
-        XCTAssertNil(paused.folder)
-        XCTAssertEqual(Notice.failed(title: "M", message: "No text.").heading, "Couldn't make “M”.")
+        XCTAssertEqual(Notice.failed(title: "M", message: "No text.", suggestion: "Try another.").heading, "Couldn't make “M”.")
     }
 }

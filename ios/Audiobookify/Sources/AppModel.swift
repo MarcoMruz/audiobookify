@@ -165,6 +165,18 @@ final class AppModel {
         }
     }
 
+    /// A tap on a notice: "ready" plays the book; the others are explained.
+    func openFromNotice(_ target: NoticeTarget) async {
+        guard case .play(let folder) = target else {
+            let title: String? = { if case .paused(let title) = target { return title }; return nil }()
+            let busy = queue.making + queue.waiting
+            explanation = NoticeExplanation.explain(target, othersMaking: busy.filter { $0.title != title }.count,
+                                                    stillMaking: busy.contains { $0.title == title })
+            return
+        }
+        await playFromNotice(folder)
+    }
+
     /// A tap on "ready": the book plays once the library lists it.
     func playFromNotice(_ folder: String) async {
         let book = await NoticeTap.book(folder: folder, library: { library },
@@ -209,6 +221,8 @@ final class AppModel {
 
     var draft: BookDraft?
     var problem: Problem?
+    /// Why a tapped notice was sent, and what happens now.
+    var explanation: Explanation?
     private(set) var isOpening = false
     private(set) var voiceDownload: (done: Int64, total: Int64?)?
 

@@ -77,4 +77,18 @@ final class AppModelBackgroundTests: XCTestCase {
         XCTAssertEqual(scheduler.starts.count, 2, "a new task carries it on")
         XCTAssertEqual(centre.posted, [])
     }
+
+    func testTappingAFailedNoticeExplainsIt() async {
+        let (model, _, _, _) = model()
+        await model.openFromNotice(.failed(title: "M", message: "No text.", suggestion: "Try another."))
+        XCTAssertEqual(model.explanation?.message, "“M” couldn't be made")
+    }
+
+    func testTappingAPausedNoticeExplainsTheBookBeingMadeAgain() async {
+        let (model, _, _, _) = model()
+        await model.open(markdown); await model.make(); await settle()
+        let title = model.queue.jobs[0].title
+        await model.openFromNotice(.paused(title: title))
+        XCTAssertEqual(model.explanation?.message, Wording.makingAgain(title))
+    }
 }

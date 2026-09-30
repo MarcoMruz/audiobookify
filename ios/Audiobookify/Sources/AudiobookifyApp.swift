@@ -19,7 +19,7 @@ struct AudiobookifyApp: App {
                     let made = await Self.makeModel()
                     model = made
                     opens.deliver { url in Task { await made.open(url) } }
-                    delegate.notices.onTap = { folder in Task { await made.playFromNotice(folder) } }
+                    delegate.notices.onTap = { target in Task { await made.openFromNotice(target) } }
                 }
                 // Here, not on a screen that exists only once the app is ready: a book
                 // opened from Mail during the launch animation must not be dropped.

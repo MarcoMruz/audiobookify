@@ -38,10 +38,10 @@ final class ConversionNoticesTests: XCTestCase {
 
     func testATapBeforeAnyoneListensIsKept() {
         let delegate = NoticeDelegate()
-        var opened: [String] = []
-        delegate.tapped("A")
+        var opened: [NoticeTarget] = []
+        delegate.tapped(.play(folder: "A"))
         delegate.onTap = { opened.append($0) }
-        delegate.tapped("B")
-        XCTAssertEqual(opened, ["A", "B"])
+        delegate.tapped(.paused(title: "B"))
+        XCTAssertEqual(opened, [.play(folder: "A"), .paused(title: "B")])
     }
 }

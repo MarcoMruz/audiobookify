@@ -53,4 +53,14 @@ final class WordingTests: XCTestCase {
         XCTAssertTrue(Wording.all.contains(Wording.tapToListen))
         XCTAssertTrue(Wording.all.contains(Wording.openToCarryOn))
     }
+
+    func testATappedNoticeExplainsWhereThingsStand() {
+        XCTAssertEqual(Wording.couldNotBeMade("Malý princ"), "“Malý princ” couldn't be made")
+        XCTAssertEqual(Wording.othersStillMaking(0), "")
+        XCTAssertEqual(Wording.othersStillMaking(1), "The other book is still being made.")
+        XCTAssertEqual(Wording.othersStillMaking(2), "The other 2 books are still being made.")
+        XCTAssertEqual(Wording.makingAgain("Malý princ"), "Making “Malý princ” again")
+        XCTAssertTrue(Wording.all.contains(Wording.nothingAdded))
+        XCTAssertTrue(Wording.all.contains(Wording.pausedExplained))
+    }
 }

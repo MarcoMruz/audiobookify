@@ -31,8 +31,6 @@ final class ConversionNotices {
 }
 
 enum NoticeTap {
-    static let folderKey = "folder"
-
     /// iCloud may list a just-made book a moment after it is announced.
     static func book(folder: String, library: () -> [LibraryBook], wait: () async -> Void, attempts: Int = 20) async -> LibraryBook? {
         if let book = library().first(where: { $0.folder.lastPathComponent == folder }) { return book }
@@ -52,35 +50,35 @@ final class SystemNoticeCentre: NoticeCentre {
         content.title = notice.heading
         content.body = notice.body
         content.sound = .default
-        if let folder = notice.folder { content.userInfo = [NoticeTap.folderKey: folder] }
+        content.userInfo = notice.userInfo
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
     }
 }
 
-/// No banner while she is in the app; a tap on "ready" hands the book's folder on.
+/// No banner while she is in the app; a tap hands on where it should take her.
 final class NoticeDelegate: NSObject, UNUserNotificationCenterDelegate {
     /// Set once the app is ready; taps that came first are handed over then.
-    @MainActor var onTap: ((String) -> Void)? {
+    @MainActor var onTap: ((NoticeTarget) -> Void)? {
         didSet {
             guard let onTap else { return }
-            let folders = early
+            let targets = early
             early = []
-            folders.forEach(onTap)
+            targets.forEach(onTap)
         }
     }
-    @MainActor private var early: [String] = []
+    @MainActor private var early: [NoticeTarget] = []
 
-    @MainActor func tapped(_ folder: String) {
-        guard let onTap else { early.append(folder); return }
-        onTap(folder)
+    @MainActor func tapped(_ target: NoticeTarget) {
+        guard let onTap else { early.append(target); return }
+        onTap(target)
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 willPresent notification: UNNotification) async -> UNNotificationPresentationOptions { [] }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        guard let folder = response.notification.request.content.userInfo[NoticeTap.folderKey] as? String else { return }
-        await MainActor.run { tapped(folder) }
+        guard let target = NoticeTarget(userInfo: response.notification.request.content.userInfo) else { return }
+        await MainActor.run { tapped(target) }
     }
 }
 
