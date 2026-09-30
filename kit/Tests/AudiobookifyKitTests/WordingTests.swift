@@ -41,4 +41,16 @@ final class WordingTests: XCTestCase {
             banned.forEach { XCTAssertFalse(lower.contains($0), "\"\(text)\" says \($0)") }
         }
     }
+
+    func testTheBackgroundWordsAreCalm() {
+        XCTAssertEqual(Wording.makingBook("Malý princ"), "Making “Malý princ”")
+        XCTAssertEqual(Wording.moreWaiting(0), "")
+        XCTAssertEqual(Wording.moreWaiting(1), "1 more waiting")
+        XCTAssertEqual(Wording.moreWaiting(3), "3 more waiting")
+        XCTAssertEqual(Wording.bookReady("Malý princ"), "“Malý princ” is ready.")
+        XCTAssertEqual(Wording.couldNotMake("Malý princ"), "Couldn't make “Malý princ”.")
+        XCTAssertEqual(Wording.pausedMaking("Malý princ"), "Paused making “Malý princ”.")
+        XCTAssertTrue(Wording.all.contains(Wording.tapToListen))
+        XCTAssertTrue(Wording.all.contains(Wording.openToCarryOn))
+    }
 }

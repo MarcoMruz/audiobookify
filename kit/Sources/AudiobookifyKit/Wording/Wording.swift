@@ -147,10 +147,19 @@ public enum Wording {
         return "\(message) · \(Estimate.humanise(secondsRemaining))"
     }
 
+    // The background work, as iOS shows it, and the notices away from the app.
+    public static let tapToListen = "Tap to listen."
+    public static let openToCarryOn = "Open Audiobookify to carry on."
+    public static func makingBook(_ title: String) -> String { "Making “\(title)”" }
+    public static func moreWaiting(_ count: Int) -> String { count == 0 ? "" : "\(count) more waiting" }
+    public static func bookReady(_ title: String) -> String { "“\(title)” is ready." }
+    public static func couldNotMake(_ title: String) -> String { "Couldn't make “\(title)”." }
+    public static func pausedMaking(_ title: String) -> String { "Paused making “\(title)”." }
+
     private static func megabytes(_ bytes: Int64) -> String { String(format: "%.0f MB", Double(bytes) / 1_000_000) }
 
     /// Every fixed string, for the no-jargon test.
-    public static let all = [libraryTitle, makeAnAudiobook, makingNow, waitingSection, myAudiobooks, nothingYet,
+    public static let all = [tapToListen, openToCarryOn, libraryTitle, makeAnAudiobook, makingNow, waitingSection, myAudiobooks, nothingYet,
                              nothingYetHint, stop, clear, justFinished, gettingSlovakVoice, gettingVoice, tryAgain,
                              allRight, whatToRead, allChapters, none, bookIsIn, changeIfWrong, readingSpeed, saveAs,
                              makeTheAudiobook, chooseDifferentBook, openingTheBook, starting, readyToListen, stopped,
