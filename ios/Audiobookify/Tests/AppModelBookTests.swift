@@ -158,6 +158,12 @@ final class AppModelBookTests: XCTestCase {
         XCTAssertEqual(recorder.requests.first?.chapters, [1])
     }
 
+    func testEachBookWorksInsideItsOwnJobFolder() {
+        XCTAssertEqual(AppModel.workingRoot(for: URL(fileURLWithPath: "/q/1000-a/kniha.md"), fallback: URL(fileURLWithPath: "/w")).path,
+                       "/q/1000-a")
+        XCTAssertEqual(AppModel.workingRoot(for: nil, fallback: URL(fileURLWithPath: "/w")).path, "/w")
+    }
+
     private func settle() async { for _ in 0..<30 { await Task.yield() } }
 }
 

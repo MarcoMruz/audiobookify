@@ -63,4 +63,9 @@ final class WordingTests: XCTestCase {
         XCTAssertTrue(Wording.all.contains(Wording.nothingAdded))
         XCTAssertTrue(Wording.all.contains(Wording.pausedExplained))
     }
+
+    func testAPausedBookSaysItCarriesOn() {
+        XCTAssertTrue(Wording.pausedExplained.contains("from where it stopped"))
+        XCTAssertFalse(Wording.pausedExplained.contains("beginning"))
+    }
 }

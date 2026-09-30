@@ -157,7 +157,7 @@ public enum Wording {
     public static func pausedMaking(_ title: String) -> String { "Paused making “\(title)”." }
     // What a tapped notice explains: what happened, where it stands, what comes next.
     public static let nothingAdded = "Nothing was added to your library. To try again, open the book once more."
-    public static let pausedExplained = "Your iPhone paused it while you were away. It has started again from the beginning "
+    public static let pausedExplained = "Your iPhone paused it while you were away. It carries on from where it stopped "
         + "and will be in your library when it's done. Stay in the app or leave it; it carries on."
     public static func couldNotBeMade(_ title: String) -> String { "“\(title)” couldn't be made" }
     public static func makingAgain(_ title: String) -> String { "Making “\(title)” again" }

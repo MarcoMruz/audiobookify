@@ -60,7 +60,9 @@ final class AppModel {
         let narrator = Converter.onDeviceNarrator(voices: paths.voices)
         let library = location.folder
         let convert: ConversionQueue.Run = run ?? { request, progress in
-            try await Converter(library: library, workingRoot: paths.working, narrator: narrator)
+            // One folder and one name per job, so a paused book finds its own work again.
+            try await Converter(library: library, workingRoot: Self.workingRoot(for: request.source, fallback: paths.working),
+                                narrator: narrator, jobID: "work")
                 .convert(request, progress: progress)
         }
         queue = ConversionQueue(run: convert)
@@ -127,6 +129,11 @@ final class AppModel {
     }
 
     var libraryFolder: URL { location.folder }
+
+    /// A queued book's own folder under `paths.queue`; the shared working folder otherwise.
+    nonisolated static func workingRoot(for source: URL?, fallback: URL) -> URL {
+        source?.deletingLastPathComponent() ?? fallback
+    }
 
     /// The book as the library has it now: its chapters and state may have changed
     /// since a screen was opened on it.
