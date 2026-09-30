@@ -47,7 +47,12 @@ final class BackgroundConversion {
     func tick() {
         guard let task else { return }
         task.progress.completedUnitCount = nudge.shown(at: clock())
+        ticks += 1
+        if ticks % 12 == 0 {
+            backgroundLog.info("heartbeat: real \(self.latest.status?.completed ?? -1), shown \(task.progress.completedUnitCount), last report \(Int(Date().timeIntervalSince(self.lastMoved)))s ago")
+        }
     }
+    private var ticks = 0
 
     func update(_ status: BackgroundStatus?, appActive: Bool, lastSucceeded: Bool) {
         latest = (status, lastSucceeded)
