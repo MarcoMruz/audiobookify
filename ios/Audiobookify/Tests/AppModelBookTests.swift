@@ -109,6 +109,55 @@ final class AppModelBookTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: copy.path))
     }
 
+    func testMakingKeepsTheBookAndItsChoicesUntilItEnds() async throws {
+        let (model, _, recorder) = model()
+        recorder.hold = true
+        await model.open(markdown)
+        model.draft?.chosen = [0]
+        await model.make(); await settle()
+        let source = try XCTUnwrap(recorder.requests.first?.source)
+        XCTAssertTrue(source.path.hasPrefix(model.paths.queue.path), "kept where a relaunch finds it")
+        let job = try JSONDecoder().decode(PendingJob.self, from: Data(contentsOf: source.deletingLastPathComponent().appendingPathComponent("job.json")))
+        XCTAssertEqual(job.chapters, [0])
+        recorder.release(); await settle()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: source.deletingLastPathComponent().path), "gone once made")
+    }
+
+    func testStoppingDeletesTheJobFolder() async throws {
+        let (model, _, recorder) = model()
+        recorder.hold = true
+        await model.open(markdown); await model.make(); await settle()
+        await model.open(markdown); await model.make(); await settle()
+        let second = try XCTUnwrap(model.queue.waiting.first)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: model.paths.queue.path).count, 2)
+        model.queue.stop(second.id)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: model.paths.queue.path).count, 1)
+    }
+
+    func testAPausedBookKeepsItsFolder() async throws {
+        let (model, _, recorder) = model()
+        recorder.hold = true
+        await model.open(markdown); await model.make(); await settle()
+        model.queue.pause(); await settle()
+        XCTAssertEqual(model.queue.waiting.count, 1)
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: model.paths.queue.path).count, 1)
+    }
+
+    func testARelaunchQueuesWhatWasLeft() async throws {
+        let paths = AppPaths.temporary()
+        let folder = paths.queue.appendingPathComponent("1000-a")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.copyItem(at: markdown, to: folder.appendingPathComponent("ukazka.md"))
+        try JSONEncoder().encode(PendingJob(file: "ukazka.md", chapters: [1], language: "sk", speed: "normal", singleFile: false))
+            .write(to: folder.appendingPathComponent("job.json"))
+        let installer = FakeInstaller(); installer.installed = ["sk"]
+        let recorder = Recorder(); recorder.hold = true
+        let model = AppModel(paths: paths, installer: installer, run: recorder.run, restore: false)
+        await model.restorePending(); await settle()
+        XCTAssertEqual(model.queue.jobs.count, 1)
+        XCTAssertEqual(recorder.requests.first?.chapters, [1])
+    }
+
     private func settle() async { for _ in 0..<30 { await Task.yield() } }
 }
 
@@ -121,7 +170,14 @@ final class Recorder {
 
     func run(_ request: ConversionRequest, progress: @escaping @Sendable (ConversionProgress) -> Void) async throws -> ConvertedBook {
         requests.append(request)
-        if hold { await withCheckedContinuation { waiting = $0 } }
+        if hold {
+            await withTaskCancellationHandler {
+                await withCheckedContinuation { waiting = $0 }
+            } onCancel: {
+                Task { @MainActor in self.release() }
+            }
+            try Task.checkCancellation()
+        }
         return ConvertedBook(folder: URL(fileURLWithPath: "/tmp/x"), files: [],
                              manifest: Manifest.make(title: request.book.title, author: "A", language: "sk", kind: "chapters", chapters: []))
     }

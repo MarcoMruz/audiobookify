@@ -13,7 +13,7 @@ final class RealConversionTests: XCTestCase {
         // As the kit's voice tests, this needs the Slovak voice installed on this Mac.
         XCTAssertTrue(FileManager.default.fileExists(atPath: Self.macVoices.appendingPathComponent("sk_SK-lili-medium.onnx").path))
         let temporary = AppPaths.temporary()
-        let paths = AppPaths(library: temporary.library, working: temporary.working, inbox: temporary.inbox, voices: Self.macVoices)
+        let paths = AppPaths(library: temporary.library, working: temporary.working, inbox: temporary.inbox, voices: Self.macVoices, queue: temporary.queue)
         let model = AppModel(paths: paths, installer: VoiceInstaller(directory: paths.voices))
         await model.prepare()
         XCTAssertEqual(model.setup, .ready)

@@ -36,7 +36,7 @@ final class AppModel {
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
          location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
-         listening: ListeningStore? = nil, defaults: UserDefaults = .standard) {
+         listening: ListeningStore? = nil, defaults: UserDefaults = .standard, restore: Bool = true) {
         self.paths = paths
         self.installer = installer
         let location = location ?? .onDevice(paths.library)
@@ -57,17 +57,33 @@ final class AppModel {
             try await Converter(library: library, workingRoot: paths.working, narrator: narrator)
                 .convert(request, progress: progress)
         }
-        queue = ConversionQueue(run: { request, progress in
-            defer { if let source = request.source { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) } }
-            return try await convert(request, progress)
-        })
+        queue = ConversionQueue(run: convert)
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
+        // Kept through a pause; gone once the book is made, failed or stopped.
+        queue.onEnded = { request, _ in
+            if let source = request.source { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()) }
+        }
         Self.clearLeftovers(paths)
         // Books kept on this iPhone while iCloud Drive was off move in once it is on.
         notice = LibraryMigration.moveIn(from: paths.library, to: location, defaults: defaults,
                                          offNotice: Wording.iCloudOffPhone)
         self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
         self.watcher.start()
+        if restore { Task { await restorePending() } }
+    }
+
+    /// Books iOS ended the app on, queued again from the start.
+    func restorePending() async {
+        let pending = PendingJobs.restore(from: paths.queue)
+        let read = await Task.detached {
+            pending.map { entry in (entry.source, try? Reader.read(entry.source), entry.job) }
+        }.value
+        read.forEach { source, book, job in
+            guard let book else { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()); return }
+            queue.add(ConversionRequest(book: book, chapters: job.chapters, language: job.language,
+                                        speed: SpeedPreset(rawValue: job.speed) ?? .normal,
+                                        singleFile: job.singleFile, source: source))
+        }
     }
 
     var libraryFolder: URL { location.folder }
@@ -116,8 +132,8 @@ final class AppModel {
         watcher.refresh()
     }
 
-    /// No conversion outlives the app in this milestone, so whatever a conversion or
-    /// an opened book left behind when iOS ended the app is removed at launch.
+    /// Whatever a conversion or an opened book left behind is removed at launch;
+    /// books still to be made are kept in `paths.queue`.
     private static func clearLeftovers(_ paths: AppPaths) {
         let fm = FileManager.default
         [paths.working, paths.inbox, paths.mailInbox].forEach { try? fm.removeItem(at: $0) }
@@ -195,7 +211,13 @@ final class AppModel {
             // She chose a different book while the voice came in: this one is not made.
             guard self.draft?.source == draft.source else { return }
         }
-        queue.add(draft.request())
+        do {
+            let source = try PendingJobs.keep(draft, in: paths.queue)
+            queue.add(draft.request(source: source))
+        } catch {
+            problem = Problem(error)
+            return
+        }
         self.draft = nil
     }
 

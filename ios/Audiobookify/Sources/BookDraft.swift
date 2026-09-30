@@ -19,7 +19,9 @@ struct BookDraft: Equatable {
 
     var canMake: Bool { !chosen.isEmpty }
 
-    func request() -> ConversionRequest {
+    func request() -> ConversionRequest { request(source: source) }
+
+    func request(source: URL) -> ConversionRequest {
         ConversionRequest(book: book, chapters: chosen.sorted(), language: language, speed: speed,
                           singleFile: output.isSingleFile, source: source)
     }
