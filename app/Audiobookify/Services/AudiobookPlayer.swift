@@ -1,9 +1,12 @@
+import AppKit
 import AVFoundation
+import MediaPlayer
 import Observation
 import AudiobookifyKit
 
 /// Plays an audiobook from the library inside the app: the chapter files where
-/// they already are, so listening never means going to find them first.
+/// they already are, so listening never means going to find them first. The
+/// media keys, Control Center and headphones drive it too.
 ///
 /// One player for the whole app. Opening another chapter or another book moves
 /// it rather than starting a second one over the top.
@@ -19,6 +22,12 @@ final class AudiobookPlayer {
     private(set) var elapsed: Double = 0
     private(set) var chapterLength: Double = 0
     var problem: PlainError?
+    /// The app's own loudness, under the Mac's; 0 to 1.
+    var volume: Float = 1 {
+        didSet { player.volume = volume }
+    }
+    /// How fast she listens: 1 is the voice as it was made.
+    private(set) var rate: Float = 1
 
     /// Called whenever playback moves to another chapter -- by the buttons, at
     /// the end of a chapter file, or across a marker in a joined file -- with
@@ -55,8 +64,10 @@ final class AudiobookPlayer {
     private var observers: [NSObjectProtocol] = []
     private var statusObservation: NSKeyValueObservation?
     private var itemObservation: NSKeyValueObservation?
+    private var artwork: MPMediaItemArtwork?
 
     init() {
+        player.defaultRate = rate
         timeObserver = player.addPeriodicTimeObserver(
             forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main
         ) { [weak self] time in
@@ -64,7 +75,10 @@ final class AudiobookPlayer {
         }
         statusObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
             let playing = player.timeControlStatus != .paused
-            DispatchQueue.main.async { self?.isPlaying = playing }
+            DispatchQueue.main.async {
+                self?.isPlaying = playing
+                self?.publishNowPlaying()
+            }
         }
         let center = NotificationCenter.default
         observers = [
@@ -76,7 +90,12 @@ final class AudiobookPlayer {
                                queue: .main) { [weak self] note in
                 MainActor.assumeIsolated { self?.itemFailed(note.object as? AVPlayerItem) }
             },
+            center.addObserver(forName: NSApplication.willTerminateNotification, object: nil,
+                               queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.rememberPlace() }
+            },
         ]
+        listenToRemoteCommands()
     }
 
     var isActive: Bool { bookID != nil }
@@ -84,7 +103,7 @@ final class AudiobookPlayer {
     func isPlaying(_ book: SidecarEvent.Library.Book) -> Bool { bookID == book.id }
 
     func isCurrent(_ book: SidecarEvent.Library.Book, chapter index: Int) -> Bool {
-        isPlaying(book) && !book.isSingleFile && queue.current == index
+        isPlaying(book) && queue.current == index
     }
 
     /// Start `book` at chapter `index`. A joined file's chapters are read from
@@ -151,6 +170,7 @@ final class AudiobookPlayer {
         bookID = book.id
         bookTitle = book.title
         self.book = book
+        artwork = Self.artwork(for: book)
         self.queue = queue
         lastRemembered = 0
         lastSaved = positions?.position(for: book)
@@ -159,6 +179,7 @@ final class AudiobookPlayer {
         if let start, start.seconds > first.start {
             jump(to: start.seconds)
             elapsed = start.seconds - first.start
+            publishNowPlaying()
         }
     }
 
@@ -182,12 +203,36 @@ final class AudiobookPlayer {
         go(to: queue.previous(elapsedInMark: elapsed))
     }
 
+    /// Straight to a chapter of the book playing, as picked from the chapter list.
+    func goToChapter(_ index: Int) {
+        go(to: playable(from: index) ?? index)
+    }
+
+    /// The next speed on the chip, kept for the rest of the book.
+    func cycleRate() {
+        setRate(PlaybackRate.next(after: rate))
+    }
+
+    /// A speed picked from the menu.
+    func setRate(_ rate: Float) {
+        self.rate = rate
+        player.defaultRate = rate
+        if isPlaying { player.rate = rate }
+        publishNowPlaying()
+    }
+
+    /// Fifteen seconds back or on, inside the chapter playing.
+    func skip(by seconds: Double) {
+        seek(toElapsed: Skip.target(elapsed: elapsed, by: seconds, length: chapterLength))
+    }
+
     /// Jump to a point in the chapter playing, as dragged on the progress bar.
     func seek(toElapsed seconds: Double) {
         let time = queue.time(inMark: queue.current, elapsed: seconds,
                               fileDuration: fileDuration)
         jump(to: time)
         elapsed = queue.elapsed(inMark: queue.current, at: time)
+        publishNowPlaying()
     }
 
     /// Stop and forget the book: at its end, when it leaves the library, or
@@ -198,9 +243,12 @@ final class AudiobookPlayer {
         bookID = nil
         book = nil
         bookTitle = ""
+        artwork = nil
         queue = PlaybackQueue(marks: [], current: 0)
         elapsed = 0
         chapterLength = 0
+        MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
+        MPNowPlayingInfoCenter.default().playbackState = .stopped
     }
 
     // MARK: - moving around
@@ -227,6 +275,7 @@ final class AudiobookPlayer {
         chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
         player.play()
         if remembering { rememberPlace() }
+        publishNowPlaying()
     }
 
     private func load(_ file: URL) {
@@ -267,6 +316,7 @@ final class AudiobookPlayer {
               player.currentItem === item else { return }
         fileDuration = duration.seconds.isFinite ? duration.seconds : 0
         chapterLength = queue.duration(ofMark: queue.current, fileDuration: fileDuration)
+        publishNowPlaying()
     }
 
     private func tick(_ seconds: Double) {
@@ -276,6 +326,7 @@ final class AudiobookPlayer {
             queue = queue.moved(to: index)
             chapterLength = queue.duration(ofMark: index, fileDuration: fileDuration)
             announce(from: before)
+            publishNowPlaying()
         }
         elapsed = queue.elapsed(inMark: queue.current, at: seconds)
         let slot = Int(seconds / Self.rememberEvery)
@@ -301,6 +352,7 @@ final class AudiobookPlayer {
         // A missing chapter is skipped rather than left as a dead end: the
         // rest of the book is still worth hearing. With nothing left, it stops.
         guard let next = playable(from: index) else {
+            if let book { positions?.setPosition(nil, for: book) }
             stop()
             problem = .audioFileMissing
             return
@@ -318,6 +370,51 @@ final class AudiobookPlayer {
         guard item === player.currentItem else { return }
         stop()
         problem = .couldNotPlay
+    }
+
+    // MARK: - media keys, Control Center, headphones
+
+    private func listenToRemoteCommands() {
+        let center = MPRemoteCommandCenter.shared()
+        let handle: (MPRemoteCommand, @escaping (AudiobookPlayer, MPRemoteCommandEvent) -> Void) -> Void = { command, action in
+            command.addTarget { [weak self] event in
+                MainActor.assumeIsolated {
+                    guard let self, self.bookID != nil else { return .noActionableNowPlayingItem }
+                    action(self, event)
+                    return .success
+                }
+            }
+        }
+        handle(center.playCommand) { player, _ in player.resume() }
+        handle(center.pauseCommand) { player, _ in player.pause() }
+        handle(center.togglePlayPauseCommand) { player, _ in player.isPlaying ? player.pause() : player.resume() }
+        handle(center.nextTrackCommand) { player, _ in player.next() }
+        handle(center.previousTrackCommand) { player, _ in player.previous() }
+        center.skipBackwardCommand.preferredIntervals = [NSNumber(value: Skip.seconds)]
+        center.skipForwardCommand.preferredIntervals = [NSNumber(value: Skip.seconds)]
+        handle(center.skipBackwardCommand) { player, _ in player.skip(by: -Skip.seconds) }
+        handle(center.skipForwardCommand) { player, _ in player.skip(by: Skip.seconds) }
+        handle(center.changePlaybackPositionCommand) { player, event in
+            guard let event = event as? MPChangePlaybackPositionCommandEvent else { return }
+            player.seek(toElapsed: event.positionTime)
+        }
+    }
+
+    private func publishNowPlaying() {
+        guard let book, let mark = queue.currentMark else { return }
+        let center = MPNowPlayingInfoCenter.default()
+        var info = NowPlaying.info(chapterTitle: mark.title, bookTitle: book.title, author: book.author,
+                                   elapsed: elapsed, length: chapterLength, isPlaying: isPlaying, rate: rate)
+        info[MPMediaItemPropertyArtwork] = artwork
+        center.nowPlayingInfo = info
+        // On the Mac, the media keys go to whichever app says it is playing.
+        center.playbackState = isPlaying ? .playing : .paused
+    }
+
+    private static func artwork(for book: SidecarEvent.Library.Book) -> MPMediaItemArtwork? {
+        guard let file = book.cover ?? BookCover.file(in: URL(fileURLWithPath: book.folder)),
+              let image = NSImage(contentsOf: file) else { return nil }
+        return MPMediaItemArtwork(boundsSize: image.size) { _ in image }
     }
 
     private func announce(from before: Int) {

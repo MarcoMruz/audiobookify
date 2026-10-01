@@ -134,12 +134,16 @@ enum SidecarEvent: Decodable, Sendable {
             /// Stamped by the converter when the book was made and never reused.
             /// Empty for a book made before that, or from an older converter.
             let stableID: String
+            /// The chapters she can open and play: one per file, or for a joined
+            /// book the chapters inside its one file.
+            let playableChapters: [Chapter]
+            let cover: URL?
 
             var isSingleFile: Bool { kind == "single" }
 
-            /// Whether opening this audiobook should reveal anything. One file
-            /// is already the whole book, so there is nothing to open up.
-            var hasChaptersToShow: Bool { chapters.count > 1 }
+            /// Whether opening this audiobook should reveal anything. A joined
+            /// file without chapters inside is already the whole book.
+            var hasChaptersToShow: Bool { playableChapters.count > 1 }
 
             struct Chapter: Decodable, Sendable, Equatable, Hashable, Identifiable {
                 let title: String
@@ -166,10 +170,12 @@ enum SidecarEvent: Decodable, Sendable {
             }
 
             init(title: String, author: String, folder: String, kind: String, chapterCount: Int,
-                 totalSeconds: Double, created: String, chapters: [Chapter], stableID: String) {
+                 totalSeconds: Double, created: String, chapters: [Chapter], stableID: String,
+                 playableChapters: [Chapter]? = nil, cover: URL? = nil) {
                 (self.title, self.author, self.folder, self.kind) = (title, author, folder, kind)
                 (self.chapterCount, self.totalSeconds, self.created) = (chapterCount, totalSeconds, created)
                 (self.chapters, self.stableID) = (chapters, stableID)
+                (self.playableChapters, self.cover) = (playableChapters ?? chapters, cover)
             }
 
             init(from decoder: Decoder) throws {
@@ -184,6 +190,8 @@ enum SidecarEvent: Decodable, Sendable {
                 chapters = try container.decodeIfPresent([Chapter].self,
                                                         forKey: .chapters) ?? []
                 stableID = try container.decodeIfPresent(String.self, forKey: .stableID) ?? ""
+                playableChapters = chapters
+                cover = nil
             }
         }
     }

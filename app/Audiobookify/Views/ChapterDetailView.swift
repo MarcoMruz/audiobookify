@@ -15,7 +15,7 @@ struct ChapterDetailView: View {
     @State private var problem: PlainError?
 
     private var chapter: SidecarEvent.Library.Book.Chapter? {
-        book.chapters.indices.contains(index) ? book.chapters[index] : nil
+        book.playableChapters.indices.contains(index) ? book.playableChapters[index] : nil
     }
 
     var body: some View {
@@ -63,9 +63,9 @@ struct ChapterDetailView: View {
                     .disabled(model.state(of: book) != .here)
 
                     Button(AppleBooks.addButtonTitle) {
-                        if case .notPossible(let why) =
-                            AppleBooks.readinessForChapter(of: book) {
-                            problem = why
+                        switch AppleBooks.readinessForChapter(of: book) {
+                        case .ready(let audiobook): AppleBooks.add(audiobook) { problem = $0 }
+                        case .notPossible(let why): problem = why
                         }
                     }
                     .disabled(model.state(of: book) != .here)
@@ -80,6 +80,8 @@ struct ChapterDetailView: View {
                     isFavourite: listening.isFavourite(book),
                     isFinished: listening.isFinished(chapter: chapter.file, of: book),
                     isChapter: true,
+                    // A joined book's chapters share one file, so marking one would mark them all.
+                    canMarkListened: !book.isSingleFile,
                     setFavourite: { listening.setFavourite($0, for: book) },
                     setFinished: { listening.setFinished($0, chapter: chapter.file, of: book) })
 
@@ -104,6 +106,6 @@ struct ChapterDetailView: View {
     /// "Chapter 2 of 3" — counted the way a person counts.
     private var place: String {
         Phrasing.chapterPlace(number: index + 1,
-                                   of: book.chapters.count)
+                                   of: book.playableChapters.count)
     }
 }

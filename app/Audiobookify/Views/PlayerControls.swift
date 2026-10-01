@@ -52,7 +52,7 @@ struct PlayerControls: View {
     /// means this chapter is the one playing; on the whole audiobook, any of it.
     private var isActive: Bool {
         guard player.isPlaying(book) else { return false }
-        guard let chapter, !book.isSingleFile else { return true }
+        guard let chapter else { return true }
         return player.isCurrent(book, chapter: chapter)
     }
 
@@ -67,7 +67,7 @@ struct PlayerControls: View {
 
     private var controls: some View {
         VStack(spacing: 10) {
-            if chapter == nil || book.isSingleFile, let mark = player.queue.currentMark,
+            if chapter == nil, let mark = player.queue.currentMark,
                player.queue.marks.count > 1 {
                 Text(mark.title)
                     .font(.callout.weight(.medium))

@@ -41,9 +41,9 @@ struct AudiobookifyApp: App {
     }
 }
 
-/// Pause, continue, previous and next from the keyboard, on every screen. In a
-/// menu rather than on the buttons, so the shortcuts exist exactly once and the
-/// menu shows the reader what they are.
+/// Pause, continue, fifteen seconds back or on, previous, next and the speed,
+/// on every screen. In a menu rather than on the buttons, so the shortcuts
+/// exist exactly once and the menu shows the reader what they are.
 private struct ListeningCommands: Commands {
     let player: AudiobookPlayer
 
@@ -55,12 +55,26 @@ private struct ListeningCommands: Commands {
             .keyboardShortcut(.space, modifiers: [])
             .disabled(!player.isActive)
 
+            Button(ChapterActions.back15) { player.skip(by: -Skip.seconds) }
+                .keyboardShortcut(.leftArrow, modifiers: [.command, .option])
+                .disabled(!player.isActive)
+            Button(ChapterActions.forward15) { player.skip(by: Skip.seconds) }
+                .keyboardShortcut(.rightArrow, modifiers: [.command, .option])
+                .disabled(!player.isActive)
+
             Button(ChapterActions.previous, action: player.previous)
                 .keyboardShortcut(.leftArrow, modifiers: .command)
                 .disabled(!player.isActive || player.queue.marks.count < 2)
             Button(ChapterActions.next, action: player.next)
                 .keyboardShortcut(.rightArrow, modifiers: .command)
                 .disabled(player.queue.next() == nil)
+
+            Divider()
+
+            Picker(ChapterActions.speed, selection: Binding(get: { player.rate }, set: player.setRate)) {
+                ForEach(PlaybackRate.slowestFirst, id: \.self) { Text(PlaybackRate.label($0)).tag($0) }
+            }
+            .disabled(!player.isActive)
         }
     }
 }

@@ -13,13 +13,15 @@ struct ContentView: View {
         NavigationSplitView {
             LibrarySidebar(model: model, listening: listening)
                 .frame(minWidth: 230, idealWidth: 260)
-                // Pausing must never depend on finding the right page again.
-                .safeAreaInset(edge: .bottom) {
-                    if player.isActive { NowPlayingBar(model: model, player: player) }
-                }
         } detail: {
             detail
                 .padding(28)
+                // Pausing must never depend on finding the right page again.
+                .safeAreaInset(edge: .bottom) {
+                    NowPlayingBar(model: model, player: player, listening: listening)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 14)
+                }
                 // Tall enough that the busiest screen -- a book with a chapter
                 // list -- still shows its Convert button. A window that can be
                 // resized into a state where the reader cannot start is a bug,
@@ -30,7 +32,9 @@ struct ContentView: View {
                         .frame(width: 1, height: 1),
                     alignment: .bottom)
         }
-        .frame(minHeight: 620)
+        // The detail's own height sits under the toolbar, so the window needs
+        // that much more or the foot of the page and the player bar are cut off.
+        .frame(minHeight: 660)
         .animation(.easeInOut(duration: 0.2), value: model.screen)
         .onChange(of: model.library) { _, books in
             // An audiobook deleted from the library must not go on talking with

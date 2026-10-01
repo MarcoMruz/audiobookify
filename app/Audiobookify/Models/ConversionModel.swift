@@ -123,8 +123,8 @@ final class ConversionModel {
 
     var selectedChapter: SidecarEvent.Library.Book.Chapter? {
         guard case .chapter(let book, let index) = selection,
-              book.chapters.indices.contains(index) else { return nil }
-        return book.chapters[index]
+              book.playableChapters.indices.contains(index) else { return nil }
+        return book.playableChapters[index]
     }
 
     /// Which chapter this is, counted the way a person counts: from one.
@@ -150,7 +150,7 @@ final class ConversionModel {
     func follow(playingChapter index: Int, of bookID: String, from previous: Int) {
         guard case .chapter(let book, let shown) = selection, book.id == bookID,
               shown == previous, shown != index,
-              book.chapters.indices.contains(index) else { return }
+              book.playableChapters.indices.contains(index) else { return }
         selection = .chapter(book: book, index: index)
     }
 
@@ -520,7 +520,7 @@ final class ConversionModel {
     private func _refreshed(_ selection: LibrarySelection?,
                             with book: SidecarEvent.Library.Book) -> LibrarySelection {
         guard case .chapter(_, let index) = selection,
-              book.chapters.indices.contains(index) else { return .book(book) }
+              book.playableChapters.indices.contains(index) else { return .book(book) }
         return .chapter(book: book, index: index)
     }
 

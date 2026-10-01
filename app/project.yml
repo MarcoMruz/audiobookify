@@ -48,6 +48,8 @@ targets:
       - Audiobookify/Services/Sharing.swift
       - Audiobookify/Services/AppleBooks.swift
       - Audiobookify/Models/MacLibrary.swift
+      - Audiobookify/Models/BookCover.swift
+      - Audiobookify/Models/Playbar.swift
     dependencies: [{ package: AudiobookifyKit }]
     settings:
       base:

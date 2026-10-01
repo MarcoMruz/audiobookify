@@ -164,7 +164,8 @@ private struct OpenedBook: View {
                                            : Color.clear)
 
         if isOpen {
-            ForEach(Array(book.chapters.enumerated()), id: \.element.id) { index, chapter in
+            // By place, not file: a joined book's chapters all share its one file.
+            ForEach(Array(book.playableChapters.enumerated()), id: \.offset) { index, chapter in
                 ChapterRow(chapter: chapter, number: index + 1,
                            isFinished: listening.isFinished(chapter: chapter.file, of: book))
                     .tag(LibrarySelection.chapter(book: book, index: index))

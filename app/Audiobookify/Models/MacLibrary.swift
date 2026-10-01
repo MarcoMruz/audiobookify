@@ -8,8 +8,12 @@ enum MacLibrary {
         SidecarEvent.Library.Book(
             title: book.title, author: book.author, folder: book.folder.path, kind: book.kind,
             chapterCount: book.chapterCount, totalSeconds: book.totalSeconds, created: book.created,
-            chapters: book.chapters.map { .init(title: $0.title, seconds: $0.seconds, file: $0.file) },
-            stableID: book.stableID)
+            chapters: book.chapters.map(chapter), stableID: book.stableID,
+            playableChapters: book.playableChapters.map(chapter), cover: book.cover)
+    }
+
+    private static func chapter(_ chapter: LibraryChapter) -> SidecarEvent.Library.Book.Chapter {
+        .init(title: chapter.title, seconds: chapter.seconds, file: chapter.file)
     }
 
     /// The Mac's books moved into iCloud Drive once, and what to tell her (the kit's rule).

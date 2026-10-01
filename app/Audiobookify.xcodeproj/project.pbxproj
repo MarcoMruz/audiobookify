@@ -18,10 +18,13 @@
 		2768531F70314524E7E9B2E9 /* LibrarySidebar.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF2619C9C081F6A666EE651A /* LibrarySidebar.swift */; };
 		2D2F517446647C6C667706A6 /* ConversionJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D1DFD2F98C111C73F1A15EC /* ConversionJob.swift */; };
 		35675A5AFD1E3671A44C7070 /* ChapterListLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5B8838A0283D234475800F /* ChapterListLayout.swift */; };
+		35F384A5465B1A90FAF4088F /* BookCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D650D71779CC8BE36E6AEF /* BookCover.swift */; };
 		39D2A1504C16FA435522AE59 /* AudiobookifyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5A7C29F1D8DCB4B4DE971DEB /* AudiobookifyKit */; };
+		3F1DA68EE4C358D3F722C14B /* Playbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1806008DF327804E4855385E /* Playbar.swift */; };
 		46460D4DD05AD78EC322E285 /* ChapterListLayout.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC5B8838A0283D234475800F /* ChapterListLayout.swift */; };
 		472CFD06368200C3079AB6EA /* CloudGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E2813EE9BF0EA65E754E3024 /* CloudGate.swift */; };
 		4D1FCA4BE1973EF1735D05FB /* SidecarEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E59305DE248DBC21742DDD8 /* SidecarEvent.swift */; };
+		51AA766CBD0C1D48EC541E29 /* Playbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1806008DF327804E4855385E /* Playbar.swift */; };
 		52B205F06CD7A47B0B18B052 /* main.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E59ABA4C306F4331A6219EC /* main.swift */; };
 		5F624A73438F459BC85D317D /* AudiobookifyKit in Frameworks */ = {isa = PBXBuildFile; productRef = 5138F643538029B2352D6D79 /* AudiobookifyKit */; };
 		66A76DA48866BCD6708ADB6E /* AppleBooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D7EE43955046E94017E8BCB /* AppleBooks.swift */; };
@@ -35,6 +38,7 @@
 		9B6DAF48F493FF0A7F452B9A /* ConversionJob.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D1DFD2F98C111C73F1A15EC /* ConversionJob.swift */; };
 		9D446248B7DE4C028378AB0D /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B888E6F33DCF11414D768E /* ContentView.swift */; };
 		A3E3B0A576D0AE8334844B31 /* ConversionModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B54513EB74B069DE77EE8C9 /* ConversionModel.swift */; };
+		A648D1AE7B361B208F2F2FD1 /* BookCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D650D71779CC8BE36E6AEF /* BookCover.swift */; };
 		AC33B94499AB2BBD2EDA392F /* BookReadyView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 743BE91AC66344728E14C476 /* BookReadyView.swift */; };
 		B2A8335E295089CE6DA0F07C /* AppleBooks.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3D7EE43955046E94017E8BCB /* AppleBooks.swift */; };
 		B5D7491DD143F9E2CE646A6A /* Notifier.swift in Sources */ = {isa = PBXBuildFile; fileRef = E81AF21527F07B51424CC5C0 /* Notifier.swift */; };
@@ -53,6 +57,7 @@
 		0B54513EB74B069DE77EE8C9 /* ConversionModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionModel.swift; sourceTree = "<group>"; };
 		0D1DFD2F98C111C73F1A15EC /* ConversionJob.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionJob.swift; sourceTree = "<group>"; };
 		0E59305DE248DBC21742DDD8 /* SidecarEvent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SidecarEvent.swift; sourceTree = "<group>"; };
+		1806008DF327804E4855385E /* Playbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Playbar.swift; sourceTree = "<group>"; };
 		191DD2C32E49F73E63CEC8A3 /* ProblemView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProblemView.swift; sourceTree = "<group>"; };
 		1C903E9435FC1AB3E376FC78 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1E59ABA4C306F4331A6219EC /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
@@ -67,6 +72,7 @@
 		532000B818921680B839D036 /* Audiobookify.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Audiobookify.entitlements; sourceTree = "<group>"; };
 		743BE91AC66344728E14C476 /* BookReadyView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookReadyView.swift; sourceTree = "<group>"; };
 		74B8F2010FD9083D53F02599 /* NowPlayingBar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NowPlayingBar.swift; sourceTree = "<group>"; };
+		76D650D71779CC8BE36E6AEF /* BookCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookCover.swift; sourceTree = "<group>"; };
 		917B7FB701C5B9C68D67CB19 /* SettingUpView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingUpView.swift; sourceTree = "<group>"; };
 		9B11A5240D778375B6C2D092 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		9E7EA36A24B2F293C6C1321D /* Sidecar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sidecar.swift; sourceTree = "<group>"; };
@@ -138,11 +144,13 @@
 		46101893EFCA861395229B7C /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				76D650D71779CC8BE36E6AEF /* BookCover.swift */,
 				2BFA687C63E68BC31D00CA49 /* ChapterActions.swift */,
 				DC5B8838A0283D234475800F /* ChapterListLayout.swift */,
 				0D1DFD2F98C111C73F1A15EC /* ConversionJob.swift */,
 				0B54513EB74B069DE77EE8C9 /* ConversionModel.swift */,
 				4EB699EA112F7C471AB962F4 /* MacLibrary.swift */,
+				1806008DF327804E4855385E /* Playbar.swift */,
 				0E59305DE248DBC21742DDD8 /* SidecarEvent.swift */,
 			);
 			path = Models;
@@ -297,12 +305,14 @@
 			buildActionMask = 2147483647;
 			files = (
 				66A76DA48866BCD6708ADB6E /* AppleBooks.swift in Sources */,
+				A648D1AE7B361B208F2F2FD1 /* BookCover.swift in Sources */,
 				703617DF2A1CC9FE62D76CBA /* ChapterActions.swift in Sources */,
 				46460D4DD05AD78EC322E285 /* ChapterListLayout.swift in Sources */,
 				2D2F517446647C6C667706A6 /* ConversionJob.swift in Sources */,
 				A3E3B0A576D0AE8334844B31 /* ConversionModel.swift in Sources */,
 				6857BA458C5BE5718B99A050 /* MacLibrary.swift in Sources */,
 				DD8B37EA697D28A79F465861 /* Notifier.swift in Sources */,
+				3F1DA68EE4C358D3F722C14B /* Playbar.swift in Sources */,
 				136C4FE7AAB883F102389CD0 /* Sharing.swift in Sources */,
 				02BDA0355188F1E6F0B6AF06 /* Sidecar.swift in Sources */,
 				90A66C20B58973DA64C7AFA7 /* SidecarEvent.swift in Sources */,
@@ -317,6 +327,7 @@
 				B2A8335E295089CE6DA0F07C /* AppleBooks.swift in Sources */,
 				7705B7F2CD2BC9AD8AC66280 /* AudiobookPlayer.swift in Sources */,
 				F244B61B3F5B32E322629BD5 /* AudiobookifyApp.swift in Sources */,
+				35F384A5465B1A90FAF4088F /* BookCover.swift in Sources */,
 				AC33B94499AB2BBD2EDA392F /* BookReadyView.swift in Sources */,
 				080D75AF81114067808255C0 /* ChapterActions.swift in Sources */,
 				686C078D1533F455D8A328CD /* ChapterDetailView.swift in Sources */,
@@ -333,6 +344,7 @@
 				C5F76159061CB31D54735A1D /* MacLibrary.swift in Sources */,
 				B5D7491DD143F9E2CE646A6A /* Notifier.swift in Sources */,
 				0CD3C58ED2475DD2527A8293 /* NowPlayingBar.swift in Sources */,
+				51AA766CBD0C1D48EC541E29 /* Playbar.swift in Sources */,
 				C06838CD18E94D2004447C87 /* PlayerControls.swift in Sources */,
 				0380714D8E7B6A9ECA588FEF /* ProblemView.swift in Sources */,
 				1DFCD7B8A44D56094391B35D /* SettingUpView.swift in Sources */,

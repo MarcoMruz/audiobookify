@@ -59,7 +59,8 @@ enum AppleBooks {
         return .ready(URL(fileURLWithPath: book.folder).appendingPathComponent(name))
     }
 
-    /// One chapter, on its own, can never go to Apple Books.
+    /// One chapter file, on its own, can never go to Apple Books; a chapter
+    /// inside a joined book goes as the whole joined file.
     ///
     /// Books wants a single joined audiobook. Handed one chapter of an
     /// audiobook it sees an audio file with no chapters and no place to
@@ -68,7 +69,7 @@ enum AppleBooks {
     /// leaving the reader wondering where it went.
     static func readinessForChapter(
         of book: SidecarEvent.Library.Book) -> Readiness {
-        .notPossible(.notAJoinedFile)
+        book.isSingleFile ? readiness(for: book) : .notPossible(.notAJoinedFile)
     }
 
     /// The same question, answered against the folder as it actually is.

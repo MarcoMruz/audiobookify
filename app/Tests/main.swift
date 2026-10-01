@@ -124,7 +124,10 @@ let listeningStrings: [String] = [ChapterActions.playChapter, ChapterActions.pla
                                   ChapterActions.favourites, ChapterActions.listenedTo,
                                   ChapterActions.markListened, ChapterActions.markNotListened,
                                   ChapterActions.markChapterListened,
-                                  ChapterActions.markChapterNotListened]
+                                  ChapterActions.markChapterNotListened,
+                                  ChapterActions.back15, ChapterActions.forward15, ChapterActions.speed,
+                                  ChapterActions.more, ChapterActions.goToAudiobook, ChapterActions.nothingPlaying,
+                                  ChapterActions.chapters, ChapterActions.volume]
     + listeningErrors.flatMap { [$0.message, $0.suggestion] }
 for text in strings + listeningStrings {
     let lower = text.lowercased()
@@ -216,6 +219,8 @@ if case .notPossible(let why) = AppleBooks.readinessForChapter(of: manyChapters)
     check("Apple Books explains that it needs one joined file",
           why == .notAJoinedFile && !why.suggestion.isEmpty)
 } else { check("a lone chapter cannot go to Apple Books", false) }
+check("a chapter inside a joined book offers the whole joined file instead",
+      AppleBooks.readinessForChapter(of: oneFile) != .notPossible(.notAJoinedFile))
 
 print("\n=== a failure while the library is showing ===")
 
@@ -868,6 +873,91 @@ do {
     check("a book the app never moved is published at launch", LibraryListing.list(cloud).map(\.title) == ["Povesti"])
     check("a conversion still being written stays where it is",
           FileManager.default.fileExists(atPath: staging.appendingPathComponent(".Iná-7-working/001.wav").path))
+}
+
+print("\n=== a joined book's chapters on the Mac ===")
+
+MainActor.assumeIsolated {
+    let file = "Povesti.m4b"
+    let joined = LibraryBook(stableID: "j1", title: "Povesti", author: "A", folder: URL(fileURLWithPath: "/x/Povesti"),
+                             kind: "single", chapterCount: 2, totalSeconds: 120, created: "2026-09-29T07:00:00+00:00",
+                             chapters: [LibraryChapter(title: "Povesti", seconds: 120, file: file)],
+                             cover: URL(fileURLWithPath: "/x/Povesti/cover.jpg"),
+                             playableChapters: [LibraryChapter(title: "Úvod", seconds: 60, file: file),
+                                                LibraryChapter(title: "Soľ", seconds: 60, file: file)])
+    let mac = MacLibrary.book(joined)
+    check("a joined book keeps its one file", mac.chapters.map(\.file) == [file])
+    check("and the chapters inside it", mac.playableChapters.map(\.title) == ["Úvod", "Soľ"])
+    check("so it can be opened up", mac.hasChaptersToShow)
+    check("and its cover comes along", mac.cover?.lastPathComponent == "cover.jpg")
+
+    let model = ConversionModel()
+    model.choose(mac)
+    check("opening it lands on its first chapter", model.selection == .chapter(book: mac, index: 0))
+    model.selection = .chapter(book: mac, index: 1)
+    check("a chapter page shows the chapter inside the file", model.selectedChapter?.title == "Soľ")
+    model.follow(playingChapter: 0, of: mac.id, from: 1)
+    check("and follows what is playing inside the file", model.selection == .chapter(book: mac, index: 0))
+
+    let decoded = oneFile
+    check("a book from the converter's listing has its files as its chapters",
+          decoded.playableChapters == decoded.chapters && decoded.cover == nil)
+}
+
+print("\n=== the cover in the player bar ===")
+
+do {
+    let folder = URL(fileURLWithPath: "/library/Povesti")
+    check("a book with no cover file has none",
+          BookCover.file(in: folder, exists: { _ in false }) == nil)
+    check("a png cover is found",
+          BookCover.file(in: folder, exists: { $0.hasSuffix("cover.png") })?.lastPathComponent == "cover.png")
+    check("with both, the jpg wins, as on the iPhone",
+          BookCover.file(in: folder, exists: { _ in true })?.lastPathComponent == "cover.jpg")
+}
+
+print("\n=== the player bar ===")
+
+do {
+    check("silent shows a speaker crossed out", Playbar.volumeSymbol(0) == "speaker.slash.fill")
+    check("quiet shows one wave", Playbar.volumeSymbol(0.2) == "speaker.wave.1.fill")
+    check("middling shows two", Playbar.volumeSymbol(0.5) == "speaker.wave.2.fill")
+    check("loud shows three", Playbar.volumeSymbol(1) == "speaker.wave.3.fill")
+
+    check("under the title, who wrote it and the chapter playing",
+          Playbar.subtitle(author: "Pavol Dobšinský", chapter: "Soľ", book: "Povesti")
+          == "Pavol Dobšinský · Soľ")
+    check("an author nobody knows is left out",
+          Playbar.subtitle(author: "Unknown", chapter: "Soľ", book: "Povesti") == "Soľ"
+          && Playbar.subtitle(author: "", chapter: "Soľ", book: "Povesti") == "Soľ")
+    check("a chapter named like the book is not said twice",
+          Playbar.subtitle(author: "Pavol Dobšinský", chapter: "Povesti", book: "Povesti")
+          == "Pavol Dobšinský")
+    check("with neither, nothing is under the title",
+          Playbar.subtitle(author: "Unknown", chapter: nil, book: "Povesti") == nil)
+
+    check("a click halfway along lands halfway through",
+          Playbar.seconds(atX: 50, width: 100, length: 600) == 300)
+    check("past either end stays inside the chapter",
+          Playbar.seconds(atX: -10, width: 100, length: 600) == 0
+          && Playbar.seconds(atX: 140, width: 100, length: 600) == 600)
+    check("a line with no width goes nowhere", Playbar.seconds(atX: 5, width: 0, length: 600) == 0)
+    check("the line shows how far along", Playbar.fraction(elapsed: 150, length: 600) == 0.25)
+    check("and never runs past its end, or before a length is known",
+          Playbar.fraction(elapsed: 700, length: 600) == 1 && Playbar.fraction(elapsed: 5, length: 0) == 0)
+
+    let folder = URL(fileURLWithPath: "/x/Kniha")
+    let queue = PlaybackQueue(marks: (0..<3).map {
+        PlaybackQueue.Mark(file: folder.appendingPathComponent("0\($0).mp3"), start: 0, title: "K\($0)")
+    }, current: 1)
+    check("the chapter list is offered for a book of chapters", Playbar.showsChapters(queue))
+    check("but not for one long chapter",
+          !Playbar.showsChapters(PlaybackQueue(marks: [queue.marks[0]], current: 0)))
+    check("next is offered before the last chapter", Playbar.canGoNext(queue))
+    check("but not on it", !Playbar.canGoNext(queue.moved(to: 2)))
+    check("the favourite item says what it will do",
+          Playbar.favouriteAction(isFavourite: false) == ChapterActions.addFavourite
+          && Playbar.favouriteAction(isFavourite: true) == ChapterActions.removeFavourite)
 }
 
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
