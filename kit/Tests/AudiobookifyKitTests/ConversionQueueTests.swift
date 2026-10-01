@@ -184,4 +184,66 @@ final class ConversionQueueTests: XCTestCase {
         gate.finish("Prvá"); await settle()
         XCTAssertTrue(seenIdle, "a watcher learns that nothing is left")
     }
+
+    func testABookOnTheMacIsNotMadeHere() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        let id = queue.addOnMac(request("Na Macu"))
+        await settle()
+        XCTAssertEqual(gate.started, [])
+        XCTAssertEqual(queue.jobs.first?.state, .onMac(nil))
+        XCTAssertFalse(queue.isConverting)
+        XCTAssertEqual(queue.making.map(\.id), [id])
+        XCTAssertEqual(queue.status(of: queue.jobs[0]), "Being made on your Mac")
+    }
+
+    func testTheMacsProgressShows() {
+        let queue = ConversionQueue(run: Gate().run)
+        let id = queue.addOnMac(request("Na Macu"))
+        queue.macProgress(id, fraction: 0.4)
+        XCTAssertEqual(queue.status(of: queue.jobs[0]), "Being made on your Mac · 40 %")
+    }
+
+    func testFinishedOnTheMacEndsTheJob() {
+        let queue = ConversionQueue(run: Gate().run)
+        var ended: [ConversionQueue.State] = []
+        queue.onEnded = { _, state in ended.append(state) }
+        let id = queue.addOnMac(request("Na Macu"))
+        queue.macFinished(id, folder: URL(fileURLWithPath: "/lib/Na Macu"))
+        XCTAssertEqual(ended, [.done(URL(fileURLWithPath: "/lib/Na Macu"))])
+        queue.macFinished(id, folder: URL(fileURLWithPath: "/lib/Na Macu"))
+        XCTAssertEqual(ended.count, 1, "a second report changes nothing")
+    }
+
+    func testFailedOnTheMacEndsTheJob() {
+        let queue = ConversionQueue(run: Gate().run)
+        var ended: [ConversionQueue.State] = []
+        queue.onEnded = { _, state in ended.append(state) }
+        let id = queue.addOnMac(request("Na Macu"))
+        queue.macFailed(id, message: "m", suggestion: "s")
+        XCTAssertEqual(ended, [.failed(message: "m", suggestion: "s")])
+    }
+
+    func testTakenBackItIsMadeHereFirst() async {
+        let gate = Gate()
+        let queue = ConversionQueue(run: gate.run)
+        queue.add(request("Prvá"))
+        queue.add(request("Druhá"))
+        let id = queue.addOnMac(request("Na Macu"))
+        await settle()
+        queue.takeBack(id)
+        gate.finish("Prvá")
+        await settle()
+        XCTAssertEqual(gate.started, ["Prvá", "Na Macu"])
+    }
+
+    func testStoppingABookOnTheMacEndsIt() {
+        let queue = ConversionQueue(run: Gate().run)
+        var ended: [ConversionQueue.State] = []
+        queue.onEnded = { _, state in ended.append(state) }
+        let id = queue.addOnMac(request("Na Macu"))
+        queue.stop(id)
+        XCTAssertEqual(ended, [.stopped])
+        XCTAssertEqual(queue.jobs.first?.state, .stopped)
+    }
 }
