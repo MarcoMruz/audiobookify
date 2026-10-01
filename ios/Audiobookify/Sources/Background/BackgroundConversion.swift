@@ -24,6 +24,9 @@ protocol BackgroundScheduling {
 @MainActor
 final class BackgroundConversion {
     static let prefix = "com.marcomruz.audiobookify.convert."
+    /// One name for every task: iOS lists each name it is given, and a fresh one per
+    /// task left a stack of entries for one book.
+    static let id = prefix + "books"
     private let scheduler: BackgroundScheduling
     private let onExpired: () -> Void
     private var task: BackgroundTaskHandle?
@@ -86,7 +89,7 @@ final class BackgroundConversion {
     private func start(_ status: BackgroundStatus) {
         onItsWay = true
         do {
-            try scheduler.start(id: Self.prefix + UUID().uuidString, title: status.title, subtitle: status.subtitle) { [weak self] handle in
+            try scheduler.start(id: Self.id, title: status.title, subtitle: status.subtitle) { [weak self] handle in
                 self?.arrived(handle)
             }
             backgroundLog.info("task requested: \(status.title, privacy: .public)")
@@ -134,12 +137,19 @@ final class BackgroundConversion {
 /// iOS's scheduler. Its launch handler runs on the main queue, where the queue it
 /// reports to lives.
 final class SystemScheduler: BackgroundScheduling {
+    /// iOS takes a name's handler once per launch, so the handler runs whatever the latest start asked for.
+    @MainActor private var runs: [String: (BackgroundTaskHandle) -> Void] = [:]
+
+    @MainActor
     func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws {
-        let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { task in
-            guard let task = task as? BGContinuedProcessingTask else { return }
-            MainActor.assumeIsolated { run(SystemTask(task)) }
+        if runs[id] == nil {
+            let registered = BGTaskScheduler.shared.register(forTaskWithIdentifier: id, using: .main) { [weak self] task in
+                guard let task = task as? BGContinuedProcessingTask else { return }
+                MainActor.assumeIsolated { self?.runs[id]?(SystemTask(task)) }
+            }
+            guard registered else { throw BGTaskScheduler.Error(.notPermitted) }
         }
-        guard registered else { throw BGTaskScheduler.Error(.notPermitted) }
+        runs[id] = run
         let request = BGContinuedProcessingTaskRequest(identifier: id, title: title, subtitle: subtitle)
         // She tapped Make: now or not at all, never later.
         request.strategy = .fail

@@ -58,6 +58,18 @@ final class BackgroundConversionTests: XCTestCase {
         XCTAssertEqual(scheduler.starts.count, 2)
     }
 
+    func testEveryTaskHasTheSameNameSoIOSKeepsOneEntry() {
+        // Seen on the phone: a fresh name per task left a stack of "Task failed" entries for one book.
+        let scheduler = FakeScheduler()
+        let background = BackgroundConversion(scheduler: scheduler, onExpired: {})
+        background.update(a, appActive: true, lastSucceeded: false)
+        scheduler.handles[0].onExpire?()
+        background.update(a, appActive: true, lastSucceeded: false)
+        XCTAssertEqual(scheduler.ids.count, 2)
+        XCTAssertEqual(Set(scheduler.ids).count, 1)
+        XCTAssertTrue(scheduler.ids[0].hasPrefix(BackgroundConversion.prefix), "a name iOS was told to allow")
+    }
+
     func testARefusedStartWaitsForTheNextVisit() {
         let scheduler = FakeScheduler()
         scheduler.refuses = true

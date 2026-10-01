@@ -16,6 +16,7 @@ final class FakeHandle: BackgroundTaskHandle {
 @MainActor
 final class FakeScheduler: BackgroundScheduling {
     var starts: [String] = []
+    var ids: [String] = []
     var handles: [FakeHandle] = []
     var refuses = false
     /// Like iOS: the task arrives after `start` has returned, when `launch()` is called.
@@ -29,6 +30,7 @@ final class FakeScheduler: BackgroundScheduling {
     func start(id: String, title: String, subtitle: String, run: @escaping (BackgroundTaskHandle) -> Void) throws {
         if refuses { throw NSError(domain: "BGTaskSchedulerErrorDomain", code: 1) }
         starts.append(title)
+        ids.append(id)
         pending.append(run)
         if !launchesLater { launch() }
     }
