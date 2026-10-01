@@ -20,19 +20,30 @@ final class AppModelHandOffTests: XCTestCase {
 
     private func settle() async { for _ in 0..<30 { await Task.yield() } }
 
-    func rig(macSeen: Double? = 1_000_000 - 30, cloud: Bool = true, installed: Set<String> = ["sk", "en"],
-               paths: AppPaths = .temporary()) -> Setup {
-        let library = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        try! FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+    /// When the Mac was last seen; tests move it on with the clock.
+    var macSeen: Double? = 1_000_000 - 30
+
+    func rig(macSeen: Double?? = .none, cloud: Bool = true, installed: Set<String> = ["sk", "en"],
+             paths: AppPaths = .temporary(), library: URL? = nil) -> Setup {
+        if case .some(let seen) = macSeen { self.macSeen = seen }
+        let library = library ?? FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try? FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
         let installer = FakeInstaller(); installer.installed = installed
         let recorder = Recorder(), watcher = FakeWatcher(), requests = FolderRequestWatcher(library: library)
         let model = AppModel(paths: paths, installer: installer, run: recorder.run,
                              location: cloud ? .cloud(library) : .onDevice(library), watcher: watcher,
                              listening: ListeningStore(local: MemoryShelf(), cloud: MemoryShelf()),
                              defaults: UserDefaults(suiteName: UUID().uuidString)!,
-                             macSeen: { macSeen }, requests: requests, now: { [unowned self] in self.clock })
+                             macSeen: { [unowned self] in self.macSeen }, requests: requests, now: { [unowned self] in self.clock })
         return Setup(model: model, recorder: recorder, library: library, requests: requests, watcher: watcher,
                      paths: paths, installer: installer)
+    }
+
+    /// Handed over while the Mac is there, then the Mac is not seen again.
+    func make(handedOverWithMacSeen s: Setup) async {
+        macSeen = 1_000_000 - 30
+        await make(s)
+        macSeen = nil
     }
 
     func make(_ s: Setup) async {
@@ -172,6 +183,64 @@ final class AppModelHandOffTests: XCTestCase {
         s.model.stop(job)
         XCTAssertEqual(s.model.queue.jobs.first?.state, .stopped)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertTrue(s.model.handOffs.isEmpty)
+    }
+
+    // Review fixes
+    func testBackAfterALongSleepTheStaleClaimIsNotTakenBackAtOnce() async throws {
+        let s = rig(macSeen: nil)
+        await make(handedOverWithMacSeen: s)
+        let (_, following) = try XCTUnwrap(s.model.handOffs.first)
+        try claim(HandOff.folder(for: following.id, in: s.library), at: 1_000_030, fraction: 0.2, s)
+        clock = start.addingTimeInterval(1_000)
+        s.model.becameActive()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0, "iCloud gets a moment to bring the fresh claim")
+        clock = start.addingTimeInterval(1_180)
+        s.model.followMac()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 1)
+    }
+
+    func testABookTakenBackFetchesItsVoiceFirst() async throws {
+        let s = rig(installed: ["sk"])
+        await s.model.open(markdown)
+        s.model.draft?.language = "en"
+        await s.model.make()
+        await settle()
+        clock = start.addingTimeInterval(180)
+        s.model.followMac()
+        await settle()
+        XCTAssertEqual(s.installer.installs, ["en"])
+        XCTAssertEqual(s.recorder.requests.count, 1)
+    }
+
+    func testATakenBackBookWhoseVoiceCannotComeFailsPlainly() async throws {
+        let s = rig(installed: ["sk"])
+        await s.model.open(markdown)
+        s.model.draft?.language = "en"
+        await s.model.make()
+        await settle()
+        s.installer.failWith = ConversionError.voiceMissing
+        clock = start.addingTimeInterval(180)
+        s.model.followMac()
+        await settle()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0)
+        XCTAssertEqual(s.model.queue.jobs.first?.state,
+                       .failed(message: ConversionError.voiceMissing.message, suggestion: ConversionError.voiceMissing.suggestion))
+    }
+
+    func testWhenICloudRefusesTheRequestTheVoiceIsFetchedAndItIsMadeHere() async throws {
+        let blocked = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: blocked)
+        let s = rig(installed: ["sk"], library: blocked)
+        await s.model.open(markdown)
+        s.model.draft?.language = "en"
+        await s.model.make()
+        await settle()
+        XCTAssertEqual(s.installer.installs, ["en"])
+        XCTAssertEqual(s.recorder.requests.count, 1)
         XCTAssertTrue(s.model.handOffs.isEmpty)
     }
 }

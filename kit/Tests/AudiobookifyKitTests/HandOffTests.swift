@@ -61,9 +61,21 @@ final class HandOffTests: XCTestCase {
 
     // Status (phone)
     private func status(_ snapshot: HandOffSnapshot, listed: Bool = false, lastHeard: Double = 1_000_000,
-                        at time: Double) -> HandOffStatus {
+                        macThere: Bool = false, at time: Double) -> HandOffStatus {
         HandOff.status(snapshot, bookListed: listed, lastHeard: Date(timeIntervalSince1970: lastHeard),
-                       now: Date(timeIntervalSince1970: time))
+                       macThere: macThere, now: Date(timeIntervalSince1970: time))
+    }
+
+    func testAStaleClaimIsNotTakenBackSoonAfterThePhoneLooksAgain() {
+        // Back from a long sleep, the phone's copy of claim.json is old until iCloud brings the new one.
+        let stale = HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 1_000_000, fraction: 0.2), failure: nil)
+        XCTAssertEqual(status(stale, lastHeard: 1_005_000, at: 1_005_010), .making(fraction: 0.2))
+        XCTAssertEqual(status(stale, lastHeard: 1_005_000, at: 1_005_180), .takeBack)
+    }
+
+    func testAGoneFolderWaitsAsLongAsTheMacIsThere() {
+        // A big book takes a while to upload after the Mac removes the request.
+        XCTAssertEqual(status(.gone, lastHeard: 1_000_500, macThere: true, at: 1_009_000), .finishing)
     }
 
     func testUnclaimedForThreeMinutesIsTakenBack() {

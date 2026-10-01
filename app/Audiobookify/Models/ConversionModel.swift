@@ -380,10 +380,14 @@ final class ConversionModel {
 
     private func convertFromPhone(id: String, book: URL, request: HandOffRequest) {
         let destination = destination
-        perform {
-            try await $0.convert(url: book, outputDirectory: destination, speed: request.speed,
-                                 singleFile: request.singleFile, language: request.language ?? "",
-                                 chapters: request.chapters, id: id)
+        Task { [sidecar] in
+            do {
+                try await sidecar.convert(url: book, outputDirectory: destination, speed: request.speed,
+                                          singleFile: request.singleFile, language: request.language ?? "",
+                                          chapters: request.chapters, id: id)
+            } catch {
+                await MainActor.run { self.phoneRequests?.letGo(id) }
+            }
         }
     }
 
@@ -536,6 +540,7 @@ final class ConversionModel {
             shareRequest = URL(fileURLWithPath: path)
 
         case .failed(let error):
+            if error == .converterStopped { phoneRequests?.letGoAll() }
             // Where the reader is actually looking decides where this goes. The
             // problem screen lives in the conversion pane, and the library pane
             // covers it whenever an audiobook is selected.

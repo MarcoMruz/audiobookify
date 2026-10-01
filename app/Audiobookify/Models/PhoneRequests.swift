@@ -17,6 +17,8 @@ final class PhoneRequests {
     private let now: () -> Date
     /// Claimed by this run of the app; an older claim.json does not count.
     private var taken: [String: Taken] = [:]
+    /// Let go this run: never claimed again, so their claims go stale and the phone takes them back.
+    private var dropped: Set<String> = []
     private var timer: Timer?
 
     init(library: URL, staging: URL, watcher: RequestWatching, submit: @escaping Submit,
@@ -57,6 +59,15 @@ final class PhoneRequests {
         failed(id, message: Wording.stoppedOnMac, suggestion: Wording.stoppedOnMacSuggestion)
     }
 
+    /// The converter could not take it: the phone makes it once the claim goes quiet.
+    func letGo(_ id: String) {
+        guard taken.removeValue(forKey: id) != nil else { return }
+        dropped.insert(id)
+        removeCopy(id)
+    }
+
+    func letGoAll() { taken.keys.forEach(letGo) }
+
     func renewClaims() {
         taken.forEach { id, job in writeClaim(id, fraction: job.fraction) }
     }
@@ -68,7 +79,7 @@ final class PhoneRequests {
             removeCopy(id)
             cancel(id)
         }
-        MacTake.toClaim(folders.mapValues(\.facts), taken: Set(taken.keys)).forEach(claim)
+        MacTake.toClaim(folders.mapValues(\.facts), taken: Set(taken.keys).union(dropped)).forEach(claim)
         folders.values.filter { taken[$0.id]?.submitted == false }.forEach(submitIfHere)
     }
 

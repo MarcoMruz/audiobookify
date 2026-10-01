@@ -114,6 +114,8 @@ final class AppModel {
         endCatchUp()
         if queue.isPaused { queue.resume() }
         notices.clearPaused()
+        // Its copies of claim.json may be old until iCloud catches up, so the waiting starts again.
+        handOffs = handOffs.mapValues { Following(id: $0.id, lastHeard: now()) }
         followMac()
         background.retry()
         backgroundChanged()
@@ -369,7 +371,8 @@ final class AppModel {
             } catch {
                 // iCloud refused the folder: made here, as if the Mac were away.
                 PendingJobs.forgetHandOff(source: source)
-                queue.add(request)
+                let job = queue.addOnMac(request)
+                Task { await makeHere(job) }
             }
         } catch {
             problem = Problem(error)
@@ -386,12 +389,13 @@ final class AppModel {
     /// Where each book on the Mac stands, read from its request folder and the library.
     func followMac() {
         let folders = requests.folders
+        let macThere = HandOff.isMacThere(seen: macSeen(), now: now())
         handOffs.forEach { job, following in
             let snapshot = folders[following.id]?.snapshot() ?? .gone
             let heard = HandOff.lastHeard(following.lastHeard, snapshot)
             handOffs[job]?.lastHeard = heard
             let listed = library.first { $0.stableID == following.id }
-            apply(HandOff.status(snapshot, bookListed: listed != nil, lastHeard: heard, now: now()),
+            apply(HandOff.status(snapshot, bookListed: listed != nil, lastHeard: heard, macThere: macThere, now: now()),
                   to: job, id: following.id, listed: listed)
         }
     }
@@ -411,9 +415,23 @@ final class AppModel {
             backgroundLog.info("taking a book back from the Mac")
             handOffs[job] = nil
             HandOff.remove(HandOff.folder(for: id, in: location.folder))
-            if let source = queue.source(of: job) { PendingJobs.forgetHandOff(source: source) }
-            queue.takeBack(job)
+            if let source = queue.request(of: job)?.source { PendingJobs.forgetHandOff(source: source) }
+            Task { await makeHere(job) }
         }
+    }
+
+    /// A book the Mac did not make is made here; the phone may not have its voice yet.
+    private func makeHere(_ job: UUID) async {
+        if let language = queue.request(of: job)?.language, !installer.isInstalled(language: language) {
+            do {
+                try await fetchVoice(language) { _, _ in }
+            } catch {
+                let plain = (error as? PlainError) ?? ConversionError.voiceMissing
+                queue.macFailed(job, message: plain.message, suggestion: plain.suggestion)
+                return
+            }
+        }
+        queue.takeBack(job)
     }
 
     /// Stop from her list: a book on the Mac is stopped there by removing its request.

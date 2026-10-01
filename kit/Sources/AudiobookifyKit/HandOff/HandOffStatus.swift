@@ -25,14 +25,17 @@ public enum HandOffStatus: Equatable, Sendable {
 }
 
 extension HandOff {
-    /// `lastHeard` is when the phone sent the request or last saw a fresh claim.
-    public static func status(_ snapshot: HandOffSnapshot, bookListed: Bool, lastHeard: Date, now: Date) -> HandOffStatus {
+    /// `lastHeard` is when the phone sent the request, last saw a fresh claim, or came back to
+    /// looking: a copy of claim.json read just after a long sleep is old until iCloud delivers the new one.
+    public static func status(_ snapshot: HandOffSnapshot, bookListed: Bool, lastHeard: Date, macThere: Bool,
+                              now: Date) -> HandOffStatus {
         if bookListed { return .done }
         if let failure = snapshot.failure { return .failed(message: failure.message, suggestion: failure.suggestion) }
-        let waited = { (since: Double) in now.timeIntervalSince1970 - since >= patience }
+        let waited = { (since: Double) in now.timeIntervalSince1970 - max(since, lastHeard.timeIntervalSince1970) >= patience }
         if let claim = snapshot.claim { return waited(claim.updatedAt) ? .takeBack : .making(fraction: claim.fraction) }
         if let request = snapshot.request { return waited(request.requestedAt) ? .takeBack : .sent }
-        return waited(lastHeard.timeIntervalSince1970) ? .takeBack : .finishing
+        // The Mac removed the request; its book may take a while to upload. Only a Mac that went away loses it.
+        return waited(lastHeard.timeIntervalSince1970) && !macThere ? .takeBack : .finishing
     }
 
     public static func lastHeard(_ previous: Date, _ snapshot: HandOffSnapshot) -> Date {

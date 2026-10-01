@@ -1019,6 +1019,27 @@ MainActor.assumeIsolated {
     check("stopping a phone's book on the Mac writes failed.json",
           HandOff.read(HandOffFailure.self, named: HandOff.failedFile, in: stopped)?.message == Wording.stoppedOnMac)
     check("a book of the Mac's own is not from the phone", !phone.isFromPhone("job-1"))
+
+    // The converter stopped: the Mac lets go, its claims go stale, and the phone takes the books back.
+    var clock = 1_000.0
+    let quiet = FolderRequestWatcher(library: library)
+    let dropping = PhoneRequests(library: library, staging: staging, watcher: quiet, submit: { _, _, _ in },
+                                 cancel: { _ in }, now: { Date(timeIntervalSince1970: clock) })
+    let (left, _) = ask("mno")
+    dropping.start()
+    check("taken before the converter stops", dropping.isFromPhone("mno"))
+    dropping.letGoAll()
+    clock = 2_000
+    dropping.renewClaims()
+    quiet.refresh()
+    check("a book let go is no longer renewed",
+          HandOff.read(HandOffClaim.self, named: HandOff.claimFile, in: left)?.updatedAt == 1_000)
+    check("nor claimed again", !dropping.isFromPhone("mno"))
+    _ = ask("pqr")
+    quiet.refresh()
+    dropping.letGo("pqr")
+    quiet.refresh()
+    check("one book let go is not claimed again", !dropping.isFromPhone("pqr"))
 }
 
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
