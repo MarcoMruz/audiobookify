@@ -1,5 +1,5 @@
-from audiobookify.pdf import (PAGES_PER_PART, SCANNED_CHARS_PER_PAGE,
-                              _split_at, _split_into_parts, analyse_pages)
+from audiobookify.pdf import (PAGES_PER_PART, SCANNED_CHARS_PER_PAGE, Bookmark,
+                              _split_at, _split_into_parts, analyse_pages, chapter_starts)
 
 TYPESET_PAGE = "word " * 400  # ~2000 characters, a realistic page of prose
 
@@ -65,6 +65,85 @@ def test_bookmarks_become_chapters_with_front_matter_kept():
 def test_bookmark_on_first_page_produces_no_front_matter_chapter():
     chapters = _split_at(["a", "b"], [(0, "Only Chapter")])
     assert [c.title for c in chapters] == ["Only Chapter"]
+
+
+def _mark(page, title, *children):
+    return Bookmark(page=page, title=title, children=list(children))
+
+
+# Shaped like O'Reilly's "Mastering API Architecture": sections nested under
+# chapters, chapters under parts, and several sections starting on one page.
+MASTERING = [
+    _mark(14, "Foreword"),
+    _mark(16, "Preface", _mark(16, "Why Did We Write This Book?"), _mark(17, "Who This Book Is For"),
+          _mark(18, "What You Will Learn"), _mark(19, "What This Book Is Not")),
+    _mark(24, "Introduction", _mark(24, "The Architecture Journey"), _mark(26, "Running Example")),
+    _mark(38, "Part I. Designing APIs",
+          _mark(40, "Chapter 1. Design APIs", _mark(41, "Introduction to REST"), _mark(43, "RPC")),
+          _mark(64, "Chapter 2. Testing APIs", _mark(66, "Test Pyramid"))),
+    _mark(90, "Part II. Traffic",
+          _mark(92, "Chapter 3. API Gateways"), _mark(124, "Chapter 4. Service Mesh")),
+    _mark(160, "Index"),
+]
+
+
+def test_sections_are_not_chapters():
+    titles = [title for _page, title, _at in chapter_starts(MASTERING, page_count=170)]
+    assert titles == ["Foreword", "Preface", "Introduction", "Chapter 1. Design APIs",
+                      "Chapter 2. Testing APIs", "Chapter 3. API Gateways", "Chapter 4. Service Mesh", "Index"]
+
+
+def test_a_parts_opening_page_belongs_to_its_first_chapter():
+    starts = dict((title, page) for page, title, _at in chapter_starts(MASTERING, page_count=170))
+    assert starts["Chapter 1. Design APIs"] == 38
+    assert starts["Chapter 2. Testing APIs"] == 64
+
+
+def test_a_book_of_plain_chapters_keeps_them():
+    marks = [_mark(0, "One", _mark(1, "A")), _mark(20, "Two"), _mark(40, "Three")]
+    assert [start[:2] for start in chapter_starts(marks, page_count=60)] == [(0, "One"), (20, "Two"), (40, "Three")]
+
+
+def test_one_bookmark_over_the_whole_book_gives_way_to_its_chapters():
+    marks = [_mark(0, "The Book", _mark(2, "One"), _mark(30, "Two"))]
+    assert [start[:2] for start in chapter_starts(marks, page_count=60)] == [(0, "One"), (30, "Two")]
+
+
+def test_a_chapter_starting_partway_down_a_page_starts_at_its_heading():
+    pages = ["end of the first. Second Chapter it begins here", "and goes on"]
+    chapters = _split_at(pages, [(0, "First", 0.0), (0, "Second Chapter", 0.5)])
+    assert [c.title for c in chapters] == ["First", "Second Chapter"]
+    assert chapters[0].text == "end of the first."
+    assert chapters[1].text == "Second Chapter it begins here\n\nand goes on"
+
+
+def test_a_heading_broken_over_lines_is_still_found():
+    pages = ["intro", "the end of one.\nChapter 2.\nTesting\nAPIs and more"]
+    chapters = _split_at(pages, [(0, "One", 0.0), (1, "Chapter 2. Testing APIs", 0.3)])
+    assert chapters[0].text == "intro\n\nthe end of one."
+    assert chapters[1].text.startswith("Chapter 2.")
+
+
+def test_a_heading_not_on_its_page_starts_at_the_top_of_the_page():
+    chapters = _split_at(["a", "b"], [(0, "One", 0.0), (1, "Missing Title", 0.5)])
+    assert [c.text for c in chapters] == ["a", "b"]
+
+
+def test_a_heading_also_named_in_the_prose_is_cut_where_the_bookmark_points():
+    page = "Back to the Sea was her book. " + "word " * 40 + "Back to the Sea and the story goes on"
+    chapters = _split_at([page], [(0, "One", 0.0), (0, "Back to the Sea", 0.9)])
+    assert chapters[1].text.startswith("Back to the Sea and the story")
+    assert chapters[0].text.startswith("Back to the Sea was her book.")
+
+
+def test_a_bookmark_at_the_top_of_its_page_starts_with_the_page():
+    chapters = _split_at(["one", "Prologue. The first words"], [(0, "One", 0.0), (1, "First", 0.1)])
+    assert chapters[1].text == "Prologue. The first words"
+
+
+def test_a_second_start_on_a_page_without_its_heading_is_merged():
+    chapters = _split_at(["a b c"], [(0, "One", 0.0), (0, "Not Here", 0.5)])
+    assert [(c.title, c.text) for c in chapters] == [("One", "a b c")]
 
 
 # --- Slovak OCR repair -------------------------------------------------------

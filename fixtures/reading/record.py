@@ -13,7 +13,7 @@ RECORDED = {
     "narrative": ["strip_non_narrative", "drop_repeated_title", "drop_running_lines",
                   "is_contents_chapter", "is_contents_page", "book_matter", "clean_chapters"],
     "markdown": ["split_front_matter", "chapter_level", "extract_markdown"],
-    "pdf": ["analyse_pages"],
+    "pdf": ["analyse_pages", "chapter_starts", "_split_at"],
     "htmltext": ["document_text"],
 }
 CALLS: dict[str, list] = defaultdict(list)
@@ -112,6 +112,12 @@ def _decode_args(name, args):
     if name in ("clean_chapters", "localise_titles", "select_chapters"):
         first = [Chapter(**c) for c in args[0]]
         return [first, *args[1:]]
+    if name == "chapter_starts":
+        from audiobookify.pdf import Bookmark
+
+        def mark(entry):
+            return Bookmark(**{**entry, "children": [mark(child) for child in entry["children"]]})
+        return [[mark(entry) for entry in args[0]], *args[1:]]
     if name == "chapter_level":
         from audiobookify.htmltext import parse_fragment
         return [parse_fragment(args[0]["html"])]
