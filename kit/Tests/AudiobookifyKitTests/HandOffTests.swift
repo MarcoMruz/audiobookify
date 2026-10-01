@@ -1,0 +1,135 @@
+import XCTest
+@testable import AudiobookifyKit
+
+final class HandOffTests: XCTestCase {
+    private let now = Date(timeIntervalSince1970: 1_000_000)
+    private func temp() throws -> URL {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+    private func request(at time: Double = 1_000_000) -> HandOffRequest {
+        HandOffRequest(id: "abc", file: "kniha.epub", chapters: [0, 2], language: "sk", speed: "normal",
+                       singleFile: false, requestedAt: time)
+    }
+
+    // Presence
+    func testTheMacSeenUnderThreeMinutesAgoIsThere() {
+        XCTAssertTrue(HandOff.isMacThere(seen: now.timeIntervalSince1970 - 179, now: now))
+        XCTAssertFalse(HandOff.isMacThere(seen: now.timeIntervalSince1970 - 181, now: now))
+        XCTAssertFalse(HandOff.isMacThere(seen: nil, now: now))
+    }
+
+    // Records
+    func testRequestAndClaimRoundTrip() throws {
+        let folder = try temp()
+        try HandOff.write(request(), named: HandOff.requestFile, in: folder)
+        try HandOff.write(HandOffClaim(updatedAt: 5, fraction: 0.4), named: HandOff.claimFile, in: folder)
+        XCTAssertEqual(HandOff.read(HandOffRequest.self, named: HandOff.requestFile, in: folder), request())
+        XCTAssertEqual(HandOff.read(HandOffClaim.self, named: HandOff.claimFile, in: folder), HandOffClaim(updatedAt: 5, fraction: 0.4))
+    }
+
+    func testARequestMissingAFieldIsIgnored() throws {
+        let folder = try temp()
+        try Data(#"{"id":"abc","file":"kniha.epub"}"#.utf8).write(to: folder.appendingPathComponent(HandOff.requestFile))
+        XCTAssertNil(HandOff.read(HandOffRequest.self, named: HandOff.requestFile, in: folder))
+    }
+
+    func testWritingIntoAFolderThatIsGoneFails() throws {
+        let gone = try temp().appendingPathComponent("gone")
+        XCTAssertThrowsError(try HandOff.write(HandOffClaim(updatedAt: 1, fraction: nil), named: HandOff.claimFile, in: gone))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: gone.path), "a claim never brings a folder back")
+    }
+
+    func testSendingCopiesTheBookThenWritesTheRequest() throws {
+        let library = try temp(), here = try temp()
+        let book = here.appendingPathComponent("Ľúbostná kniha.md")
+        try Data("# Kniha".utf8).write(to: book)
+        let sent = HandOffRequest(id: "abc", file: book.lastPathComponent, chapters: nil, language: nil,
+                                  speed: "normal", singleFile: true, requestedAt: 1)
+        let folder = try HandOff.send(sent, book: book, into: library)
+        XCTAssertEqual(folder, HandOff.folder(for: "abc", in: library))
+        XCTAssertEqual(Set(ComposedNames.namesOnDisk(in: folder)),
+                       [book.lastPathComponent.precomposedStringWithCanonicalMapping, HandOff.requestFile])
+        XCTAssertEqual(HandOff.read(HandOffRequest.self, named: HandOff.requestFile, in: folder), sent)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: book.path), "the phone keeps its own copy")
+    }
+
+    func testRemovingAFolderThatIsGoneIsQuiet() throws {
+        HandOff.remove(try temp().appendingPathComponent("gone"))
+    }
+
+    // Status (phone)
+    private func status(_ snapshot: HandOffSnapshot, listed: Bool = false, lastHeard: Double = 1_000_000,
+                        at time: Double) -> HandOffStatus {
+        HandOff.status(snapshot, bookListed: listed, lastHeard: Date(timeIntervalSince1970: lastHeard),
+                       now: Date(timeIntervalSince1970: time))
+    }
+
+    func testUnclaimedForThreeMinutesIsTakenBack() {
+        let sent = HandOffSnapshot(request: request(), claim: nil, failure: nil)
+        XCTAssertEqual(status(sent, at: 1_000_179), .sent)
+        XCTAssertEqual(status(sent, at: 1_000_180), .takeBack)
+    }
+
+    func testAFreshClaimShowsItsFraction() {
+        let claimed = HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 1_000_500, fraction: 0.4), failure: nil)
+        XCTAssertEqual(status(claimed, at: 1_000_600), .making(fraction: 0.4))
+    }
+
+    func testAClaimStaleForThreeMinutesIsTakenBack() {
+        let claimed = HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 1_000_500, fraction: 0.4), failure: nil)
+        XCTAssertEqual(status(claimed, at: 1_000_680), .takeBack)
+    }
+
+    func testAFailureEndsIt() {
+        let failed = HandOffSnapshot(request: request(), claim: nil, failure: HandOffFailure(message: "m", suggestion: "s"))
+        XCTAssertEqual(status(failed, at: 1_000_001), .failed(message: "m", suggestion: "s"))
+    }
+
+    func testTheBookListedIsDoneWhateverTheFolderSays() {
+        let failed = HandOffSnapshot(request: request(), claim: nil, failure: HandOffFailure(message: "m", suggestion: "s"))
+        XCTAssertEqual(status(failed, listed: true, at: 1_000_001), .done)
+        XCTAssertEqual(status(.gone, listed: true, at: 1_000_001), .done)
+    }
+
+    func testAGoneFolderWaitsForTheBook() {
+        XCTAssertEqual(status(.gone, lastHeard: 1_000_500, at: 1_000_600), .finishing)
+        XCTAssertEqual(status(.gone, lastHeard: 1_000_500, at: 1_000_680), .takeBack)
+    }
+
+    func testLastHeardMovesWithAFresherClaim() {
+        let previous = Date(timeIntervalSince1970: 100)
+        let claimed = HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 200, fraction: nil), failure: nil)
+        XCTAssertEqual(HandOff.lastHeard(previous, claimed), Date(timeIntervalSince1970: 200))
+        XCTAssertEqual(HandOff.lastHeard(Date(timeIntervalSince1970: 300), claimed), Date(timeIntervalSince1970: 300))
+        XCTAssertEqual(HandOff.lastHeard(previous, .gone), previous)
+    }
+
+    // Claim rule (Mac)
+    func testOnlyCompleteUnfailedRequestsNotTakenAreClaimed() {
+        let folders: [String: RequestFolderFacts] = [
+            "new": .init(hasRequest: true, hasFailure: false),
+            "halfSynced": .init(hasRequest: false, hasFailure: false),
+            "failed": .init(hasRequest: true, hasFailure: true),
+            "mine": .init(hasRequest: true, hasFailure: false),
+        ]
+        XCTAssertEqual(MacTake.toClaim(folders, taken: ["mine"]), ["new"])
+    }
+
+    func testARequestClaimedByAnEarlierRunIsClaimedAgain() {
+        // A claim.json left by a Mac app that quit is not this run's claim.
+        XCTAssertEqual(MacTake.toClaim(["old": .init(hasRequest: true, hasFailure: false)], taken: []), ["old"])
+    }
+
+    func testAFolderGoneWhileTakenIsCancelled() {
+        XCTAssertEqual(MacTake.gone(["a", "b"], present: ["b", "c"]), ["a"])
+    }
+
+    // Wording
+    func testOnMacWording() {
+        XCTAssertEqual(Wording.onMac(fraction: nil), "Being made on your Mac")
+        XCTAssertEqual(Wording.onMac(fraction: 0.4), "Being made on your Mac · 40 %")
+        XCTAssertTrue(Wording.all.contains(Wording.fromIPhone))
+    }
+}

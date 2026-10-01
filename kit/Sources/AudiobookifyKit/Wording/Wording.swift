@@ -158,6 +158,15 @@ public enum Wording {
         return "\(message) · \(Estimate.humanise(secondsRemaining))"
     }
 
+    // Made on the Mac
+    public static let beingMadeOnMac = "Being made on your Mac"
+    public static func onMac(fraction: Double?) -> String {
+        fraction.map { "\(beingMadeOnMac) · \(Int((min(max($0, 0), 1) * 100).rounded(.down))) %" } ?? beingMadeOnMac
+    }
+    public static let fromIPhone = "From iPhone"
+    public static let stoppedOnMac = "Stopped on your Mac."
+    public static let stoppedOnMacSuggestion = "To make it, open the book again."
+
     // The background work, as iOS shows it, and the notices away from the app.
     public static let tapToListen = "Tap to listen."
     public static let openToCarryOn = "Open Audiobookify to carry on."
@@ -192,7 +201,8 @@ public enum Wording {
                              favourites, addFavourite, removeFavourite, listenedTo, allTab, chapters, more, close, back15, forward15, speedChip, notFinished, nothingNotFinished,
                              nothingNotFinishedHint, nothingListened, nothingListenedHint, noFavourites, noFavouritesHint, searchPrompt, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send, otherGenre, genre, newGenre, nameTheGenre,
-                             genreName, booksOwnGenre, save, cancel]
+                             genreName, booksOwnGenre, save, cancel, beingMadeOnMac, fromIPhone, stoppedOnMac,
+                             stoppedOnMacSuggestion]
 }
 
 /// What can go wrong with iCloud, in plain words.
