@@ -38,11 +38,15 @@ final class AppModel {
     @ObservationIgnored private var background: BackgroundConversion!
     @ObservationIgnored private let notices: ConversionNotices
     @ObservationIgnored private var lastSucceeded = false
+    @ObservationIgnored private let catchUp: CatchUpScheduling
+    @ObservationIgnored private var catchingUp: CatchUpTask?
+    @ObservationIgnored private var restoring: Task<Void, Never>?
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
          location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
          listening: ListeningStore? = nil, scheduler: BackgroundScheduling? = nil,
-         noticeCentre: NoticeCentre? = nil, defaults: UserDefaults = .standard, restore: Bool = true) {
+         noticeCentre: NoticeCentre? = nil, catchUp: CatchUpScheduling? = nil,
+         defaults: UserDefaults = .standard, restore: Bool = true) {
         self.paths = paths
         self.installer = installer
         let location = location ?? .onDevice(paths.library)
@@ -67,6 +71,7 @@ final class AppModel {
         }
         queue = ConversionQueue(run: convert)
         notices = ConversionNotices(centre: noticeCentre ?? NoNotices(), defaults: defaults)
+        self.catchUp = catchUp ?? NoCatchUp()
         queue.onFinished = { [weak self] _ in self?.refreshLibrary() }
         // Kept through a pause; gone once the book is made, failed or stopped.
         queue.onEnded = { [weak self] request, state in
@@ -81,11 +86,13 @@ final class AppModel {
                                          offNotice: Wording.iCloudOffPhone)
         self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
         self.watcher.start()
-        if restore { Task { await restorePending() } }
+        if restore { restoring = Task { await restorePending() } }
     }
 
     /// Back in the app: a paused batch carries on, under a new background task.
     func becameActive() {
+        catchUp.cancel()
+        endCatchUp()
         if queue.isPaused { queue.resume() }
         notices.clearPaused()
         background.retry()
@@ -100,6 +107,34 @@ final class AppModel {
         let title = queue.current?.title
         queue.pause()
         if let title { notices.send(.paused(title: title)) }
+        catchUp.ask()
+    }
+
+    /// iOS gave time while she is away: the paused book carries on until it is made or
+    /// the time runs out, when it pauses again and asks for more.
+    /// The books iOS ended the app on are back in the queue.
+    func restored() async { await restoring?.value }
+
+    func caughtUp(_ task: CatchUpTask) {
+        backgroundLog.info("catching up while \(self.isActive ? "in the app" : "away", privacy: .public)")
+        catchUp.cancel()
+        guard !isActive, queue.current != nil || !queue.waiting.isEmpty else { task.complete(success: true); return }
+        catchingUp = task
+        task.onExpire = { [weak self, weak task] in
+            backgroundLog.info("catch-up time ran out")
+            self?.queue.pause()
+            self?.catchUp.ask()
+            self?.catchingUp = nil
+            task?.complete(success: true)
+        }
+        if queue.isPaused { queue.resume() }
+    }
+
+    private func endCatchUp() {
+        guard let task = catchingUp else { return }
+        catchingUp = nil
+        task.onExpire = nil
+        task.complete(success: true)
     }
 
     private func ended(_ title: String, _ state: ConversionQueue.State) {
@@ -113,6 +148,7 @@ final class AppModel {
                                                nextTitle: queue.waiting.first?.title,
                                                waitingAfter: max(queue.waiting.count - (queue.current == nil ? 1 : 0), 0))
         background.update(status, appActive: isActive, lastSucceeded: lastSucceeded)
+        if status == nil { endCatchUp() }
     }
 
     /// Books iOS ended the app on, queued again from the start.

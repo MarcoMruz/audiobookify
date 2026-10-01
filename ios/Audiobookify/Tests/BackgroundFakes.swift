@@ -55,3 +55,18 @@ final class FakeCentre: NoticeCentre {
     var clearedPaused = 0
     func clearPaused() { clearedPaused += 1 }
 }
+
+@MainActor
+final class FakeCatchUp: CatchUpScheduling {
+    var asks = 0
+    var cancels = 0
+    func ask() { asks += 1 }
+    func cancel() { cancels += 1 }
+}
+
+@MainActor
+final class FakeCatchUpTask: CatchUpTask {
+    var onExpire: (() -> Void)?
+    var completed: Bool?
+    func complete(success: Bool) { completed = success }
+}

@@ -30,9 +30,13 @@ targets:
           UIColorName: LaunchBackground
           UIImageName: LaunchMark
           UIImageRespectsSafeAreaInsets: false
-        UIBackgroundModes: [audio]
-        # One continued task per batch of books; the suffix is a UUID.
-        BGTaskSchedulerPermittedIdentifiers: [com.marcomruz.audiobookify.convert.*]
+        # Playback, and time iOS hands out later to carry on a paused book.
+        UIBackgroundModes: [audio, processing]
+        # The continued task while she is in the app, and the two later asks (charging, battery).
+        BGTaskSchedulerPermittedIdentifiers:
+          - com.marcomruz.audiobookify.convert.*
+          - com.marcomruz.audiobookify.resume.charging
+          - com.marcomruz.audiobookify.resume.battery
         # The library is the app's Documents, shown in Files as On My iPhone › Audiobookify.
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
