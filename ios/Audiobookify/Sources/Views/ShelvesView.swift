@@ -120,7 +120,7 @@ struct MakingPanel: View {
             HStack { Text(title).font(.headline); Spacer(); trailing() }
             VStack(spacing: 0) {
                 ForEach(jobs) { job in
-                    JobRow(job: job, status: model.queue.status(of: job), onStop: canStop ? { model.queue.stop(job.id) } : nil)
+                    JobRow(job: job, status: model.queue.status(of: job), onStop: canStop ? { model.stop(job.id) } : nil)
                         .padding(.horizontal, 16).padding(.vertical, 12)
                     if job.id != jobs.last?.id { Divider().padding(.leading, 16) }
                 }

@@ -107,6 +107,9 @@ public final class ConversionQueue {
         onChange?()
     }
 
+    /// The book a job reads from, kept on this device while it waits or is made.
+    public func source(of id: UUID) -> URL? { requests[id]?.source }
+
     public var current: Job? { runningID.flatMap { id in jobs.first { $0.id == id } } }
     public var fraction: Double? {
         if case .converting(let progress?) = current?.state { return progress.fraction }

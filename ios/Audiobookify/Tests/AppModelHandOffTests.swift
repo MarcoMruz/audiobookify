@@ -96,4 +96,82 @@ final class AppModelHandOffTests: XCTestCase {
         XCTAssertEqual(again.model.handOffs.values.first?.id, id)
         XCTAssertEqual(again.model.queue.jobs.first?.state, .onMac(nil))
     }
+
+    // Following the Mac
+    private func handedOver() async throws -> (Setup, UUID, URL) {
+        let s = rig()
+        await make(s)
+        let (job, following) = try XCTUnwrap(s.model.handOffs.first)
+        return (s, job, HandOff.folder(for: following.id, in: s.library))
+    }
+
+    private func claim(_ folder: URL, at time: Double, fraction: Double?, _ s: Setup) throws {
+        try HandOff.write(HandOffClaim(updatedAt: time, fraction: fraction), named: HandOff.claimFile, in: folder)
+        s.requests.refresh()
+    }
+
+    func testTheMacsClaimShowsOnTheRow() async throws {
+        let (s, _, folder) = try await handedOver()
+        try claim(folder, at: 1_000_030, fraction: 0.4, s)
+        XCTAssertEqual(s.model.queue.jobs.first?.state, .onMac(0.4))
+        XCTAssertEqual(s.model.queue.status(of: s.model.queue.jobs[0]), "Being made on your Mac · 40 %")
+    }
+
+    func testTheBookListedEndsTheJob() async throws {
+        let (s, job, folder) = try await handedOver()
+        let id = try XCTUnwrap(s.model.handOffs[job]?.id)
+        let source = try XCTUnwrap(PendingJobs.restore(from: s.paths.queue).first?.source)
+        HandOff.remove(folder)
+        let made = s.library.appendingPathComponent("Ukážka")
+        s.watcher.books = [LibraryBook(stableID: id, title: "Ukážka", author: "A", folder: made, kind: "chapters",
+                                       chapterCount: 1, totalSeconds: 1, created: "", chapters: [])]
+        s.watcher.refresh()
+        XCTAssertEqual(s.model.queue.jobs.first?.state, .done(made))
+        XCTAssertTrue(s.model.handOffs.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: source.path), "the phone's copy is gone")
+    }
+
+    func testAFailureFromTheMacEndsTheJob() async throws {
+        let (s, _, folder) = try await handedOver()
+        try HandOff.write(HandOffFailure(message: Wording.stoppedOnMac, suggestion: Wording.stoppedOnMacSuggestion),
+                          named: HandOff.failedFile, in: folder)
+        s.requests.refresh()
+        XCTAssertEqual(s.model.queue.jobs.first?.state,
+                       .failed(message: Wording.stoppedOnMac, suggestion: Wording.stoppedOnMacSuggestion))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path), "the phone clears the request")
+        XCTAssertEqual(s.recorder.requests.count, 0, "never made on the phone")
+    }
+
+    func testUnclaimedForThreeMinutesTheBookIsMadeHere() async throws {
+        let (s, _, folder) = try await handedOver()
+        s.recorder.hold = true
+        clock = start.addingTimeInterval(180)
+        s.model.followMac()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertNil(PendingJobs.restore(from: s.paths.queue).first?.job.handOffID, "a relaunch makes it here too")
+        XCTAssertNotNil(PendingJobs.restore(from: s.paths.queue).first, "the book is still kept while it is made")
+    }
+
+    func testAClaimGoneQuietForThreeMinutesIsTakenBack() async throws {
+        let (s, _, folder) = try await handedOver()
+        try claim(folder, at: 1_000_060, fraction: 0.5, s)
+        clock = start.addingTimeInterval(60 + 179)
+        s.model.followMac()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0)
+        clock = start.addingTimeInterval(60 + 180)
+        s.model.followMac()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 1)
+    }
+
+    func testStopRemovesTheRequest() async throws {
+        let (s, job, folder) = try await handedOver()
+        s.model.stop(job)
+        XCTAssertEqual(s.model.queue.jobs.first?.state, .stopped)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        XCTAssertTrue(s.model.handOffs.isEmpty)
+    }
 }

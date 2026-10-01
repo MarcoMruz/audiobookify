@@ -10,8 +10,10 @@ struct JobRow: View {
         HStack {
             VStack(alignment: .leading, spacing: 4) {
                 Text(job.title).font(.headline).lineLimit(2)
-                if case .converting(let progress) = job.state {
-                    ProgressView(value: progress?.fraction ?? 0)
+                switch job.state {
+                case .converting(let progress): ProgressView(value: progress?.fraction ?? 0)
+                case .onMac(let fraction?): ProgressView(value: fraction)
+                default: EmptyView()
                 }
                 Text(status).font(.subheadline).foregroundStyle(.secondary)
                 if case .failed(_, let suggestion) = job.state {

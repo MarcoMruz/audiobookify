@@ -114,6 +114,7 @@ final class AppModel {
         endCatchUp()
         if queue.isPaused { queue.resume() }
         notices.clearPaused()
+        followMac()
         background.retry()
         backgroundChanged()
     }
@@ -379,10 +380,63 @@ final class AppModel {
 
     private func follow(_ job: UUID, id: String) {
         handOffs[job] = Following(id: id, lastHeard: now())
+        keepFollowing()
     }
 
-    /// Reads where each book on the Mac stands and acts on it.
-    func followMac() {}
+    /// Where each book on the Mac stands, read from its request folder and the library.
+    func followMac() {
+        let folders = requests.folders
+        handOffs.forEach { job, following in
+            let snapshot = folders[following.id]?.snapshot() ?? .gone
+            let heard = HandOff.lastHeard(following.lastHeard, snapshot)
+            handOffs[job]?.lastHeard = heard
+            let listed = library.first { $0.stableID == following.id }
+            apply(HandOff.status(snapshot, bookListed: listed != nil, lastHeard: heard, now: now()),
+                  to: job, id: following.id, listed: listed)
+        }
+    }
+
+    private func apply(_ status: HandOffStatus, to job: UUID, id: String, listed: LibraryBook?) {
+        switch status {
+        case .sent, .finishing: break
+        case .making(let fraction): queue.macProgress(job, fraction: fraction)
+        case .done:
+            handOffs[job] = nil
+            if let listed { queue.macFinished(job, folder: listed.folder) }
+        case .failed(let message, let suggestion):
+            handOffs[job] = nil
+            HandOff.remove(HandOff.folder(for: id, in: location.folder))
+            queue.macFailed(job, message: message, suggestion: suggestion)
+        case .takeBack:
+            backgroundLog.info("taking a book back from the Mac")
+            handOffs[job] = nil
+            HandOff.remove(HandOff.folder(for: id, in: location.folder))
+            if let source = queue.source(of: job) { PendingJobs.forgetHandOff(source: source) }
+            queue.takeBack(job)
+        }
+    }
+
+    /// Stop from her list: a book on the Mac is stopped there by removing its request.
+    func stop(_ job: UUID) {
+        if let following = handOffs.removeValue(forKey: job) {
+            HandOff.remove(HandOff.folder(for: following.id, in: location.folder))
+        }
+        queue.stop(job)
+    }
+
+    @ObservationIgnored private var following: Task<Void, Never>?
+
+    /// Take-back needs time to pass even when nothing changes in iCloud.
+    private func keepFollowing() {
+        guard following == nil else { return }
+        following = Task { [weak self] in
+            while let self, !self.handOffs.isEmpty, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self.followMac()
+            }
+            self?.following = nil
+        }
+    }
 
     /// One download per voice at a time, however many books are waiting for it.
     private var fetching: [String: Task<Void, Error>] = [:]
