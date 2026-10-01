@@ -36,12 +36,14 @@ public enum RequestIndex {
         }
     }
 
-    /// The records are tiny and always fetched; the book only by the Mac, which makes it.
+    /// The records are tiny and fetched whenever iCloud has a newer version: claim.json changes every
+    /// half minute, and iCloud does not bring a new version of a downloaded file unless asked.
+    /// The book is fetched only by the Mac, which makes it.
     public static func toFetch(_ items: [CloudItem], in library: URL, books: Bool) -> [URL] {
         let records: Set<String> = [HandOff.requestFile, HandOff.claimFile, HandOff.failedFile]
         return items.filter { item in
-            guard !item.isDownloaded, let place = place(of: item, in: library) else { return false }
-            return records.contains(place.name) || books
+            guard let place = place(of: item, in: library) else { return false }
+            return records.contains(place.name) ? !item.isCurrent : books && !item.isDownloaded
         }.map(\.url)
     }
 

@@ -46,6 +46,18 @@ final class AppModelHandOffTests: XCTestCase {
         macSeen = nil
     }
 
+    /// The clock moves on as it does while the app runs: the follow loop looks every 30 s.
+    func tick(_ s: Setup, to seconds: TimeInterval) async {
+        let from = clock.timeIntervalSince(start)
+        await stride(from: from + 30, through: seconds, by: 30).map { $0 }.asyncForEach { step in
+            clock = start.addingTimeInterval(step)
+            s.model.followMac()
+        }
+        clock = start.addingTimeInterval(seconds)
+        s.model.followMac()
+        await settle()
+    }
+
     func make(_ s: Setup) async {
         await s.model.open(markdown)
         await s.model.make()
@@ -156,9 +168,7 @@ final class AppModelHandOffTests: XCTestCase {
     func testUnclaimedForThreeMinutesTheBookIsMadeHere() async throws {
         let (s, _, folder) = try await handedOver()
         s.recorder.hold = true
-        clock = start.addingTimeInterval(180)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 180)
         XCTAssertEqual(s.recorder.requests.count, 1)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
         XCTAssertNil(PendingJobs.restore(from: s.paths.queue).first?.job.handOffID, "a relaunch makes it here too")
@@ -167,14 +177,11 @@ final class AppModelHandOffTests: XCTestCase {
 
     func testAClaimGoneQuietForThreeMinutesIsTakenBack() async throws {
         let (s, _, folder) = try await handedOver()
+        await tick(s, to: 60)
         try claim(folder, at: 1_000_060, fraction: 0.5, s)
-        clock = start.addingTimeInterval(60 + 179)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 60 + 179)
         XCTAssertEqual(s.recorder.requests.count, 0)
-        clock = start.addingTimeInterval(60 + 180)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 60 + 180)
         XCTAssertEqual(s.recorder.requests.count, 1)
     }
 
@@ -196,9 +203,7 @@ final class AppModelHandOffTests: XCTestCase {
         s.model.becameActive()
         await settle()
         XCTAssertEqual(s.recorder.requests.count, 0, "iCloud gets a moment to bring the fresh claim")
-        clock = start.addingTimeInterval(1_180)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 1_180)
         XCTAssertEqual(s.recorder.requests.count, 1)
     }
 
@@ -208,9 +213,7 @@ final class AppModelHandOffTests: XCTestCase {
         s.model.draft?.language = "en"
         await s.model.make()
         await settle()
-        clock = start.addingTimeInterval(180)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 180)
         XCTAssertEqual(s.installer.installs, ["en"])
         XCTAssertEqual(s.recorder.requests.count, 1)
     }
@@ -222,9 +225,7 @@ final class AppModelHandOffTests: XCTestCase {
         await s.model.make()
         await settle()
         s.installer.failWith = ConversionError.voiceMissing
-        clock = start.addingTimeInterval(180)
-        s.model.followMac()
-        await settle()
+        await tick(s, to: 180)
         await settle()
         XCTAssertEqual(s.recorder.requests.count, 0)
         XCTAssertEqual(s.model.queue.jobs.first?.state,
@@ -242,5 +243,25 @@ final class AppModelHandOffTests: XCTestCase {
         XCTAssertEqual(s.installer.installs, ["en"])
         XCTAssertEqual(s.recorder.requests.count, 1)
         XCTAssertTrue(s.model.handOffs.isEmpty)
+    }
+
+    func testBackAfterALongGapAnICloudUpdateBeforeTheAppIsActiveDoesNotTakeItBack() async throws {
+        // Seen on the phone: the request folder's update arrived as the app woke, before it was active.
+        let s = rig(macSeen: nil)
+        await make(handedOverWithMacSeen: s)
+        let (_, following) = try XCTUnwrap(s.model.handOffs.first)
+        try claim(HandOff.folder(for: following.id, in: s.library), at: 1_000_030, fraction: 0.2, s)
+        clock = start.addingTimeInterval(720)
+        s.requests.refresh()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0, "iCloud gets a moment to bring the fresh claim")
+        await tick(s, to: 720 + 180)
+        XCTAssertEqual(s.recorder.requests.count, 1, "a Mac that is really gone still loses it")
+    }
+}
+
+extension Sequence {
+    func asyncForEach(_ body: (Element) async -> Void) async {
+        for element in self { await body(element) } // an async body cannot go through forEach
     }
 }

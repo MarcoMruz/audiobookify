@@ -114,8 +114,6 @@ final class AppModel {
         endCatchUp()
         if queue.isPaused { queue.resume() }
         notices.clearPaused()
-        // Its copies of claim.json may be old until iCloud catches up, so the waiting starts again.
-        handOffs = handOffs.mapValues { Following(id: $0.id, lastHeard: now()) }
         followMac()
         background.retry()
         backgroundChanged()
@@ -388,6 +386,13 @@ final class AppModel {
 
     /// Where each book on the Mac stands, read from its request folder and the library.
     func followMac() {
+        let looked = now()
+        // Back from a gap (suspended, or iCloud quiet): its copies of claim.json may be old until
+        // iCloud catches up, so the waiting starts again. The loop looks every 30 s while it runs.
+        if let lastLooked, looked.timeIntervalSince(lastLooked) > HandOff.patience / 2 {
+            handOffs = handOffs.mapValues { Following(id: $0.id, lastHeard: looked) }
+        }
+        lastLooked = looked
         let folders = requests.folders
         let macThere = HandOff.isMacThere(seen: macSeen(), now: now())
         handOffs.forEach { job, following in
@@ -443,6 +448,7 @@ final class AppModel {
     }
 
     @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private var lastLooked: Date?
 
     /// Take-back needs time to pass even when nothing changes in iCloud.
     private func keepFollowing() {

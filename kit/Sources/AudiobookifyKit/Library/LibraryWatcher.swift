@@ -86,6 +86,7 @@ public final class CloudWatcher: LibraryWatching {
                          isDownloaded: status == NSMetadataUbiquitousItemDownloadingStatusCurrent
                              || status == NSMetadataUbiquitousItemDownloadingStatusDownloaded,
                          isDownloading: item.value(forAttribute: NSMetadataUbiquitousItemIsDownloadingKey) as? Bool ?? false,
-                         percent: item.value(forAttribute: NSMetadataUbiquitousItemPercentDownloadedKey) as? Double ?? 0)
+                         percent: item.value(forAttribute: NSMetadataUbiquitousItemPercentDownloadedKey) as? Double ?? 0,
+                         isCurrent: status == NSMetadataUbiquitousItemDownloadingStatusCurrent)
     }
 }

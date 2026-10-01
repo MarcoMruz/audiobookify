@@ -1040,6 +1040,19 @@ MainActor.assumeIsolated {
     dropping.letGo("pqr")
     quiet.refresh()
     check("one book let go is not claimed again", !dropping.isFromPhone("pqr"))
+
+    // Seen on the Mac: the phone took the book back, iCloud removed its files, the folder stayed with the claim.
+    var stops: [String] = []
+    let left2 = FolderRequestWatcher(library: library)
+    let orphaned = PhoneRequests(library: library, staging: staging, watcher: left2, submit: { _, _, _ in },
+                                 cancel: { stops.append($0) }, now: { Date(timeIntervalSince1970: 500) })
+    let (husk, _) = ask("stu")
+    orphaned.start()
+    try! fm.removeItem(at: husk.appendingPathComponent(HandOff.requestFile))
+    try! fm.removeItem(at: husk.appendingPathComponent("kniha.md"))
+    left2.refresh()
+    check("a request whose files are gone is stopped here", stops.contains("stu"))
+    check("and its leftover folder is cleared", !fm.fileExists(atPath: husk.path))
 }
 
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")

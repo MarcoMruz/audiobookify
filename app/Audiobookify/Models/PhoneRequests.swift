@@ -74,10 +74,14 @@ final class PhoneRequests {
 
     private func changed() {
         let folders = watcher.folders
-        MacTake.gone(Set(taken.keys), present: Set(folders.keys)).forEach { id in
+        // The phone took it back by removing the folder; iCloud may remove the files and leave
+        // the folder, with this Mac's claim in it, behind.
+        let asked = Set(folders.values.filter { $0.present.contains(HandOff.requestFile) }.map(\.id))
+        MacTake.gone(Set(taken.keys), present: asked).forEach { id in
             taken[id] = nil
             removeCopy(id)
             cancel(id)
+            HandOff.remove(folder(id))
         }
         MacTake.toClaim(folders.mapValues(\.facts), taken: Set(taken.keys).union(dropped)).forEach(claim)
         folders.values.filter { taken[$0.id]?.submitted == false }.forEach(submitIfHere)

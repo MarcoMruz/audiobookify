@@ -187,4 +187,13 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(watcher.folders["abc"]?.snapshot(),
                        HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 7, fraction: 0.5), failure: nil))
     }
+
+    func testARecordWithANewerVersionInICloudIsFetchedAgain() {
+        // Seen on the phone: claim.json fetched once kept its first version, so the Mac looked gone.
+        let stale = CloudItem(url: library.appendingPathComponent(".requests/abc/claim.json"), isDownloaded: true,
+                              isDownloading: false, percent: 100, isCurrent: false)
+        let current = CloudItem(url: library.appendingPathComponent(".requests/abc/request.json"), isDownloaded: true,
+                                isDownloading: false, percent: 100, isCurrent: true)
+        XCTAssertEqual(RequestIndex.toFetch([stale, current], in: library, books: false).map(\.lastPathComponent), ["claim.json"])
+    }
 }
