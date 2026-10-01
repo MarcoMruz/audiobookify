@@ -33,4 +33,14 @@ final class PendingJobsTests: XCTestCase {
     func testNoQueueFolderIsNoJobs() {
         XCTAssertEqual(PendingJobs.restore(from: queue).count, 0)
     }
+
+    func testAnOldJobFileHasNoHandOff() throws {
+        let folder = queue.appendingPathComponent("1-x")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data("# K".utf8).write(to: folder.appendingPathComponent("k.md"))
+        try Data(#"{"file":"k.md","chapters":[0],"language":"sk","speed":"normal","singleFile":false}"#.utf8)
+            .write(to: folder.appendingPathComponent("job.json"))
+        XCTAssertEqual(PendingJobs.restore(from: queue).first?.job.file, "k.md", "an old file still restores")
+        XCTAssertNil(PendingJobs.restore(from: queue).first?.job.handOffID)
+    }
 }
