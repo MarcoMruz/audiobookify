@@ -74,6 +74,13 @@ public final class ListeningStore {
 
     public func position(for book: ListenableBook) -> ResumePosition? { record(for: book).position }
 
+    /// The genre she put the book on, or nil for the one it was made with.
+    public func chosenGenre(for book: ListenableBook) -> String? { record(for: book).genre }
+
+    public func setGenre(_ genre: String?, for book: ListenableBook) {
+        save(record(for: book).choosingGenre(genre, at: now()), for: book)
+    }
+
     /// A place, or nil when the book was finished: cleared on every device.
     public func setPosition(_ position: ResumePosition?, for book: ListenableBook) {
         save(record(for: book).placing(position, at: position?.at ?? now()), for: book)

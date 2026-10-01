@@ -483,7 +483,7 @@ class Sidecar:
             kind="single" if single_file else "chapters",
             chapters=[{"title": item.title, "seconds": round(item.duration_seconds, 2)}
                       for item in rendered],
-            total_seconds=sum(item.duration_seconds for item in rendered))
+            total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre)
 
         return [folder, *written]
 

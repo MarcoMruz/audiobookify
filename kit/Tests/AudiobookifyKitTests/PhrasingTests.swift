@@ -10,6 +10,19 @@ final class PhrasingTests: XCTestCase {
         XCTAssertFalse(Phrasing.duration(3661).contains(":"))
     }
 
+    func testAShelfSaysHowManyAndHowLong() {
+        XCTAssertEqual(Phrasing.shelf(bookCount: 1, totalSeconds: 3600), "1 audiobook · 1 hour")
+        XCTAssertEqual(Phrasing.shelf(bookCount: 12, totalSeconds: 9000), "12 audiobooks · 2 hours 30 min")
+        XCTAssertEqual(Phrasing.shelf(bookCount: 2, totalSeconds: 0), "2 audiobooks", "a length not known says nothing")
+    }
+
+    func testHowFarSheListenedIsAWholePercent() {
+        XCTAssertEqual(Phrasing.listened(0), "0%")
+        XCTAssertEqual(Phrasing.listened(0.004), "0%")
+        XCTAssertEqual(Phrasing.listened(0.996), "99%", "never 100% before the end")
+        XCTAssertEqual(Phrasing.listened(1), "100%")
+    }
+
     func testPlacesAndPositions() {
         XCTAssertEqual(Phrasing.chapterPlace(number: 2, of: 3), "Chapter 2 of 3")
         XCTAssertEqual(Phrasing.chapterPlace(number: 1, of: 1), "The whole audiobook")
@@ -39,6 +52,8 @@ final class PhrasingTests: XCTestCase {
     }
 
     func testTimeLeftCountsDown() {
+        XCTAssertEqual(Phrasing.clock(245), "4:05", "time played, as the bar shows it")
+        XCTAssertEqual(Phrasing.clock(3725), "1:02:05")
         XCTAssertEqual(Phrasing.remaining(elapsed: 264, length: 509), "-4:05")
         XCTAssertEqual(Phrasing.remaining(elapsed: 10, length: 3735), "-1:02:05")
         XCTAssertEqual(Phrasing.remaining(elapsed: 600, length: 509), "-0:00")

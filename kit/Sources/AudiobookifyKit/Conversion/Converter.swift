@@ -112,7 +112,7 @@ public final class Converter {
             let manifest = Manifest.make(title: book.title, author: book.author, language: book.language,
                                          kind: request.singleFile ? "single" : "chapters",
                                          chapters: zip(plan.chapters.map(\.title), spoken.seconds)
-                                             .map { (title: $0, seconds: $1) })
+                                             .map { (title: $0, seconds: $1) }, genre: book.genre)
             try manifest.write(into: built)
             if let cover = book.cover {
                 // Kept beside the chapters, so every screen can show the book's own cover.

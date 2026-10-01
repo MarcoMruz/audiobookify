@@ -13,19 +13,21 @@ public struct Manifest: Codable, Equatable, Sendable {
     public var chapters: [ManifestChapter]
     public var totalSeconds: Double
     public var created: String
+    /// Left out when the book has none, as the Mac leaves it out.
+    public var genre: String?
 
     enum CodingKeys: String, CodingKey {
-        case version, id, title, author, language, kind, chapters, created
+        case version, id, title, author, language, kind, chapters, created, genre
         case totalSeconds = "total_seconds"
     }
 
     public static func make(title: String, author: String, language: String, kind: String,
                             chapters: [(title: String, seconds: Double)], now: Date = Date(),
-                            id: String = newID()) -> Manifest {
+                            id: String = newID(), genre: String? = nil) -> Manifest {
         Manifest(version: 1, id: id, title: title, author: author, language: language, kind: kind,
                  chapters: chapters.map { ManifestChapter(title: $0.title, seconds: rounded($0.seconds)) },
                  totalSeconds: rounded(chapters.reduce(0) { $0 + $1.seconds }),
-                 created: timestamp(now))
+                 created: timestamp(now), genre: genre)
     }
 
     /// Random, as `uuid4().hex`: 32 lowercase hex digits.

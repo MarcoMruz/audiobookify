@@ -95,6 +95,18 @@ def test_the_manifest_carries_what_the_list_needs(tmp_path):
     assert data["created"]
 
 
+def test_the_manifest_keeps_the_genre(tmp_path):
+    folder = make_book(tmp_path, "Kniha")
+    write_manifest(folder, title="Kniha", author="A. Writer", language="sk", kind="chapters",
+                   chapters=[], total_seconds=0, genre="Fantasy")
+    assert json.loads((folder / MANIFEST).read_text(encoding="utf-8"))["genre"] == "Fantasy"
+
+
+def test_a_book_without_a_genre_writes_none(tmp_path):
+    folder = make_book(tmp_path, "Kniha")
+    assert "genre" not in json.loads((folder / MANIFEST).read_text(encoding="utf-8"))
+
+
 def test_the_real_title_is_shown_not_the_folder_name(tmp_path):
     make_book(tmp_path, "Kniha", title="Skutočný názov")
     assert list_library(tmp_path)[0].title == "Skutočný názov"
@@ -185,6 +197,19 @@ def test_a_chapter_carries_the_title_the_reader_will_see(tmp_path):
     assert [c["seconds"] for c in entry["chapters"]] == [240.0, 480.0]
     assert [c["file"] for c in entry["chapters"]] == ["01 Prvá kapitola.mp3",
                                                       "02 Druhá kapitola.mp3"]
+
+
+def test_a_book_of_more_than_ninety_nine_chapters_pairs_each_title_with_its_own_file(tmp_path):
+    """Files are numbered `99`, `100`: by name alone `100` sorts before `11`, and
+    every title after chapter 10 was heard over another chapter's audio."""
+    folder = tmp_path / "Kniha"
+    names = [f"{index:02d} Ch {index}.m4a" for index in range(1, 121)]
+    _write(folder, [{"title": f"Ch {index}", "seconds": float(index)} for index in range(1, 121)],
+           list(reversed(names)))
+
+    chapters = read_entry(folder).as_dict()["chapters"]
+    assert [c["file"] for c in chapters] == names
+    assert all(c["title"] == c["file"][:-4].split(" ", 1)[1] for c in chapters)
 
 
 def test_a_book_with_no_manifest_still_lists_its_chapters(tmp_path):

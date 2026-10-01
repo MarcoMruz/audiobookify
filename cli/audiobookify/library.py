@@ -15,6 +15,7 @@ detail.
 from __future__ import annotations
 
 import json
+import re
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -62,9 +63,11 @@ class LibraryEntry:
 
 
 def write_manifest(folder: Path, *, title: str, author: str, language: str,
-                   kind: str, chapters: list[dict], total_seconds: float) -> Path:
+                   kind: str, chapters: list[dict], total_seconds: float,
+                   genre: str | None = None) -> Path:
     """Record what this folder is, so listing it later costs nothing."""
     path = folder / MANIFEST_NAME
+    shelf = {"genre": genre} if genre else {}
     path.write_text(json.dumps({
         "version": 1,
         "id": uuid.uuid4().hex,
@@ -75,6 +78,7 @@ def write_manifest(folder: Path, *, title: str, author: str, language: str,
         "chapters": chapters,
         "total_seconds": round(total_seconds, 2),
         "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **shelf,
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     return path
 
@@ -100,8 +104,9 @@ def list_library(directory: Path = LIBRARY_DIR) -> list[LibraryEntry]:
 
 def read_entry(folder: Path) -> LibraryEntry | None:
     """Describe one folder, or None if it holds no audio."""
-    audio = sorted(path.name for path in folder.iterdir()
-                   if path.is_file() and path.suffix.lower() in AUDIO_SUFFIXES)
+    audio = sorted((path.name for path in folder.iterdir()
+                    if path.is_file() and path.suffix.lower() in AUDIO_SUFFIXES),
+                   key=chapter_order)
     if not audio:
         return None
 
@@ -120,6 +125,13 @@ def read_entry(folder: Path) -> LibraryEntry | None:
         chapters=_chapters(audio, manifest.get("chapters") or []),
         id=str(manifest.get("id") or ""),
     )
+
+
+def chapter_order(name: str) -> tuple[bool, int, str]:
+    """Numbered chapter files by their number, then the rest by name: `100`
+    comes after `99`, where by name it would come before `11`."""
+    number = re.match(r"\d+", name)
+    return (number is None, int(number.group()) if number else 0, name)
 
 
 def _chapters(audio: list[str], described: list[dict]) -> list[dict]:

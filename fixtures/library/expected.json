@@ -222,6 +222,44 @@
         }
       ]
     },
+    "past-ninety-nine": {
+      "id": "11111111111111111111111111111111",
+      "title": "Povesti",
+      "author": "Pavol Dobšinský",
+      "folder": "past-ninety-nine",
+      "kind": "chapters",
+      "chapter_count": 4,
+      "total_seconds": 612.35,
+      "created": "2026-09-25T07:00:00+00:00",
+      "audio_files": [
+        "09 I.m4a",
+        "10 J.m4a",
+        "11 K.m4a",
+        "100 L.m4a"
+      ],
+      "chapters": [
+        {
+          "title": "I",
+          "seconds": 1.0,
+          "file": "09 I.m4a"
+        },
+        {
+          "title": "J",
+          "seconds": 1.0,
+          "file": "10 J.m4a"
+        },
+        {
+          "title": "K",
+          "seconds": 1.0,
+          "file": "11 K.m4a"
+        },
+        {
+          "title": "L",
+          "seconds": 1.0,
+          "file": "100 L.m4a"
+        }
+      ]
+    },
     "no-audio": null,
     ".Povesti-job1-working": {
       "id": "",
@@ -248,6 +286,7 @@
     "with-manifest",
     "single",
     "no-id",
-    "stale-manifest"
+    "stale-manifest",
+    "past-ninety-nine"
   ]
 }

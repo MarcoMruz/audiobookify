@@ -19,6 +19,19 @@ final class ManifestTests: XCTestCase {
         XCTAssertEqual(Set(json.keys), ["version", "id", "title", "author", "language", "kind", "chapters", "total_seconds", "created"])
     }
 
+    func testTheGenreIsKeptOnlyWhenTheBookHasOne() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data().write(to: folder.appendingPathComponent("01 Úvod.m4a"))
+        try Manifest.make(title: "T", author: "A", language: "sk", kind: "chapters", chapters: [("Úvod", 1)],
+                          genre: "Fantasy").write(into: folder)
+        XCTAssertEqual(LibraryListing.read(folder)?.genre, "Fantasy")
+        try Manifest.make(title: "T", author: "A", language: "sk", kind: "chapters", chapters: [("Úvod", 1)]).write(into: folder)
+        let json = try JSONSerialization.jsonObject(with: Data(contentsOf: folder.appendingPathComponent("audiobook.json"))) as! [String: Any]
+        XCTAssertNil(json["genre"], "no genre key, as the Mac writes none")
+        XCTAssertNil(LibraryListing.read(folder)?.genre)
+    }
+
     func testSecondsAreRoundedAndSummed() {
         let m = Manifest.make(title: "T", author: "A", language: "sk", kind: "chapters",
                               chapters: [("a", 1.004), ("b", 2.126)])

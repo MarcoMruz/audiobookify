@@ -26,6 +26,19 @@ final class ListeningTests: XCTestCase {
         XCTAssertFalse(ListeningRecord().isFinished(ListenedBook(chapterFiles: [])))
     }
 
+    func testAChosenGenreIsKeptAndTheLaterChoiceWins() throws {
+        XCTAssertNil(ListeningRecord().genre)
+        let phone = ListeningRecord().choosingGenre("Rozprávky", at: 10)
+        let mac = ListeningRecord().choosingGenre("Detektívky", at: 20)
+        XCTAssertEqual(phone.merged(with: mac).genre, "Detektívky")
+        XCTAssertEqual(mac.merged(with: phone).genre, "Detektívky")
+        XCTAssertNil(mac.choosingGenre(nil, at: 30).merged(with: mac).genre, "going back to the book's own genre wins too")
+        let same = ListeningRecord().choosingGenre("B", at: 5).merged(with: ListeningRecord().choosingGenre("A", at: 5))
+        XCTAssertEqual(same, ListeningRecord().choosingGenre("A", at: 5).merged(with: ListeningRecord().choosingGenre("B", at: 5)),
+                       "both devices reach the same answer")
+        XCTAssertEqual(ListeningRecord.decode(phone.encoded())?.genre, "Rozprávky")
+    }
+
     func testBothDevicesChangesSurvive() {
         let mac = ListeningRecord().finishing(chapter: "02.m4a", at: 100)
         let phone = ListeningRecord().favouriting(true, at: 200)
@@ -61,6 +74,17 @@ final class ListeningTests: XCTestCase {
         XCTAssertNil(ListeningRecord.decode(Data("{nonsense".utf8)))
         XCTAssertNil(ListeningRecord.decode(Data(#"{"a format":"from a newer version"}"#.utf8)),
                      "a newer version's data must not read as an empty record, or it would be overwritten")
+    }
+
+    @MainActor
+    func testTheStoreKeepsTheChosenGenreOnBothDevices() {
+        let local = MemoryShelf(), cloud = MemoryShelf()
+        let store = ListeningStore(local: local, cloud: cloud, now: { 100 })
+        XCTAssertNil(store.chosenGenre(for: povesti))
+        store.setGenre("Rozprávky", for: povesti)
+        XCTAssertEqual(ListeningStore(local: MemoryShelf(), cloud: cloud, now: { 100 }).chosenGenre(for: povesti), "Rozprávky")
+        store.setGenre(nil, for: povesti)
+        XCTAssertNil(store.chosenGenre(for: povesti))
     }
 
     @MainActor

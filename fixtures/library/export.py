@@ -33,6 +33,10 @@ LAYOUT: dict[str, dict[str, object]] = {
               | {"chapters": [{"title": "", "seconds": 1.004}], "created": "2026-09-27T07:00:00+00:00"}},
     "upper-case-suffix": {"01 A.MP3": b"", "cover.jpg": b""},
     "sort-order": {"Ábel.m4a": b"", "B.m4a": b"", "a.m4a": b"", "Z.m4a": b""},
+    # By name, `100` sorts before `11`; chapters go by their number.
+    "past-ninety-nine": {"09 I.m4a": b"", "10 J.m4a": b"", "11 K.m4a": b"", "100 L.m4a": b"",
+                         "audiobook.json": {**MANIFEST, "id": "1" * 32, "created": "2026-09-25T07:00:00+00:00",
+                                            "chapters": [{"title": t, "seconds": 1.0} for t in "IJKL"]}},
     "no-audio": {"cover.jpg": b"", "notes.txt": b""},
     ".Povesti-job1-working": {"01 A.m4a": b""},
 }

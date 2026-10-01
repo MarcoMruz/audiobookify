@@ -19,6 +19,8 @@ public struct Book: Equatable, Sendable {
     public var language: String = "en"
     public var cover: Data?
     public var coverMime: String?
+    /// The shelf it goes on, from the publisher's subjects; nil when it gave none.
+    public var genre: String?
     public var wasScanned = false
 
     public var totalCharacters: Int { chapters.reduce(0) { $0 + PyText.count($1.text) } }

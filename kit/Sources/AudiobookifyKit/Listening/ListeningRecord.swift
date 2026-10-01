@@ -50,8 +50,14 @@ public struct ListeningRecord: Codable, Equatable, Sendable {
     /// place cleared (the book was finished), which must win against an older place.
     private var place = Mark(isOn: false, at: 0)
     private var placeValue: ResumePosition?
+    /// The shelf she put the book on. Off with a time is going back to the book's own genre.
+    private var shelf = Mark(isOn: false, at: 0)
+    private var shelfName: String?
 
     public init() {}
+
+    /// The genre she chose, or nil for the one the book was made with.
+    public var genre: String? { shelf.isOn ? shelfName : nil }
 
     public var isFavourite: Bool { favourite.isOn }
     public var position: ResumePosition? { place.isOn ? placeValue : nil }
@@ -95,8 +101,21 @@ public struct ListeningRecord: Codable, Equatable, Sendable {
         return copy
     }
 
+    public func choosingGenre(_ genre: String?, at time: Double) -> ListeningRecord {
+        var copy = self
+        copy.shelf = Mark(isOn: genre != nil, at: time)
+        copy.shelfName = genre
+        return copy
+    }
+
     public func merged(with other: ListeningRecord) -> ListeningRecord {
         var copy = self
+        let shelved = shelf.merged(with: other.shelf)
+        copy.shelf = shelved
+        // At the same moment the names are compared, so both devices keep the same one.
+        copy.shelfName = shelved == shelf && shelved != other.shelf ? shelfName
+            : shelved == other.shelf && shelved != shelf ? other.shelfName
+            : [shelfName, other.shelfName].compactMap { $0 }.min()
         copy.favourite = favourite.merged(with: other.favourite)
         copy.chapters = chapters.merging(other.chapters) { $0.merged(with: $1) }
         let winner = place.merged(with: other.place)
@@ -111,7 +130,7 @@ public struct ListeningRecord: Codable, Equatable, Sendable {
 
     public static func decode(_ data: Data) -> ListeningRecord? { try? JSONDecoder().decode(ListeningRecord.self, from: data) }
 
-    enum CodingKeys: String, CodingKey { case favourite, chapters, place, placeValue }
+    enum CodingKeys: String, CodingKey { case favourite, chapters, place, placeValue, shelf, shelfName }
 
     /// Records written before places existed have neither place key.
     public init(from decoder: Decoder) throws {
@@ -122,6 +141,8 @@ public struct ListeningRecord: Codable, Equatable, Sendable {
         chapters = try c.decode([String: Mark].self, forKey: .chapters)
         place = try c.decodeIfPresent(Mark.self, forKey: .place) ?? Mark(isOn: false, at: 0)
         placeValue = try c.decodeIfPresent(ResumePosition.self, forKey: .placeValue)
+        shelf = try c.decodeIfPresent(Mark.self, forKey: .shelf) ?? Mark(isOn: false, at: 0)
+        shelfName = try c.decodeIfPresent(String.self, forKey: .shelfName)
     }
 
     /// Two places said at the same moment: both devices keep the same one.

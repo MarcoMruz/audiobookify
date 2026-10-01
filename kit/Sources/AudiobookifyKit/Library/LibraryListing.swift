@@ -28,14 +28,17 @@ public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
     /// The chapters she can play: a file each, or for a joined book the chapters the
     /// manifest names inside its one file. `chapters` stays the Mac's list, one per file.
     public let playableChapters: [LibraryChapter]
+    /// The genre it was made with; she may have put it on another shelf since (ListeningStore).
+    public let genre: String?
 
     public init(stableID: String, title: String, author: String, folder: URL, kind: String, chapterCount: Int,
                 totalSeconds: Double, created: String, chapters: [LibraryChapter], cover: URL? = nil,
-                playableChapters: [LibraryChapter]? = nil) {
+                playableChapters: [LibraryChapter]? = nil, genre: String? = nil) {
         (self.stableID, self.title, self.author, self.folder, self.kind) = (stableID, title, author, folder, kind)
         (self.chapterCount, self.totalSeconds, self.created, self.chapters) = (chapterCount, totalSeconds, created, chapters)
         self.cover = cover
         self.playableChapters = playableChapters ?? chapters
+        self.genre = genre
     }
 
     public var id: String { stableID.isEmpty ? "folder:" + folder.lastPathComponent : stableID }
@@ -70,7 +73,7 @@ public enum LibraryListing {
         let audio = names.filter {
             let file = folder.appendingPathComponent($0)
             return audioSuffixes.contains(file.pathExtension.lowercased()) && isRegularFile(file)
-        }.map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
+        }.map(\.precomposedStringWithCanonicalMapping).sorted(by: chapterOrder)
         guard !audio.isEmpty else { return nil }
         let manifest = readManifest(folder)
         let cover = coverNames.first { names.contains($0) }.map { folder.appendingPathComponent($0) }
@@ -95,7 +98,8 @@ public enum LibraryListing {
             chapters: chapters(audio, described: manifest["chapters"] as? [Any] ?? []),
             cover: cover,
             playableChapters: joinedChapters(audio, described: manifest["chapters"] as? [Any] ?? [],
-                                             kind: string(manifest["kind"]) ?? inferKind(audio)))
+                                             kind: string(manifest["kind"]) ?? inferKind(audio)),
+            genre: string(manifest["genre"]))
     }
 
     /// A joined book's chapters, all in its one file, as the manifest names them.
@@ -110,7 +114,7 @@ public enum LibraryListing {
     /// Audio file names as the Mac orders and spells them.
     static func audioNames(_ names: [String]) -> [String] {
         names.filter { audioSuffixes.contains(($0 as NSString).pathExtension.lowercased()) }
-            .map(\.precomposedStringWithCanonicalMapping).sorted(by: pythonOrder)
+            .map(\.precomposedStringWithCanonicalMapping).sorted(by: chapterOrder)
     }
 
     /// Titles and lengths from the manifest only when it describes the files on
@@ -157,6 +161,22 @@ public enum LibraryListing {
     /// Python sorts strings by code point; Swift's `<` does not.
     private static func pythonOrder(_ a: String, _ b: String) -> Bool {
         a.unicodeScalars.map(\.value).lexicographicallyPrecedes(b.unicodeScalars.map(\.value))
+    }
+
+    /// Numbered chapter files by their number, then the rest by name
+    /// (library.chapter_order): `100` comes after `99`, where by name it would
+    /// come before `11`.
+    private static func chapterOrder(_ a: String, _ b: String) -> Bool {
+        switch (leadingNumber(a), leadingNumber(b)) {
+        case let (numberA?, numberB?) where numberA != numberB: numberA < numberB
+        case (_?, nil): true
+        case (nil, _?): false
+        default: pythonOrder(a, b)
+        }
+    }
+
+    private static func leadingNumber(_ name: String) -> Int? {
+        Int(String(name.unicodeScalars.prefix { ("0"..."9").contains($0) }))
     }
 
     private static func isDirectory(_ url: URL) -> Bool {

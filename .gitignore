@@ -46,6 +46,8 @@ samples/*.md
 !samples/slovak-notes.md
 samples/*.wav
 samples/*.mp3
+# Audiobooks made from the samples while listening by hand.
+samples/*/
 
 # --- Agentic coding scratch ----------------------------------------------
 # None of this is the project. It is whatever the assistant happened to be

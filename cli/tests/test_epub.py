@@ -70,6 +70,16 @@ def test_metadata_is_read(sample_epub):
     assert book.author == "A. Writer"
 
 
+def test_the_genre_comes_from_the_first_subject(tmp_path):
+    opf = OPF.replace("<dc:language>", "<dc:subject>FIC009000</dc:subject><dc:subject>Fantasy</dc:subject><dc:language>")
+    path = _epub_with(tmp_path, [chapter_html("Chapter One", "Alpha. " * 200)], opf=opf)
+    assert extract_epub(path).genre == "Fantasy"
+
+
+def test_a_book_without_subjects_has_no_genre(sample_epub):
+    assert extract_epub(sample_epub).genre is None
+
+
 def test_declared_language_is_read_from_the_opf(sample_epub):
     assert extract_epub(sample_epub).language == "sk"
 
@@ -285,12 +295,12 @@ def test_decomposed_letters_read_as_their_composed_form():
     assert document_text(raw)[0] == unicodedata.normalize("NFC", "Ľudia, atď. Vôľa.")
 
 
-def _epub_with(tmp_path, chapters):
+def _epub_with(tmp_path, chapters, opf=OPF):
     path = tmp_path / "book.epub"
     items = "".join(f'<item id="c{i}" href="c{i}.xhtml" media-type="application/xhtml+xml"/>'
                     for i in range(len(chapters)))
     spine = "".join(f'<itemref idref="c{i}"/>' for i in range(len(chapters)))
-    opf = OPF.split("<manifest>")[0] + f"<manifest>{items}</manifest><spine>{spine}</spine></package>"
+    opf = opf.split("<manifest>")[0] + f"<manifest>{items}</manifest><spine>{spine}</spine></package>"
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.writestr("META-INF/container.xml", CONTAINER)
         zf.writestr("OEBPS/content.opf", opf)

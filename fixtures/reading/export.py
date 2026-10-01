@@ -40,7 +40,7 @@ def export_book(name, path):
     reader = {".epub": extract_epub, ".pdf": extract_pdf, ".md": extract_markdown}[path.suffix]
     book = reader(str(path))
     out = {"source": str(path.relative_to(ROOT)), "title": book.title, "author": book.author,
-           "language": book.language, "chapters": []}
+           "language": book.language, "genre": book.genre, "chapters": []}
     for chapter in book.chapters:
         chunks = chunk_text(chapter.text, language=book.language)
         out["chapters"].append({"title": chapter.title, "text": chapter.text, "chunks": [

@@ -12,6 +12,7 @@ final class EPUBTests: XCTestCase {
             XCTAssertEqual(book.title, fixture.title, name)
             XCTAssertEqual(book.author, fixture.author, name)
             XCTAssertEqual(book.language, fixture.language, name)
+            XCTAssertEqual(book.genre, fixture.genre, name)
             XCTAssertEqual(book.chapters.map(\.title), fixture.chapters.map(\.title), name)
             for (got, want) in zip(book.chapters, fixture.chapters) {
                 XCTAssertEqual(got.text, want.text, "\(name)/\(want.title)")

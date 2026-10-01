@@ -16,6 +16,7 @@ from lxml import etree, html as lxml_html
 
 from .book import Book, Chapter, localise_titles, normalise_whitespace
 from .errors import DrmProtectedError, NoTextFoundError, UnreadableFileError
+from .genre import genre_from_subjects
 from .htmltext import document_text
 from .language import resolve_language
 from .narrative import (book_matter, drop_repeated_title, is_contents_chapter,
@@ -116,6 +117,7 @@ def _read(zf: zipfile.ZipFile) -> Book:
         language=language,
         cover=cover,
         cover_mime=cover_mime,
+        genre=genre_from_subjects([node.text or "" for node in opf.iterfind(".//dc:subject", _NS)]),
     )
 
 

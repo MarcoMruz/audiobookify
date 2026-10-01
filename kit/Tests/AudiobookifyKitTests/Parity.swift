@@ -36,6 +36,7 @@ enum Parity {
         struct Chunk: Decodable { let text: String; let ends_sentence, ends_paragraph: Bool; let spoken: String }
         struct Chapter: Decodable { let title, text: String; let chunks: [Chunk] }
         let source, title, author, language: String
+        let genre: String?
         let chapters: [Chapter]
         let pages: [String]?
     }

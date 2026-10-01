@@ -15,6 +15,7 @@ RECORDED = {
     "markdown": ["split_front_matter", "chapter_level", "extract_markdown"],
     "pdf": ["analyse_pages"],
     "htmltext": ["document_text"],
+    "genre": ["genre_from_subjects"],
 }
 CALLS: dict[str, list] = defaultdict(list)
 _SEEN: set[str] = set()

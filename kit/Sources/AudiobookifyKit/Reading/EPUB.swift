@@ -107,7 +107,8 @@ public enum EPUB {
         let language = Language.resolve(declared: meta(opf, "language"), sample: sample)
         return Book(title: meta(opf, "title") ?? "Audiobook", author: meta(opf, "creator") ?? "Unknown",
                     chapters: BookText.localiseTitles(chapters, language: language), language: language,
-                    cover: cover, coverMime: coverMime)
+                    cover: cover, coverMime: coverMime,
+                    genre: Genre.fromSubjects(opf.descendants(dcNS, "subject").map { $0.text ?? "" }))
     }
 
     private static func packagePath(_ archive: Archive) throws -> String {

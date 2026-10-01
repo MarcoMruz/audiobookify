@@ -11,6 +11,17 @@ public enum Phrasing {
         return "\(chapters) · \(length)"
     }
 
+    /// A shelf's audiobooks and their length together.
+    public static func shelf(bookCount: Int, totalSeconds: Double) -> String {
+        let books = bookCount == 1 ? "1 audiobook" : "\(bookCount) audiobooks"
+        return totalSeconds > 0 ? "\(books) · \(duration(totalSeconds))" : books
+    }
+
+    /// How far she has listened. Rounded down, so only the end says 100%.
+    public static func listened(_ fraction: Double) -> String {
+        "\(Int((min(max(fraction, 0), 1) * 100).rounded(.down)))%"
+    }
+
     /// Where a chapter sits in its audiobook, counted from one the way a
     /// person counts. A book of one is not "Chapter 1 of 1" — that invites the
     /// question "where are the others?".
@@ -36,7 +47,8 @@ public enum Phrasing {
         return "-" + clock(max(length - elapsed, 0))
     }
 
-    private static func clock(_ seconds: Double) -> String {
+    /// A time on the clock: "4:05", or "1:02:05" past an hour.
+    public static func clock(_ seconds: Double) -> String {
         let total = seconds.isFinite ? max(Int(seconds), 0) : 0
         let (hours, minutes, rest) = (total / 3600, total / 60 % 60, total % 60)
         return hours > 0 ? String(format: "%d:%02d:%02d", hours, minutes, rest)

@@ -22,6 +22,8 @@ class Book:
     language: str = "en"
     cover: bytes | None = None
     cover_mime: str | None = None
+    #: The shelf it goes on, from the publisher's subjects; None when it gave none.
+    genre: str | None = None
     #: True when the text came out of optical character recognition rather than
     #: from the file's own text layer. The UI uses this to say "reading the
     #: pages first" instead of showing an error.
