@@ -57,6 +57,9 @@ struct BookView: View {
                 chapters(book)
             }
             .padding(.horizontal, 20).padding(.bottom, 24)
+            // Exactly the screen's width: a fraction of a point wider let the page slide
+            // sideways under a thumb that drifted while scrolling.
+            .containerRelativeFrame(.horizontal)
         }
         .background(CoverBackdrop(book: book))
         .navigationBarTitleDisplayMode(.inline)

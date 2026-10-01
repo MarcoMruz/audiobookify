@@ -12,6 +12,37 @@ final class PDFTests: XCTestCase {
         }
     }
 
+    func testChaptersAreChosenFromTheBookmarksAsPythonChoosesThem() {
+        func mark(_ value: JSONValue) -> PDF.Bookmark {
+            let o: [String: JSONValue] = value.object ?? [:]
+            let children: [PDF.Bookmark] = (o["children"]?.array ?? []).map(mark)
+            let page: Int = o["page"]?.int ?? 0
+            let title: String = o["title"]?.string ?? ""
+            let at: Double = o["at"]?.number ?? 0
+            return PDF.Bookmark(page: page, title: title, children: children, at: at)
+        }
+        for (i, c) in Parity.cases("chapter_starts").enumerated() {
+            let pageCount = c.kwargs["page_count"]?.int ?? c.args[1].int ?? 0
+            let got = PDF.chapterStarts((c.args[0].array ?? []).map(mark), pageCount: pageCount)
+            let want = (c.out?.array ?? []).compactMap(\.array)
+            XCTAssertEqual(got.map(\.page), want.map { $0[0].int ?? -1 }, "case \(i)")
+            XCTAssertEqual(got.map(\.title), want.map { $0[1].string ?? "" }, "case \(i)")
+            XCTAssertEqual(got.map(\.at), want.map { $0[2].number ?? -1 }, "case \(i)")
+        }
+    }
+
+    func testChaptersAreCutWherePythonCutsThem() {
+        for (i, c) in Parity.cases("_split_at").enumerated() {
+            let starts = (c.args[1].array ?? []).compactMap(\.array).map { start in
+                (page: start[0].int ?? 0, title: start[1].string ?? "", at: start.count > 2 ? start[2].number ?? 0 : 0)
+            }
+            let got = PDF.splitAt(c.args[0].strings ?? [], starts)
+            let want = Parity.chapters(c.out)
+            XCTAssertEqual(got.map(\.title), want.map(\.title), "case \(i)")
+            XCTAssertEqual(got.map(\.text), want.map(\.text), "case \(i)")
+        }
+    }
+
     /// Given the same page texts pypdf produced, the book rules must build
     /// exactly the chapters Python built.
     func testFromPypdfsPagesTheChaptersMatchPython() throws {

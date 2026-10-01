@@ -19,6 +19,7 @@ enum JSONValue: Decodable, Equatable {
     var string: String? { if case .string(let s) = self { s } else { nil } }
     var bool: Bool? { if case .bool(let b) = self { b } else { nil } }
     var int: Int? { if case .number(let n) = self { Int(n) } else { nil } }
+    var number: Double? { if case .number(let n) = self { n } else { nil } }
     var array: [JSONValue]? { if case .array(let a) = self { a } else { nil } }
     var object: [String: JSONValue]? { if case .object(let o) = self { o } else { nil } }
     var strings: [String]? { array?.compactMap(\.string) }

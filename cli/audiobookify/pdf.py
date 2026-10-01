@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+import re
 import unicodedata
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable
 
 from pypdf import PdfReader
@@ -25,7 +26,25 @@ SCANNED_CHARS_PER_PAGE = 100
 #: so pages are grouped into listenable parts of roughly this length.
 PAGES_PER_PART = 25
 
+#: Bookmarks nest sections under chapters and chapters under parts. Children
+#: that start this many pages apart on average are chapters; closer ones are
+#: sections of the bookmark above them.
+CHAPTER_PAGES = 8
+
+#: A bookmark this close to the top of its page (as a share of its height)
+#: starts with the page: above it are only the margin and the heading.
+TOP_OF_PAGE = 0.2
+
 ProgressFn = Callable[[int, int], None]
+
+
+@dataclass
+class Bookmark:
+    page: int
+    title: str
+    children: list[Bookmark] = field(default_factory=list)
+    #: How far down its page it points, 0 at the top and 1 at the bottom.
+    at: float = 0.0
 
 
 @dataclass
@@ -120,21 +139,27 @@ def _page_text(page) -> str:
 
 
 def _chapters(reader: PdfReader, page_texts: list[str], use_outline: bool) -> list[Chapter]:
-    starts = _outline_starts(reader) if use_outline else []
+    starts = chapter_starts(_bookmarks(reader), len(page_texts)) if use_outline else []
     if starts:
         return _split_at(page_texts, starts)
     return _split_into_parts(page_texts)
 
 
-def _outline_starts(reader: PdfReader) -> list[tuple[int, str]]:
-    """Return sorted (page index, title) pairs from the PDF's bookmarks."""
-    starts: list[tuple[int, str]] = []
-
-    def walk(items) -> None:
+def _bookmarks(reader: PdfReader) -> list[Bookmark]:
+    """The PDF's bookmark tree. A bookmark that cannot be read hands its
+    children up to its own level."""
+    def build(items) -> list[Bookmark]:
+        marks: list[Bookmark] = []
+        parent: Bookmark | None = None
         for item in items:
             if isinstance(item, list):
-                walk(item)
+                children = build(item)
+                if parent is None:
+                    marks.extend(children)
+                else:
+                    parent.children.extend(children)
                 continue
+            parent = None
             title = normalise_whitespace(str(getattr(item, "title", "") or ""))
             if not title:
                 continue
@@ -142,35 +167,98 @@ def _outline_starts(reader: PdfReader) -> list[tuple[int, str]]:
                 page_index = reader.get_destination_page_number(item)
             except Exception:  # noqa: BLE001 - broken destinations are common
                 continue
-            starts.append((page_index, title))
+            parent = Bookmark(page=page_index, title=title, at=_how_far_down(reader, item, page_index))
+            marks.append(parent)
+        return marks
 
     try:
-        walk(reader.outline)
+        return build(reader.outline)
     except Exception:  # noqa: BLE001
         return []
 
-    # Keep only the first bookmark landing on each page, in page order, so that
-    # nested sub-headings do not shatter a chapter into fragments.
-    seen: dict[int, str] = {}
-    for page_index, title in sorted(starts, key=lambda s: s[0]):
-        seen.setdefault(page_index, title)
-    return sorted(seen.items())
+
+def _how_far_down(reader: PdfReader, item, page_index: int) -> float:
+    try:
+        height = float(reader.pages[page_index].mediabox.height)
+        top = getattr(item, "top", None)
+        return min(max(1 - float(top) / height, 0.0), 1.0) if top is not None and height > 0 else 0.0
+    except Exception:  # noqa: BLE001 - a malformed destination points at the page
+        return 0.0
 
 
-def _split_at(page_texts: list[str], starts: list[tuple[int, str]]) -> list[Chapter]:
+Start = tuple[int, str, float]
+
+
+def chapter_starts(bookmarks: list[Bookmark], page_count: int) -> list[Start]:
+    """(page, title) of each chapter, in page order: a bookmark gives way to its
+    children when they are chapters, and its own opening page (a part's title
+    page) joins the first of them."""
+    ordered = sorted(bookmarks, key=lambda mark: mark.page)
+    ends = [mark.page for mark in ordered[1:]] + [page_count]
+    starts: list[Start] = []
+    for mark, end in zip(ordered, ends):
+        if _holds_chapters(mark):
+            inner = chapter_starts(mark.children, end)
+            starts += [(mark.page, inner[0][1], mark.at)] + inner[1:]
+        else:
+            starts.append((mark.page, mark.title, mark.at))
+    return starts
+
+
+def _holds_chapters(mark: Bookmark) -> bool:
+    pages = sorted(child.page for child in mark.children)
+    gaps = [later - earlier for earlier, later in zip(pages, pages[1:])]
+    return bool(gaps) and sum(gaps) / len(gaps) >= CHAPTER_PAGES
+
+
+def _heading_at(page: str, title: str, after: int, at: float) -> int | None:
+    """Where the title is printed on its page, across line breaks and case: of
+    its appearances, the one nearest the bookmark's height."""
+    words = title.split()
+    if not words:
+        return None
+    pattern = re.compile(r"\s+".join(map(re.escape, words)), re.IGNORECASE)
+    found = [match.start() for match in pattern.finditer(page, after)]
+    return min(found, key=lambda offset: abs(offset - at * len(page))) if found else None
+
+
+def _split_at(page_texts: list[str], starts: list[tuple]) -> list[Chapter]:
+    """Chapters cut where each heading is printed: at the top of its page when
+    the bookmark points there or the heading is not found on it."""
+    cuts: list[tuple[int, int, str]] = []
+    for page, title, *rest in starts:
+        at = rest[0] if rest else 0.0
+        same_page = bool(cuts) and cuts[-1][0] == page
+        if not same_page and at <= TOP_OF_PAGE:
+            cuts.append((page, 0, title))
+            continue
+        offset = _heading_at(page_texts[page], title, cuts[-1][1] if same_page else 0, at) \
+            if page < len(page_texts) else None
+        if offset is None and same_page:
+            continue
+        cuts.append((page, offset or 0, title))
+
     chapters: list[Chapter] = []
-    boundaries = [page for page, _title in starts] + [len(page_texts)]
-
-    if boundaries[0] > 0:
-        front = "\n\n".join(page_texts[: boundaries[0]]).strip()
+    if cuts and (cuts[0][0], cuts[0][1]) > (0, 0):
+        front = _text_between(page_texts, (0, 0), cuts[0][:2])
         if front:
             chapters.append(Chapter(title="Beginning", text=front))
-
-    for position, (_page, title) in enumerate(starts):
-        text = "\n\n".join(page_texts[boundaries[position]: boundaries[position + 1]]).strip()
+    ends = [cut[:2] for cut in cuts[1:]] + [(len(page_texts), 0)]
+    for (page, offset, title), end in zip(cuts, ends):
+        text = _text_between(page_texts, (page, offset), end)
         if text:
             chapters.append(Chapter(title=title, text=text))
     return chapters
+
+
+def _text_between(page_texts: list[str], start: tuple[int, int], end: tuple[int, int]) -> str:
+    (first, offset), (last, until) = start, end
+    if first == last:
+        return page_texts[first][offset:until].strip() if first < len(page_texts) else ""
+    pieces = [page_texts[first][offset:], *page_texts[first + 1:last]]
+    if last < len(page_texts):
+        pieces.append(page_texts[last][:until])
+    return "\n\n".join(pieces).strip()
 
 
 def _split_into_parts(page_texts: list[str]) -> list[Chapter]:
