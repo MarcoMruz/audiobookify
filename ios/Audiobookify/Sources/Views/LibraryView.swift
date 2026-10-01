@@ -1,18 +1,15 @@
 import AudiobookifyKit
 import SwiftUI
 
-/// One of the four lists. "Audiobooks" also holds making a new one and the books
-/// being made; the others are that list, filtered.
+/// One of the lists after the shelves: the library, filtered.
 struct LibraryView: View {
     @Bindable var model: AppModel
     var tab: LibraryTab = .all
-    @State private var isChoosing = false
 
     var body: some View {
         let books = LibraryTabs.books(for: tab, in: model.library, isFinished: model.listening.isFinished,
                                       hasPlace: model.player.hasPlace, isFavourite: model.listening.isFavourite)
         List {
-            if tab == .all { making }
             Section {
                 if books.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
@@ -24,44 +21,7 @@ struct LibraryView: View {
             }
         }
         .navigationTitle(tab.title)
-        .fileImporter(isPresented: $isChoosing, allowedContentTypes: model.importTypes) { result in
-            if case .success(let url) = result { Task { await model.open(url) } }
-        }
         .refreshable { model.refreshLibrary() }
-    }
-
-    /// Making a new audiobook, and the ones being made.
-    @ViewBuilder
-    private var making: some View {
-            Section {
-                Button { isChoosing = true } label: {
-                    Label(Wording.makeAnAudiobook, systemImage: "plus.circle.fill")
-                        .font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .listRowInsets(EdgeInsets()).listRowBackground(Color.clear)
-            }
-            if !model.queue.making.isEmpty {
-                Section(Wording.makingNow) {
-                    ForEach(model.queue.making) { job in
-                        JobRow(job: job, status: model.queue.status(of: job)) { model.queue.stop(job.id) }
-                    }
-                }
-            }
-            if !model.queue.waiting.isEmpty {
-                Section(Wording.waitingSection) {
-                    ForEach(model.queue.waiting) { job in
-                        JobRow(job: job, status: model.queue.status(of: job)) { model.queue.stop(job.id) }
-                    }
-                }
-            }
-            if !model.queue.finished.isEmpty {
-                Section {
-                    ForEach(model.queue.finished) { JobRow(job: $0, status: model.queue.status(of: $0), onStop: nil) }
-                } header: {
-                    HStack { Text(Wording.justFinished); Spacer(); Button(Wording.clear) { model.queue.clearFinished() } }
-                }
-            }
     }
 
     private func row(_ book: LibraryBook) -> some View {

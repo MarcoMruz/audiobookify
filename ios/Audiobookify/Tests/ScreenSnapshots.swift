@@ -32,8 +32,10 @@ final class ScreenSnapshots: XCTestCase {
         let book = LibraryBook.sample(files: ["01 Úvod.m4a", "02 Soľ nad zlato.m4a", "03 Koniec.m4a"])
         let urls = [try snapshot(NavigationStack { BookView(model: model, book: book) }, named: "book"),
                     try snapshot(PlayerSheet(model: model), named: "player"),
-                    try snapshot(NavigationStack { LibraryView(model: model) }, named: "library")]
-        XCTAssertEqual(urls.count, 3)
+                    try snapshot(NavigationStack { LibraryView(model: model) }, named: "library"),
+                    try snapshot(NavigationStack { ShelvesView(model: model) }, named: "shelves"),
+                    try snapshot(NavigationStack { ShelfView(model: model, name: "Rozprávky") }, named: "shelf")]
+        XCTAssertEqual(urls.count, 5)
     }
 
     /// Pixels clearly darker than a blank screen.

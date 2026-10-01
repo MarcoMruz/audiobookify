@@ -14,7 +14,12 @@ struct MainTabs: View {
         TabView(selection: $selected) {
             ForEach(LibraryTab.allCases, id: \.self) { tab in
                 Tab(value: MainTab.list(tab)) {
-                    NavigationStack { LibraryView(model: model, tab: tab).bookDestination(model) }
+                    NavigationStack {
+                        Group {
+                            if tab == .all { ShelvesView(model: model) } else { LibraryView(model: model, tab: tab) }
+                        }
+                        .bookDestination(model)
+                    }
                 } label: {
                     Label(tab.tabLabel, systemImage: tab.systemImage)
                 }

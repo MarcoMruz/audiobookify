@@ -379,7 +379,8 @@ final class PhonePlayer {
     private func publishNowPlaying() {
         guard let book, let mark = queue.currentMark else { return }
         MPNowPlayingInfoCenter.default().nowPlayingInfo = NowPlaying.info(
-            book: book, chapterTitle: mark.title, elapsed: elapsed, length: chapterLength, isPlaying: isPlaying, rate: rate)
+            chapterTitle: mark.title, bookTitle: book.title, author: book.author, elapsed: elapsed, length: chapterLength,
+            isPlaying: isPlaying, rate: rate)
     }
 
     private static func exists(_ file: URL) -> Bool { FileManager.default.fileExists(atPath: file.path) }

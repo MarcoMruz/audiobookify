@@ -185,3 +185,11 @@ final class PhonePlayerSkipTests: XCTestCase {
         player.stop()
     }
 }
+
+extension LibraryBook {
+    static func sample(folder: URL = URL(fileURLWithPath: "/tmp/Povesti"), files: [String] = ["01 Úvod.m4a"]) -> LibraryBook {
+        LibraryBook(stableID: "66bd1f71168c42228e69bcd83c259edc", title: "Povesti", author: "Pavol Dobšinský", folder: folder,
+                    kind: "chapters", chapterCount: files.count, totalSeconds: 600, created: "2026-09-29T07:00:00+00:00",
+                    chapters: files.map { LibraryChapter(title: String($0.dropFirst(3).dropLast(4)), seconds: 10, file: $0) })
+    }
+}

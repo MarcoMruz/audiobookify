@@ -29,6 +29,7 @@ struct BookView: View {
     let opened: LibraryBook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bops = 0
+    @State private var naming: LibraryBook?
 
     init(model: AppModel, book: LibraryBook) {
         self.model = model
@@ -50,6 +51,7 @@ struct BookView: View {
                                                isFinished: model.listening.isFinished(book)))
                         .font(.footnote).foregroundStyle(.secondary)
                     downloadLine(book)
+                    genreLine(book)
                 }
                 actions(book)
                 chapters(book)
@@ -58,6 +60,16 @@ struct BookView: View {
         }
         .background(CoverBackdrop(book: book))
         .navigationBarTitleDisplayMode(.inline)
+        .newGenreAlert(for: $naming, model: model)
+    }
+
+    /// The shelf it is on; tapping it moves the book to another.
+    private func genreLine(_ book: LibraryBook) -> some View {
+        let genre = Shelves.genre(of: book, chosen: model.listening.chosenGenre) ?? Wording.otherGenre
+        return GenreMenu(model: model, book: book, naming: $naming,
+                         label: Label(genre, systemImage: "tag").font(.footnote.weight(.medium)))
+            .padding(.top, 4)
+            .accessibilityLabel("\(Wording.genre): \(genre)")
     }
 
     /// Whether the audio is here yet, under the title where Play is.
