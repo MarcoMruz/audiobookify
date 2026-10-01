@@ -23,20 +23,14 @@ struct MainTabs: View {
                 // Asked for once the screen is in the window: asked for on the tap, the
                 // field opened, closed and opened again.
                 NavigationStack { SearchView(model: model, query: query).bookDestination(model) }
-                    // A tap anywhere but the field puts the keyboard away; a tapped book still opens.
-                    .simultaneousGesture(TapGesture().onEnded(putKeyboardAway))
                     // Closed on the way out, so coming back opens it again.
-                    .onAppear { isSearching = true }
+                    .onAppear { isSearching = true; SearchField.putAwayOnTap() }
                     .onChange(of: isSearching) { _, open in if open { SearchField.focus() } }
                     .onDisappear { isSearching = false }
             }
         }
         .searchable(text: $query, isPresented: $isSearching, prompt: Wording.searchPrompt)
         .nowPlayingAccessory(model: model, showsPlayer: $showsPlayer)
-    }
-
-    private func putKeyboardAway() {
-        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 }
 
