@@ -6,6 +6,7 @@ struct JobRow: View {
     let job: ConversionJob
     /// Position within the waiting list as drawn, for queued books.
     var placeInLine: Int? = nil
+    var fromPhone = false
     let stop: () -> Void
 
     @State private var hovering = false
@@ -25,6 +26,10 @@ struct JobRow: View {
                     .foregroundStyle(.secondary)
                     .help("Stop converting this book")
                 }
+            }
+
+            if fromPhone {
+                Text(Wording.fromIPhone).font(.caption2).foregroundStyle(.secondary)
             }
 
             // Only where there is something real to measure. A spinner during

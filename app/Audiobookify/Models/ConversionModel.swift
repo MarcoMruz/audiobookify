@@ -255,6 +255,11 @@ final class ConversionModel {
     @ObservationIgnored private var kitBooks: [String: LibraryBook] = [:]
     /// Where each finished job's book ended up, by job id.
     @ObservationIgnored private var published: [String: [String]] = [:]
+    @ObservationIgnored private var presence: MacPresence?
+    @ObservationIgnored private var phoneRequests: PhoneRequests?
+
+    /// Shown under the job's title on the job board.
+    func isFromPhone(_ job: ConversionJob) -> Bool { phoneRequests?.isFromPhone(job.id) ?? false }
 
     private let sidecar = Sidecar()
     private var pendingBook: URL?
@@ -361,6 +366,25 @@ final class ConversionModel {
         }
         self.watcher = watcher
         watcher.start()
+        guard location.isCloud else { return }
+        let presence = MacPresence()
+        presence.start()
+        self.presence = presence
+        let phone = PhoneRequests(library: location.folder, staging: destination,
+                                  watcher: CloudRequestWatcher(library: location.folder, fetchBooks: true),
+                                  submit: { [weak self] id, book, request in self?.convertFromPhone(id: id, book: book, request: request) },
+                                  cancel: { [weak self] id in self?.perform { try await $0.cancel(job: id) } })
+        phone.start()
+        phoneRequests = phone
+    }
+
+    private func convertFromPhone(id: String, book: URL, request: HandOffRequest) {
+        let destination = destination
+        perform {
+            try await $0.convert(url: book, outputDirectory: destination, speed: request.speed,
+                                 singleFile: request.singleFile, language: request.language ?? "",
+                                 chapters: request.chapters, id: id)
+        }
     }
 
     private func show(library books: [SidecarEvent.Library.Book]) {
@@ -403,9 +427,12 @@ final class ConversionModel {
                 .map { landed.appendingPathComponent(URL(fileURLWithPath: $0).lastPathComponent).path }
             upsert(job)
             watcher?.refresh()
+            phoneRequests?.finished(job.id)
         } catch {
             // The book stays in staging, so nothing is lost.
             libraryProblem = PlainError(ConversionError.audioNotSaved)
+            phoneRequests?.failed(job.id, message: ConversionError.audioNotSaved.message,
+                                  suggestion: ConversionError.audioNotSaved.suggestion)
         }
     }
 
@@ -484,9 +511,19 @@ final class ConversionModel {
 
         case .job(let job):
             upsert(job)
-            if job.state == .done {
+            phoneRequests?.progress(job.id, fraction: job.fraction)
+            switch job.state {
+            case .done:
                 Notifier.announceFinished(title: job.title)
                 Task { await publish(job) }
+            case .failed:
+                phoneRequests?.failed(job.id, message: job.error?.message ?? PlainError.converterUnavailable.message,
+                                      suggestion: job.error?.suggestion ?? PlainError.converterUnavailable.suggestion)
+            case .cancelled:
+                // A book the phone took back was already let go, so this only reaches one she stopped here.
+                phoneRequests?.stoppedHere(job.id)
+            default:
+                break
             }
 
         case .jobs(let all):

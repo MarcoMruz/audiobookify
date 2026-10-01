@@ -960,5 +960,66 @@ do {
           && Playbar.favouriteAction(isFavourite: true) == ChapterActions.removeFavourite)
 }
 
+print("=== the phone's books, made on the Mac ===")
+
+MainActor.assumeIsolated {
+    let fm = FileManager.default
+    let library = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    let staging = fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+    func ask(_ id: String, chapters: [Int]? = nil, speed: String = "normal") -> (URL, HandOffRequest) {
+        let folder = HandOff.folder(for: id, in: library)
+        try! fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        try! Data("# Kniha".utf8).write(to: folder.appendingPathComponent("kniha.md"))
+        let request = HandOffRequest(id: id, file: "kniha.md", chapters: chapters, language: "sk", speed: speed,
+                                     singleFile: true, requestedAt: 1)
+        try! HandOff.write(request, named: HandOff.requestFile, in: folder)
+        return (folder, request)
+    }
+    let (folder, request) = ask("abc", chapters: [0], speed: "slower")
+
+    var submitted: [(id: String, book: URL, request: HandOffRequest)] = []
+    var cancelled: [String] = []
+    let watcher = FolderRequestWatcher(library: library)
+    let phone = PhoneRequests(library: library, staging: staging, watcher: watcher,
+                              submit: { submitted.append(($0, $1, $2)) }, cancel: { cancelled.append($0) },
+                              now: { Date(timeIntervalSince1970: 500) })
+    phone.start()
+
+    check("a request is claimed", HandOff.read(HandOffClaim.self, named: HandOff.claimFile, in: folder)?.updatedAt == 500)
+    check("it is made with her choices", submitted.first?.request == request && submitted.first?.id == "abc")
+    check("from a copy of its own", submitted.first.map { $0.book.path.hasPrefix(staging.path) } == true)
+    check("its job says From iPhone", phone.isFromPhone("abc"))
+    watcher.refresh()
+    check("a request is made once", submitted.count == 1)
+
+    phone.progress("abc", fraction: 0.4)
+    phone.renewClaims()
+    check("the claim carries how far", HandOff.read(HandOffClaim.self, named: HandOff.claimFile, in: folder)?.fraction == 0.4)
+
+    phone.failed("abc", message: "m", suggestion: "s")
+    check("a failure is written for the phone",
+          HandOff.read(HandOffFailure.self, named: HandOff.failedFile, in: folder) == HandOffFailure(message: "m", suggestion: "s"))
+    watcher.refresh()
+    check("a failed request is not taken again", submitted.count == 1)
+
+    let (other, _) = ask("def")
+    watcher.refresh()
+    try! fm.removeItem(at: other)
+    watcher.refresh()
+    check("a request the phone took back is stopped here", cancelled == ["def"])
+
+    let (done, _) = ask("ghi")
+    watcher.refresh()
+    phone.finished("ghi")
+    check("a finished request's folder is removed", !fm.fileExists(atPath: done.path))
+
+    let (stopped, _) = ask("jkl")
+    watcher.refresh()
+    phone.stoppedHere("jkl")
+    check("stopping a phone's book on the Mac writes failed.json",
+          HandOff.read(HandOffFailure.self, named: HandOff.failedFile, in: stopped)?.message == Wording.stoppedOnMac)
+    check("a book of the Mac's own is not from the phone", !phone.isFromPhone("job-1"))
+}
+
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
 exit(failures == 0 ? 0 : 1)

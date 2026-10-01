@@ -50,6 +50,8 @@ targets:
       - Audiobookify/Models/MacLibrary.swift
       - Audiobookify/Models/BookCover.swift
       - Audiobookify/Models/Playbar.swift
+      - Audiobookify/Models/PhoneRequests.swift
+      - Audiobookify/Services/MacPresence.swift
     dependencies: [{ package: AudiobookifyKit }]
     settings:
       base:
