@@ -79,7 +79,7 @@ public final class CloudWatcher: LibraryWatching {
         onChange?()
     }
 
-    private static func item(_ item: NSMetadataItem) -> CloudItem? {
+    static func item(_ item: NSMetadataItem) -> CloudItem? {
         guard let url = item.value(forAttribute: NSMetadataItemURLKey) as? URL else { return nil }
         let status = item.value(forAttribute: NSMetadataUbiquitousItemDownloadingStatusKey) as? String
         return CloudItem(url: url,

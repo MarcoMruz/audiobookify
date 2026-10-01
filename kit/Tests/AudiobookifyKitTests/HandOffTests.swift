@@ -132,4 +132,47 @@ final class HandOffTests: XCTestCase {
         XCTAssertEqual(Wording.onMac(fraction: 0.4), "Being made on your Mac · 40 %")
         XCTAssertTrue(Wording.all.contains(Wording.fromIPhone))
     }
+
+    // Request folders
+    private let library = URL(fileURLWithPath: "/c/Documents")
+    private func item(_ path: String, downloaded: Bool = true) -> CloudItem {
+        CloudItem(url: library.appendingPathComponent(path), isDownloaded: downloaded, isDownloading: false, percent: 0)
+    }
+
+    func testRequestFoldersAreFoundAndBooksAreNot() {
+        let folders = RequestIndex.folders(from: [
+            item(".requests/abc/request.json"), item(".requests/abc/kniha.epub", downloaded: false),
+            item("Kniha/audiobook.json"), item(".requests/abc"),
+        ], in: library)
+        XCTAssertEqual(Array(folders.keys), ["abc"])
+        XCTAssertEqual(folders["abc"]?.downloaded, ["request.json"])
+        XCTAssertEqual(folders["abc"]?.present, ["request.json", "kniha.epub"])
+        XCTAssertEqual(folders["abc"]?.facts, RequestFolderFacts(hasRequest: true, hasFailure: false))
+    }
+
+    func testARequestStillInICloudIsNotYetARequest() {
+        let folders = RequestIndex.folders(from: [item(".requests/abc/request.json", downloaded: false)], in: library)
+        XCTAssertEqual(folders["abc"]?.facts.hasRequest, false)
+    }
+
+    func testTheRecordsAreFetchedAndTheBookOnlyOnTheMac() {
+        let items = [item(".requests/abc/request.json", downloaded: false), item(".requests/abc/kniha.epub", downloaded: false),
+                     item(".requests/abc/claim.json")]
+        XCTAssertEqual(RequestIndex.toFetch(items, in: library, books: false).map(\.lastPathComponent), ["request.json"])
+        XCTAssertEqual(Set(RequestIndex.toFetch(items, in: library, books: true).map(\.lastPathComponent)),
+                       ["request.json", "kniha.epub"])
+    }
+
+    @MainActor
+    func testAFolderWatcherReadsTheRecords() throws {
+        let library = try temp()
+        let folder = HandOff.folder(for: "abc", in: library)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try HandOff.write(request(), named: HandOff.requestFile, in: folder)
+        try HandOff.write(HandOffClaim(updatedAt: 7, fraction: 0.5), named: HandOff.claimFile, in: folder)
+        let watcher = FolderRequestWatcher(library: library)
+        watcher.refresh()
+        XCTAssertEqual(watcher.folders["abc"]?.snapshot(),
+                       HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 7, fraction: 0.5), failure: nil))
+    }
 }
