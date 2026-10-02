@@ -196,4 +196,32 @@ final class HandOffTests: XCTestCase {
                                 isDownloading: false, percent: 100, isCurrent: true)
         XCTAssertEqual(RequestIndex.toFetch([stale, current], in: library, books: false).map(\.lastPathComponent), ["claim.json"])
     }
+
+    // While the Mac is there it makes the book: the phone makes it only once the Mac is gone.
+    func testWhileTheMacIsThereAQuietClaimIsNotTakenBack() {
+        let quiet = HandOffSnapshot(request: request(), claim: HandOffClaim(updatedAt: 1_000_000, fraction: 0.3), failure: nil)
+        XCTAssertEqual(status(quiet, macThere: true, at: 1_009_000), .making(fraction: 0.3))
+    }
+
+    func testWhileTheMacIsThereAnUnclaimedRequestWaits() {
+        let sent = HandOffSnapshot(request: request(), claim: nil, failure: nil)
+        XCTAssertEqual(status(sent, macThere: true, at: 1_009_000), .sent)
+    }
+
+    func testABookTheMacGaveBackIsMadeHereEvenWithTheMacThere() {
+        let returned = HandOffSnapshot(request: request(), claim: nil, failure: nil, returned: true)
+        XCTAssertEqual(status(returned, macThere: true, at: 1_000_001), .takeBack)
+    }
+
+    func testAReturnedRecordRoundTrips() throws {
+        let folder = try temp()
+        try HandOff.write(HandOffReturn(at: 5), named: HandOff.returnedFile, in: folder)
+        let read = RequestFolder(id: "x", url: folder, downloaded: [HandOff.returnedFile], present: [HandOff.returnedFile]).snapshot()
+        XCTAssertTrue(read.returned)
+    }
+
+    func testABookGivenBackIsNotClaimedAgainAfterARestart() {
+        let folders: [String: RequestFolderFacts] = ["back": .init(hasRequest: true, hasFailure: false, hasReturn: true)]
+        XCTAssertEqual(MacTake.toClaim(folders, taken: []), [])
+    }
 }

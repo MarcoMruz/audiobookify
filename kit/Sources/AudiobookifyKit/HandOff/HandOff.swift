@@ -23,6 +23,12 @@ public struct HandOffClaim: Codable, Equatable, Sendable {
     public init(updatedAt: Double, fraction: Double?) { (self.updatedAt, self.fraction) = (updatedAt, fraction) }
 }
 
+/// The Mac cannot make it after all (its converter stopped): the phone makes it, Mac or no Mac.
+public struct HandOffReturn: Codable, Equatable, Sendable {
+    public let at: Double
+    public init(at: Double) { self.at = at }
+}
+
 public struct HandOffFailure: Codable, Equatable, Sendable {
     public let message: String
     public let suggestion: String
@@ -36,6 +42,7 @@ public enum HandOff {
     public static let requestFile = "request.json"
     public static let claimFile = "claim.json"
     public static let failedFile = "failed.json"
+    public static let returnedFile = "returned.json"
     public static let presenceKey = "macSeen"
     /// How long the phone waits for the Mac: to be seen, to claim, or to report again.
     public static let patience: TimeInterval = 180

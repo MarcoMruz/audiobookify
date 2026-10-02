@@ -1035,6 +1035,7 @@ MainActor.assumeIsolated {
     check("a book let go is no longer renewed",
           HandOff.read(HandOffClaim.self, named: HandOff.claimFile, in: left)?.updatedAt == 1_000)
     check("nor claimed again", !dropping.isFromPhone("mno"))
+    check("the phone is told to make it itself", fm.fileExists(atPath: left.appendingPathComponent(HandOff.returnedFile).path))
     _ = ask("pqr")
     quiet.refresh()
     dropping.letGo("pqr")

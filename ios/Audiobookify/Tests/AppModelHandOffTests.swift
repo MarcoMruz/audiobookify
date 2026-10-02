@@ -22,6 +22,8 @@ final class AppModelHandOffTests: XCTestCase {
 
     /// When the Mac was last seen; tests move it on with the clock.
     var macSeen: Double? = 1_000_000 - 30
+    /// The Mac app open and awake: seen half a minute ago, whatever the clock says.
+    var macAwake = false
 
     func rig(macSeen: Double?? = .none, cloud: Bool = true, installed: Set<String> = ["sk", "en"],
              paths: AppPaths = .temporary(), library: URL? = nil) -> Setup {
@@ -34,7 +36,7 @@ final class AppModelHandOffTests: XCTestCase {
                              location: cloud ? .cloud(library) : .onDevice(library), watcher: watcher,
                              listening: ListeningStore(local: MemoryShelf(), cloud: MemoryShelf()),
                              defaults: UserDefaults(suiteName: UUID().uuidString)!,
-                             macSeen: { [unowned self] in self.macSeen }, requests: requests, now: { [unowned self] in self.clock })
+                             macSeen: { [unowned self] in self.macAwake ? self.clock.timeIntervalSince1970 - 30 : self.macSeen }, requests: requests, now: { [unowned self] in self.clock })
         return Setup(model: model, recorder: recorder, library: library, requests: requests, watcher: watcher,
                      paths: paths, installer: installer)
     }
@@ -257,6 +259,18 @@ final class AppModelHandOffTests: XCTestCase {
         XCTAssertEqual(s.recorder.requests.count, 0, "iCloud gets a moment to bring the fresh claim")
         await tick(s, to: 720 + 180)
         XCTAssertEqual(s.recorder.requests.count, 1, "a Mac that is really gone still loses it")
+    }
+
+    func testWhileTheMacIsAwakeThePhoneNeverMakesTheBook() async throws {
+        let (s, _, folder) = try await handedOver()
+        macAwake = true
+        try claim(folder, at: 1_000_030, fraction: 0.3, s)
+        await tick(s, to: 600)
+        XCTAssertEqual(s.recorder.requests.count, 0, "the Mac makes it, however quiet iCloud is")
+        macAwake = false
+        macSeen = clock.timeIntervalSince1970
+        await tick(s, to: 600 + 179 + 180)
+        XCTAssertEqual(s.recorder.requests.count, 1, "the Mac went away: the phone makes it")
     }
 }
 

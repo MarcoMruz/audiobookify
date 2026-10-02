@@ -59,10 +59,11 @@ final class PhoneRequests {
         failed(id, message: Wording.stoppedOnMac, suggestion: Wording.stoppedOnMacSuggestion)
     }
 
-    /// The converter could not take it: the phone makes it once the claim goes quiet.
+    /// The converter could not take it: the phone makes it, though this Mac is still there.
     func letGo(_ id: String) {
         guard taken.removeValue(forKey: id) != nil else { return }
         dropped.insert(id)
+        try? HandOff.write(HandOffReturn(at: now().timeIntervalSince1970), named: HandOff.returnedFile, in: folder(id))
         removeCopy(id)
     }
 

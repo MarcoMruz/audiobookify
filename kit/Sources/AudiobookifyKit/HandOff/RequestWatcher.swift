@@ -12,7 +12,8 @@ public struct RequestFolder: Equatable, Sendable {
     }
 
     public var facts: RequestFolderFacts {
-        RequestFolderFacts(hasRequest: downloaded.contains(HandOff.requestFile), hasFailure: downloaded.contains(HandOff.failedFile))
+        RequestFolderFacts(hasRequest: downloaded.contains(HandOff.requestFile), hasFailure: downloaded.contains(HandOff.failedFile),
+                           hasReturn: downloaded.contains(HandOff.returnedFile))
     }
 
     public func snapshot() -> HandOffSnapshot {
@@ -21,7 +22,8 @@ public struct RequestFolder: Equatable, Sendable {
         }
         return HandOffSnapshot(request: read(HandOffRequest.self, HandOff.requestFile),
                                claim: read(HandOffClaim.self, HandOff.claimFile),
-                               failure: read(HandOffFailure.self, HandOff.failedFile))
+                               failure: read(HandOffFailure.self, HandOff.failedFile),
+                               returned: downloaded.contains(HandOff.returnedFile))
     }
 }
 
@@ -40,7 +42,7 @@ public enum RequestIndex {
     /// half minute, and iCloud does not bring a new version of a downloaded file unless asked.
     /// The book is fetched only by the Mac, which makes it.
     public static func toFetch(_ items: [CloudItem], in library: URL, books: Bool) -> [URL] {
-        let records: Set<String> = [HandOff.requestFile, HandOff.claimFile, HandOff.failedFile]
+        let records: Set<String> = [HandOff.requestFile, HandOff.claimFile, HandOff.failedFile, HandOff.returnedFile]
         return items.filter { item in
             guard let place = place(of: item, in: library) else { return false }
             return records.contains(place.name) ? !item.isCurrent : books && !item.isDownloaded
