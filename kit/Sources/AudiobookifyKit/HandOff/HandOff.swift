@@ -9,12 +9,16 @@ public struct HandOffRequest: Codable, Equatable, Sendable {
     public let speed: String
     public let singleFile: Bool
     public let requestedAt: Double
+    /// Missing in requests from before the phone had voices: those are Quick.
+    public let voice: String?
 
     public init(id: String, file: String, chapters: [Int]?, language: String?, speed: String, singleFile: Bool,
-                requestedAt: Double) {
+                requestedAt: Double, voice: String? = nil) {
         (self.id, self.file, self.chapters, self.language) = (id, file, chapters, language)
-        (self.speed, self.singleFile, self.requestedAt) = (speed, singleFile, requestedAt)
+        (self.speed, self.singleFile, self.requestedAt, self.voice) = (speed, singleFile, requestedAt, voice)
     }
+
+    public var readingVoice: ReadingVoice { voice.flatMap(ReadingVoice.init(rawValue:)) ?? .quick }
 }
 
 public struct HandOffClaim: Codable, Equatable, Sendable {

@@ -12,11 +12,13 @@ public struct ConversionRequest: Sendable {
     /// The private copy the book was read from, so the app can remove it when the job ends.
     /// The converter does not use it.
     public var source: URL?
+    public var voice: ReadingVoice
 
     public init(book: Book, chapters: [Int]?, language: String?, speed: SpeedPreset, singleFile: Bool,
-                source: URL? = nil) {
+                source: URL? = nil, voice: ReadingVoice = .quick) {
         (self.book, self.chapters, self.language, self.speed, self.singleFile, self.source) =
             (book, chapters, language, speed, singleFile, source)
+        self.voice = voice
     }
 }
 
