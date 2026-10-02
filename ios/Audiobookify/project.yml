@@ -77,7 +77,8 @@ targets:
   AudiobookifyUITests:
     type: bundle.ui-testing
     platform: iOS
-    sources: [UITests]
+    # Fixtures are books to make into the simulator by hand, not part of the tests' bundle.
+    sources: [{ path: UITests, excludes: ["Fixtures/**"] }]
     dependencies: [{ target: Audiobookify }]
     settings:
       SWIFT_VERSION: "5.0"

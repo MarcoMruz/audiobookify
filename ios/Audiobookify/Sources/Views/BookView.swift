@@ -24,12 +24,24 @@ enum BookScreen {
 /// A book's page, after the audiobook pages of the big players: its cover on the
 /// cover's own colour, the title, a row of small round actions with one big round
 /// Play on the right, and the chapters below.
+/// The bar names the book once its title on the page has scrolled under the bar.
+enum BookTitleBar {
+    static let coverTop: CGFloat = 8
+    static let coverSize: CGFloat = 250
+    static let spacing: CGFloat = 18
+    /// How far the page has scrolled when the title's line is gone: cover, gap and one line of title.
+    static let titleGone: CGFloat = coverTop + coverSize + spacing + 28
+
+    static func showsTitle(scrolled: CGFloat) -> Bool { scrolled >= titleGone }
+}
+
 struct BookView: View {
     @Bindable var model: AppModel
     let opened: LibraryBook
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var bops = 0
     @State private var naming: LibraryBook?
+    @State private var titleInBar = false
 
     init(model: AppModel, book: LibraryBook) {
         self.model = model
@@ -41,8 +53,8 @@ struct BookView: View {
     var body: some View {
         let book = book
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
-                CoverArt(book: book, size: 250).frame(maxWidth: .infinity).padding(.top, 8)
+            VStack(alignment: .leading, spacing: BookTitleBar.spacing) {
+                CoverArt(book: book, size: BookTitleBar.coverSize).frame(maxWidth: .infinity).padding(.top, BookTitleBar.coverTop)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(book.title).font(.title2.weight(.bold))
                     Text(book.author).font(.subheadline)
@@ -61,7 +73,13 @@ struct BookView: View {
             // sideways under a thumb that drifted while scrolling.
             .containerRelativeFrame(.horizontal)
         }
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            BookTitleBar.showsTitle(scrolled: geometry.contentOffset.y + geometry.contentInsets.top)
+        } action: { _, shows in
+            withAnimation(.easeInOut(duration: 0.2)) { titleInBar = shows }
+        }
         .background(CoverBackdrop(book: book))
+        .navigationTitle(titleInBar ? book.title : "")
         .navigationBarTitleDisplayMode(.inline)
         .newGenreAlert(for: $naming, model: model)
     }
