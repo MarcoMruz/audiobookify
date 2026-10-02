@@ -423,7 +423,10 @@ class Sidecar:
             self._raise_if_cancelled(job)  # Stop must reach a 3 GB download
             progress(downloaded, total)
 
+        fetched = not voice_installed(choice, language, self._voice_dir)
         ensure_engine(choice, language, self._voice_dir, job.allow_download, on_bytes)
+        if fetched:  # so the app drops "First time: a 3 GB download."
+            self._status({})
 
     def _speaker(self, language: str, choice: str, steps: int):
         """One voice per worker thread, cached for the life of that thread."""

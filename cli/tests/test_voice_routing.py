@@ -243,3 +243,40 @@ def test_a_finished_natural_book_is_remembered_for_the_next_busy_estimate(monkey
     assert job.state == "done", job.error
     assert timing.known_pace("natural", "sk", 16) is not None
     timing._forget_paces()
+
+
+def _statuses(out):
+    return [e for e in map(json.loads, out.getvalue().splitlines()) if e["event"] == "status"]
+
+
+def test_a_voice_downloaded_inside_a_job_is_announced_as_installed(monkeypatch, tmp_path):
+    out = io.StringIO()
+    voices = tmp_path / "voices"
+    sidecar = Sidecar(out=out, voice_dir=voices, workers=1)
+    job = _natural_job(tmp_path, sidecar)
+
+    def installing(choice, language, voice_dir, allow_download, on_bytes=None):
+        (voice_dir / "omnivoice").mkdir(parents=True)
+        (voice_dir / "omnivoice" / ".complete").write_text("x")
+
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", installing)
+    monkeypatch.setattr(Sidecar, "_speaker",
+                        lambda self, *a, **k: StoppingSpeaker(lambda: self._board.cancel(job.id)))
+    sidecar._run_job(job)
+    statuses = _statuses(out)
+    assert len(statuses) == 1
+    assert next(v for v in statuses[0]["voices"]["sk"] if v["voice"] == "natural")["installed"]
+
+
+def test_a_voice_already_there_sends_no_extra_status(monkeypatch, tmp_path):
+    out = io.StringIO()
+    voices = tmp_path / "voices"
+    (voices / "omnivoice").mkdir(parents=True)
+    (voices / "omnivoice" / ".complete").write_text("x")
+    sidecar = Sidecar(out=out, voice_dir=voices, workers=1)
+    job = _natural_job(tmp_path, sidecar)
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", lambda *a, **k: None)
+    monkeypatch.setattr(Sidecar, "_speaker",
+                        lambda self, *a, **k: StoppingSpeaker(lambda: self._board.cancel(job.id)))
+    sidecar._run_job(job)
+    assert _statuses(out) == []
