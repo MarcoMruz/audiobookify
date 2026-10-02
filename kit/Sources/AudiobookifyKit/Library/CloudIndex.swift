@@ -12,9 +12,12 @@ public struct CloudItem: Equatable, Sendable {
     public let isDownloading: Bool
     /// 0...100, as iCloud reports it.
     public let percent: Double
+    /// The newest version is here. A downloaded file iCloud has a newer version of is not.
+    public let isCurrent: Bool
 
-    public init(url: URL, isDownloaded: Bool, isDownloading: Bool, percent: Double) {
+    public init(url: URL, isDownloaded: Bool, isDownloading: Bool, percent: Double, isCurrent: Bool? = nil) {
         (self.url, self.isDownloaded, self.isDownloading, self.percent) = (url, isDownloaded, isDownloading, percent)
+        self.isCurrent = isCurrent ?? isDownloaded
     }
 }
 

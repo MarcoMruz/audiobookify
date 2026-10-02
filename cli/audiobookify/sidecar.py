@@ -275,6 +275,8 @@ class Sidecar:
         or cancelling anything until the first one finished.
         """
         job = self._board.add(
+            job_id=request.get("id") or None,
+            book_id=request.get("id") or None,
             source=request["input"],
             output_dir=str(request.get("output_dir") or LIBRARY_DIR),
             speed=request.get("speed") or DEFAULT_SPEED,
@@ -357,7 +359,8 @@ class Sidecar:
                                message="Saving the audiobook")
             outputs = write_outputs(book, rendered, output_dir,
                                           speaker.sample_rate,
-                                          single_file=job.single_file)
+                                          single_file=job.single_file,
+                                          book_id=job.book_id)
 
             # Tidy up *before* announcing the book, not in the `finally` after
             # it. The working folder lives inside the library, and saying "ready

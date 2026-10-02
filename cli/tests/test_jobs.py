@@ -340,3 +340,15 @@ def test_the_app_is_told_which_line_a_book_waits_in():
     board, _ = board_with_log()
     assert add(board, lane="gpu").as_dict()["lane"] == "gpu"
     assert add(board).as_dict()["lane"] == "cpu"
+
+
+def test_a_job_can_carry_the_id_it_was_asked_for():
+    board, _ = board_with_log()
+    assert add(board, job_id="abc123").id == "abc123"
+
+
+def test_asking_twice_for_one_id_adds_one_job():
+    board, _ = board_with_log()
+    first = add(board, job_id="abc123")
+    assert add(board, job_id="abc123") is first
+    assert len(board.all()) == 1

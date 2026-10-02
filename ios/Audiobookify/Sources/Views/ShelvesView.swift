@@ -13,7 +13,9 @@ struct ShelvesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
                 MakingPanel(model: model, isChoosing: $isChoosing)
-                if shelves.isEmpty {
+                if model.isWaitingForLibrary {
+                    LibraryLoadingView()
+                } else if shelves.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Wording.nothingYet)
                         Text(Wording.nothingYetHint).foregroundStyle(.secondary)
@@ -120,7 +122,7 @@ struct MakingPanel: View {
             HStack { Text(title).font(.headline); Spacer(); trailing() }
             VStack(spacing: 0) {
                 ForEach(jobs) { job in
-                    JobRow(job: job, status: model.queue.status(of: job), onStop: canStop ? { model.queue.stop(job.id) } : nil)
+                    JobRow(job: job, status: model.queue.status(of: job), onStop: canStop ? { model.stop(job.id) } : nil)
                         .padding(.horizontal, 16).padding(.vertical, 12)
                     if job.id != jobs.last?.id { Divider().padding(.leading, 16) }
                 }

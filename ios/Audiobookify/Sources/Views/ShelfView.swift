@@ -1,15 +1,35 @@
 import AudiobookifyKit
 import SwiftUI
 
-/// All of one shelf: a header on the shelf's own two colours, then its books two by two.
+/// All of one shelf.
 struct ShelfView: View {
     @Bindable var model: AppModel
     let name: String
+
+    var body: some View {
+        BooksPage(model: model, name: name, books: Shelves.shelves(model.library, chosen: model.listening.chosenGenre)
+            .first { $0.name == name }?.books ?? [])
+    }
+}
+
+/// All of one author's audiobooks.
+struct AuthorView: View {
+    @Bindable var model: AppModel
+    let name: String
+
+    var body: some View {
+        BooksPage(model: model, name: name, books: SearchResults.books(by: name, in: model.library))
+    }
+}
+
+/// A header on the name's own two colours, then the books two by two.
+struct BooksPage: View {
+    @Bindable var model: AppModel
+    let name: String
+    let books: [LibraryBook]
     @State private var naming: LibraryBook?
 
     var body: some View {
-        let books = Shelves.shelves(model.library, chosen: model.listening.chosenGenre)
-            .first { $0.name == name }?.books ?? []
         ScrollView {
             VStack(spacing: 0) {
                 ShelfHeader(name: name, books: books)

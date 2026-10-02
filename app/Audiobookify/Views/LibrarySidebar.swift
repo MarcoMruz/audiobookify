@@ -56,7 +56,7 @@ struct LibrarySidebar: View {
             if !model.activeJobs.isEmpty {
                 Section("Making now") {
                     ForEach(model.activeJobs) { job in
-                        JobRow(job: job) { model.stop(job) }
+                        JobRow(job: job, fromPhone: model.isFromPhone(job)) { model.stop(job) }
                     }
                 }
             }
@@ -66,7 +66,7 @@ struct LibrarySidebar: View {
                     let places = ConversionModel.placesInLine(model.waitingJobs)
                     ForEach(Array(model.waitingJobs.enumerated()),
                             id: \.element.id) { index, job in
-                        JobRow(job: job, placeInLine: places[index]) {
+                        JobRow(job: job, placeInLine: places[index], fromPhone: model.isFromPhone(job)) {
                             model.stop(job)
                         }
                     }
@@ -76,7 +76,7 @@ struct LibrarySidebar: View {
             if !model.finishedJobs.isEmpty {
                 Section {
                     ForEach(model.finishedJobs) { job in
-                        JobRow(job: job) { model.stop(job) }
+                        JobRow(job: job, fromPhone: model.isFromPhone(job)) { model.stop(job) }
                     }
                 } header: {
                     HStack {

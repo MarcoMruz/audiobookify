@@ -69,6 +69,8 @@ cd ios/Audiobookify && xcodebuild test -project Audiobookify.xcodeproj \
 # iPhone UI tests: need two finished books in the simulator app's Documents:
 #   kit/.build/release/abk-convert fixtures/reading/books/ukazka.md --out <app container>/Documents
 #   the same with --single, its folder and manifest title renamed "Spojená ukážka" (a joined book)
+#   kit/.build/release/abk-convert ios/Audiobookify/UITests/Fixtures/dlha-kniha.md --out <app container>/Documents
+#   (a book long enough to scroll)
 cd ios/Audiobookify && xcodebuild test -project Audiobookify.xcodeproj \
     -scheme "Audiobookify iPhone UI" -destination 'platform=iOS Simulator,name=iPhone 17e'
 # Re-record the library listing fixtures after changing library.py

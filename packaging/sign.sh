@@ -29,6 +29,14 @@ if [ "$IDENTITY" = "-" ]; then
     echo "!! This verifies bundle structure only. It will NOT pass Gatekeeper"
     echo "!! on another Mac and cannot be notarised."
     RUNTIME=()
+    # iCloud and the team's keys are granted only by the team's profile; claimed without it,
+    # another Mac refuses to launch the app. Without them the library stays on that Mac.
+    for key in com.apple.application-identifier com.apple.developer.team-identifier \
+               com.apple.developer.icloud-container-identifiers com.apple.developer.icloud-services \
+               com.apple.developer.ubiquity-container-identifiers com.apple.developer.ubiquity-kvstore-identifier; do
+        /usr/libexec/PlistBuddy -c "Delete :$key" "$ENTITLEMENTS" 2>/dev/null || true
+    done
+    rm -f "$APP/Contents/embedded.provisionprofile"
 else
     echo "==> Signing with: $IDENTITY"
     # The hardened runtime is required for notarisation.
@@ -55,6 +63,11 @@ done < <(
     done
 )
 echo "    signed $count nested binaries"
+
+# Xcode signed the embedded frameworks with the team; one signer throughout, or Gatekeeper judges the mix.
+for framework in "$APP/Contents/Frameworks"/*.framework; do
+    [ -d "$framework" ] && sign_one "$framework"
+done
 
 echo "==> Signing the app"
 # Deliberately NOT --deep: nested code was already signed individually above,

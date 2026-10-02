@@ -12,7 +12,7 @@ from .library import write_manifest
 
 
 def write_outputs(book: Book, rendered: list[ChapterAudio], output_dir: Path,
-                  sample_rate: int, single_file: bool) -> list[Path]:
+                  sample_rate: int, single_file: bool, book_id: str | None = None) -> list[Path]:
     """Every audiobook becomes one folder, whichever shape it is inside.
 
     Chapters get numbered MP3s; a single-file book gets one M4B. Keeping
@@ -40,7 +40,8 @@ def write_outputs(book: Book, rendered: list[ChapterAudio], output_dir: Path,
         kind="single" if single_file else "chapters",
         chapters=[{"title": item.title, "seconds": round(item.duration_seconds, 2)}
                   for item in rendered],
-        total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre)
+        total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre,
+        book_id=book_id)
 
     return [folder, *written]
 

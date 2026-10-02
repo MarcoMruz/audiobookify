@@ -64,13 +64,13 @@ class LibraryEntry:
 
 def write_manifest(folder: Path, *, title: str, author: str, language: str,
                    kind: str, chapters: list[dict], total_seconds: float,
-                   genre: str | None = None) -> Path:
+                   genre: str | None = None, book_id: str | None = None) -> Path:
     """Record what this folder is, so listing it later costs nothing."""
     path = folder / MANIFEST_NAME
     shelf = {"genre": genre} if genre else {}
     path.write_text(json.dumps({
         "version": 1,
-        "id": uuid.uuid4().hex,
+        "id": book_id or uuid.uuid4().hex,
         "title": title,
         "author": author,
         "language": language,

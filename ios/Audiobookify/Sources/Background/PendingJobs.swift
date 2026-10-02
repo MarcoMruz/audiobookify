@@ -8,11 +8,13 @@ struct PendingJob: Codable, Equatable {
     let language: String
     let speed: String
     let singleFile: Bool
+    /// Set while her Mac is making the book; a relaunch follows the Mac instead of making it here.
+    var handOffID: String? = nil
 }
 
 enum PendingJobs {
     /// Moves the opened book into its own folder under `queue`, beside her choices.
-    static func keep(_ draft: BookDraft, in queue: URL) throws -> URL {
+    static func keep(_ draft: BookDraft, in queue: URL, handOffID: String? = nil) throws -> URL {
         let fm = FileManager.default
         var folder = queue.appendingPathComponent("\(Int(Date().timeIntervalSince1970 * 1000))-\(UUID().uuidString)")
         try fm.createDirectory(at: folder, withIntermediateDirectories: true)
@@ -23,10 +25,18 @@ enum PendingJobs {
         let source = folder.appendingPathComponent(draft.source.lastPathComponent)
         try fm.moveItem(at: draft.source, to: source)
         let job = PendingJob(file: source.lastPathComponent, chapters: draft.chosen.sorted(), language: draft.language,
-                             speed: draft.speed.rawValue, singleFile: draft.output.isSingleFile)
+                             speed: draft.speed.rawValue, singleFile: draft.output.isSingleFile, handOffID: handOffID)
         try JSONEncoder().encode(job).write(to: folder.appendingPathComponent("job.json"))
         try? fm.removeItem(at: draft.source.deletingLastPathComponent())
         return source
+    }
+
+    /// Taken back from the Mac: a relaunch makes it here.
+    static func forgetHandOff(source: URL) {
+        let file = source.deletingLastPathComponent().appendingPathComponent("job.json")
+        guard let data = try? Data(contentsOf: file), var job = try? JSONDecoder().decode(PendingJob.self, from: data) else { return }
+        job.handOffID = nil
+        try? JSONEncoder().encode(job).write(to: file)
     }
 
     /// Oldest first. A folder missing its choices or its book is removed.

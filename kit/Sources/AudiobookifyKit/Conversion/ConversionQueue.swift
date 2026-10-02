@@ -15,7 +15,8 @@ public final class ConversionQueue {
     }
 
     public enum State: Equatable {
-        case waiting, converting(ConversionProgress?), done(URL), failed(message: String, suggestion: String), stopped
+        case waiting, converting(ConversionProgress?), onMac(Double?), done(URL),
+             failed(message: String, suggestion: String), stopped
     }
 
     public private(set) var jobs: [Job] = []
@@ -45,8 +46,41 @@ public final class ConversionQueue {
         return id
     }
 
+    /// A book her Mac is making: listed and stoppable, never run here unless taken back.
+    @discardableResult
+    public func addOnMac(_ request: ConversionRequest) -> UUID {
+        let id = UUID()
+        requests[id] = request
+        jobs.append(Job(id: id, title: request.book.title, state: .onMac(nil)))
+        onChange?()
+        return id
+    }
+
+    public func macProgress(_ id: UUID, fraction: Double?) {
+        guard isOnMac(id) else { return }
+        update(id, .onMac(fraction))
+    }
+
+    public func macFinished(_ id: UUID, folder: URL) { endOnMac(id, .done(folder)) }
+
+    public func macFailed(_ id: UUID, message: String, suggestion: String) {
+        endOnMac(id, .failed(message: message, suggestion: suggestion))
+    }
+
+    /// The Mac went away: made here, ahead of the books already waiting.
+    public func takeBack(_ id: UUID) {
+        guard isOnMac(id), let index = jobs.firstIndex(where: { $0.id == id }) else { return }
+        let job = Job(id: id, title: jobs[index].title, state: .waiting)
+        let rest = jobs.filter { $0.id != id }
+        let front = rest.firstIndex { $0.state == .waiting } ?? rest.endIndex
+        jobs = Array(rest[..<front]) + [job] + Array(rest[front...])
+        onChange?()
+        startNext()
+    }
+
     public func stop(_ id: UUID) {
         if id == runningID { task?.cancel(); return }
+        if isOnMac(id) { endOnMac(id, .stopped); return }
         guard let index = jobs.firstIndex(where: { $0.id == id }), jobs[index].state == .waiting else { return }
         jobs[index].state = .stopped
         if let request = requests[id] { onEnded?(request, .stopped) }
@@ -73,6 +107,9 @@ public final class ConversionQueue {
         onChange?()
     }
 
+    /// What a job was asked to make, while it waits or is made.
+    public func request(of id: UUID) -> ConversionRequest? { requests[id] }
+
     public var current: Job? { runningID.flatMap { id in jobs.first { $0.id == id } } }
     public var fraction: Double? {
         if case .converting(let progress?) = current?.state { return progress.fraction }
@@ -80,7 +117,11 @@ public final class ConversionQueue {
     }
 
     public var isConverting: Bool { runningID != nil }
-    public var making: [Job] { jobs.filter { if case .converting = $0.state { return true }; return false } }
+    public var making: [Job] {
+        jobs.filter {
+            switch $0.state { case .converting, .onMac: return true; default: return false }
+        }
+    }
     public var waiting: [Job] { jobs.filter { $0.state == .waiting } }
     public var finished: [Job] { jobs.filter { Self.isFinished($0.state) } }
 
@@ -89,6 +130,7 @@ public final class ConversionQueue {
         case .waiting: return Wording.waiting(position: (waiting.firstIndex(of: job) ?? 0) + 1)
         case .converting(let progress?): return Wording.progress(message: progress.message, secondsRemaining: progress.secondsRemaining)
         case .converting(nil): return Wording.starting
+        case .onMac(let fraction): return Wording.onMac(fraction: fraction)
         case .done: return Wording.readyToListen
         case .failed(let message, _): return message
         case .stopped: return Wording.stopped
@@ -136,6 +178,19 @@ public final class ConversionQueue {
         }
     }
 
+    private func isOnMac(_ id: UUID) -> Bool {
+        guard case .onMac = jobs.first(where: { $0.id == id })?.state else { return false }
+        return true
+    }
+
+    private func endOnMac(_ id: UUID, _ state: State) {
+        guard isOnMac(id), let request = requests[id] else { return }
+        update(id, state)
+        onEnded?(request, state)
+        requests[id] = nil
+        onChange?()
+    }
+
     private func update(_ id: UUID, _ state: State) {
         guard let index = jobs.firstIndex(where: { $0.id == id }) else { return }
         jobs[index].state = state
@@ -145,7 +200,7 @@ public final class ConversionQueue {
     private static func isFinished(_ state: State) -> Bool {
         switch state {
         case .done, .failed, .stopped: return true
-        case .waiting, .converting: return false
+        case .waiting, .converting, .onMac: return false
         }
     }
 }
