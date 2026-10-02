@@ -111,6 +111,10 @@ public enum Wording {
     public static let save = "Save"
     public static let cancel = "Cancel"
 
+    // Search
+    public static let authors = "Authors"
+    public static let seeAllAuthors = "See all authors"
+
     // iCloud
     public static let inICloud = "In iCloud"
     public static let downloading = "Downloading"
@@ -192,7 +196,7 @@ public enum Wording {
                              favourites, addFavourite, removeFavourite, listenedTo, allTab, chapters, more, close, back15, forward15, speedChip, notFinished, nothingNotFinished,
                              nothingNotFinishedHint, nothingListened, nothingListenedHint, noFavourites, noFavouritesHint, searchPrompt, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send, otherGenre, genre, newGenre, nameTheGenre,
-                             genreName, booksOwnGenre, save, cancel]
+                             genreName, booksOwnGenre, save, cancel, authors, seeAllAuthors]
 }
 
 /// What can go wrong with iCloud, in plain words.

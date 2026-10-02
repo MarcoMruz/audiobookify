@@ -39,27 +39,6 @@ struct MainTabs: View {
     }
 }
 
-/// Every list and the search results with their titles filtered as she types.
-struct SearchView: View {
-    @Bindable var model: AppModel
-    let query: String
-
-    var body: some View {
-        let found = LibraryTabs.search(query, in: model.library)
-        List(found) { book in
-            NavigationLink(value: book) {
-                BookRow(book: book, state: model.state(of: book), isFinished: model.listening.isFinished(book))
-            }
-        }
-        .overlay {
-            if found.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
-                ContentUnavailableView.search(text: query)
-            }
-        }
-        .navigationTitle(Wording.libraryTitle)
-    }
-}
-
 extension View {
     func bookDestination(_ model: AppModel) -> some View {
         navigationDestination(for: LibraryBook.self) { BookView(model: model, book: $0) }
