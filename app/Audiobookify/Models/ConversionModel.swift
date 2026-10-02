@@ -504,7 +504,7 @@ final class ConversionModel {
         perform { try await $0.prepareVoices() }
     }
 
-    /// Kept in step with `SUPPORTED_SUFFIXES` in the converter.
+    /// Kept in step with `SUPPORTED_SUFFIXES` in the converter (bookcache.py).
     nonisolated static let acceptedExtensions = [
         "epub", "pdf", "md", "markdown", "mdown", "mkd",
     ]

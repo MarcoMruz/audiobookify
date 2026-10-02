@@ -31,18 +31,16 @@ from typing import Any
 
 from .audio import ChapterAudio, FfmpegError, write_wav, zip_files
 from .book import Book, select_chapters
+from .bookcache import BookCache
 from .bookinfo import describe_book
 from .chunking import Chunk, chunk_text
-from .epub import extract_epub
 from .errors import AudiobookError, UnsupportedFileError
 from .estimate import Progress
 from .jobs import (CANCELLED, CONVERTING, DONE, FAILED, MAX_CONCURRENT,
                    READING, SAVING, Job, JobBoard, JobRunner)
 from .language import normalise_code
 from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library
-from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .outputs import remove_tree, slug, unique_folder as _unique_folder, write_outputs  # noqa: F401
-from .pdf import extract_pdf
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
 from .timing import Latest, request_estimates
@@ -52,7 +50,6 @@ from .voiceprep import (ensure_engine, throttled, voice_installed,
 from .voices import (VOICE_DIR, check_for_updates, is_installed,
                      list_installed, voice_for_language)
 
-SUPPORTED_SUFFIXES = (".epub", ".pdf", *MARKDOWN_SUFFIXES)
 #: How often to emit a progress event, in seconds. Faster than this just makes
 #: the UI redraw for no visible benefit.
 PROGRESS_INTERVAL = 0.25
@@ -74,6 +71,7 @@ class Sidecar:
         # worker, roughly 400 MB each.
         self._local = threading.local()
         self._latest = Latest()
+        self._books = BookCache()
         self._board = JobBoard(on_change=self._announce_job)
         self._runner = JobRunner(self._board, self._run_job,
                                  workers=workers if workers is not None
@@ -398,16 +396,6 @@ class Sidecar:
     # -------------------------------------------------------------- helpers
 
     def _parse(self, path_value: str, job: Job | None = None) -> Book:
-        path = Path(path_value).expanduser()
-        if path.suffix.lower() not in SUPPORTED_SUFFIXES:
-            raise UnsupportedFileError()
-
-        if path.suffix.lower() == ".epub":
-            return extract_epub(str(path))
-
-        if path.suffix.lower() in MARKDOWN_SUFFIXES:
-            return extract_markdown(str(path))
-
         def on_ocr_page(page: int, total: int) -> None:
             # Scanned books are normal, not a failure. The wording matters.
             if job is not None:
@@ -416,7 +404,7 @@ class Sidecar:
                     message="Reading the pages first, this book is scanned",
                     fraction=page / total if total else 0.0)
 
-        return extract_pdf(str(path), on_ocr_page=on_ocr_page)
+        return self._books.parse(path_value, on_ocr_page)
 
     def _ensure_voice(self, job: Job, choice: str, language: str) -> None:
         def report(downloaded: int, total: int | None) -> None:
