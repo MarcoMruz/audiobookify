@@ -277,3 +277,15 @@ def test_a_book_made_before_ids_existed_has_none_and_is_still_listed(tmp_path):
 def test_the_id_is_sent_to_the_app(tmp_path):
     folder = make_book(tmp_path, "Povesti")
     assert read_entry(folder).as_dict()["id"] == read_entry(folder).id
+
+
+def test_a_manifest_takes_the_id_it_is_given(tmp_path):
+    path = write_manifest(tmp_path, title="T", author="A", language="sk", kind="chapters",
+                          chapters=[], total_seconds=0, book_id="abc123")
+    assert json.loads(path.read_text(encoding="utf-8"))["id"] == "abc123"
+
+
+def test_a_manifest_without_an_id_gets_a_new_one(tmp_path):
+    path = write_manifest(tmp_path, title="T", author="A", language="sk", kind="chapters",
+                          chapters=[], total_seconds=0)
+    assert len(json.loads(path.read_text(encoding="utf-8"))["id"]) == 32

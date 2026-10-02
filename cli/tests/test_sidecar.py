@@ -314,6 +314,20 @@ def test_a_converted_book_appears_in_the_library(sidecar_with_voices, tmp_path):
     assert book["kind"] == "chapters"
 
 
+def test_a_book_asked_for_by_id_is_made_under_that_id(sidecar_with_voices, tmp_path):
+    epub = REPO.parent / "samples" / "slovak.epub"
+    if not epub.exists():
+        pytest.skip("slovak fixture not generated")
+    library = tmp_path / "library"
+    sidecar_with_voices.send(command="convert", input=str(epub), output_dir=str(library),
+                             speed="normal", single_file=True, id="abc123")
+    done = sidecar_with_voices.wait_for_job(timeout=300)
+    assert done["state"] == "done", done.get("error")
+    assert done["id"] == "abc123"
+    manifest = json.loads((Path(done["outputs"][0]) / "audiobook.json").read_text(encoding="utf-8"))
+    assert manifest["id"] == "abc123"
+
+
 def test_a_second_conversion_does_not_overwrite_the_first(sidecar, tmp_path):
     library = tmp_path / "library"
     first = library / "Kniha"

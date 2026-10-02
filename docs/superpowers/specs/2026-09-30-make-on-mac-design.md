@@ -10,9 +10,11 @@ Status: design, 2026-09-30. Chosen by Marco: hand-over through iCloud, not a dir
 - The phone's row says **"Being made on your Mac · 40 %"**, and the Mac's job board
   lists it as well.
 - The finished book lands in the shared library and shows up on both devices.
-- If the Mac doesn't take the book within 3 minutes, or stops reporting for 3 minutes
-  (asleep, app closed), the phone takes it back and makes it itself. Nothing is lost,
-  and no notice is needed.
+- While her Mac is there, only the Mac makes the book, however slowly iCloud brings its news.
+  Once the Mac is gone (asleep, app closed: not seen for 3 minutes) and has been quiet for
+  3 minutes, the phone takes it back and makes it itself. Nothing is lost, and no notice is
+  needed. (Changed 2026-10-02 after the two-device test: a slow iCloud made both devices
+  make the same book.)
 
 ## Facts this rests on
 
@@ -61,9 +63,10 @@ because it is a dot-folder with no manifest.
     is done, and the phone removes `Queue/<id>/`.
   - `failed.json`: the job fails with the Mac's words, and the failed notice and alert
     work as they do today.
-  - No claim 3 minutes after `requestedAt`, or a claim not updated for 3 minutes: the
-    phone deletes the request folder (coordinated) and makes the book itself, from the
-    front of its queue.
+  - The Mac not seen, and no claim 3 minutes after `requestedAt` or a claim not updated
+    for 3 minutes: the phone deletes the request folder (coordinated) and makes the book
+    itself, from the front of its queue. While the Mac is seen, the phone waits.
+  - `returned.json`: the Mac's converter could not take it; the phone makes it at once.
 - A phone book being made on the Mac needs no background task on the phone, because
   there is nothing to compute. The phone's own conversions still use one.
 - In "Being made on your Mac", Stop deletes the request folder. The Mac sees it gone

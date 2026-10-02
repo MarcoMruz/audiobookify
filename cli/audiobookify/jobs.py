@@ -53,6 +53,8 @@ class Job:
     language: str | None = None
     chapters: list[int] | None = None
     allow_download: bool = True
+    #: The finished book's manifest id, when the request named one.
+    book_id: str | None = None
 
     state: str = QUEUED
     title: str = ""
@@ -115,9 +117,12 @@ class JobBoard:
         self._ids = itertools.count(1)
         self._on_change = on_change
 
-    def add(self, **fields) -> Job:
+    def add(self, job_id: str | None = None, **fields) -> Job:
         with self._lock:
-            job = Job(id=f"job-{next(self._ids)}", **fields)
+            # The Mac sends a phone's book under the phone's id; asked twice, it is one book.
+            if job_id and job_id in self._jobs:
+                return self._jobs[job_id]
+            job = Job(id=job_id or f"job-{next(self._ids)}", **fields)
             self._jobs[job.id] = job
             self._order.append(job.id)
             self._cancels[job.id] = threading.Event()

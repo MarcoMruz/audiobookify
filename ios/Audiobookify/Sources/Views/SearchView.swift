@@ -42,7 +42,9 @@ struct SearchView: View {
             .padding(.horizontal, 20).padding(.bottom, 24)
         }
         .overlay {
-            if authors.isEmpty && books.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if model.isWaitingForLibrary {
+                LibraryLoadingView()
+            } else if authors.isEmpty && books.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }

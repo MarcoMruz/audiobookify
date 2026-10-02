@@ -8,6 +8,7 @@ final class FakeWatcher: LibraryWatching {
     var states: [String: DownloadState] = [:]
     var onChange: (() -> Void)?
     var started = false
+    var hasLoaded = true
     func state(of book: LibraryBook) -> DownloadState { states[book.id] ?? .here }
     func start() { started = true }
     func refresh() { onChange?() }

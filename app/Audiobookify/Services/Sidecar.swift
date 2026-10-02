@@ -107,17 +107,20 @@ actor Sidecar {
         try send(["command": "inspect", "input": url.path])
     }
 
+    /// `chapters` nil is the whole book; `id` names the job and the finished book's manifest.
     func convert(url: URL, outputDirectory: URL, speed: String,
-                 singleFile: Bool, language: String, chapters: [Int]) throws {
-        try send([
+                 singleFile: Bool, language: String, chapters: [Int]?, id: String? = nil) throws {
+        var request: [String: Any] = [
             "command": "convert",
             "input": url.path,
             "output_dir": outputDirectory.path,
             "speed": speed,
             "single_file": singleFile,
             "language": language,
-            "chapters": chapters,
-        ])
+        ]
+        if let chapters { request["chapters"] = chapters }
+        if let id { request["id"] = id }
+        try send(request)
     }
 
     func requestStatus() throws { try send(["command": "status"]) }

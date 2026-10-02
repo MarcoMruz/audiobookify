@@ -272,6 +272,8 @@ class Sidecar:
         or cancelling anything until the first one finished.
         """
         job = self._board.add(
+            job_id=request.get("id") or None,
+            book_id=request.get("id") or None,
             source=request["input"],
             output_dir=str(request.get("output_dir") or LIBRARY_DIR),
             speed=request.get("speed") or DEFAULT_SPEED,
@@ -323,7 +325,8 @@ class Sidecar:
                                message="Saving the audiobook")
             outputs = self._write_outputs(book, rendered, output_dir,
                                           speaker.sample_rate,
-                                          single_file=job.single_file)
+                                          single_file=job.single_file,
+                                          book_id=job.book_id)
 
             # Tidy up *before* announcing the book, not in the `finally` after
             # it. The working folder lives inside the library, and saying "ready
@@ -451,7 +454,7 @@ class Sidecar:
 
     def _write_outputs(self, book: Book, rendered: list[ChapterAudio],
                        output_dir: Path, sample_rate: int,
-                       single_file: bool) -> list[Path]:
+                       single_file: bool, book_id: str | None = None) -> list[Path]:
         """Every audiobook becomes one folder, whichever shape it is inside.
 
         Chapters get numbered MP3s; a single-file book gets one M4B. Keeping
@@ -483,7 +486,8 @@ class Sidecar:
             kind="single" if single_file else "chapters",
             chapters=[{"title": item.title, "seconds": round(item.duration_seconds, 2)}
                       for item in rendered],
-            total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre)
+            total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre,
+            book_id=book_id)
 
         return [folder, *written]
 

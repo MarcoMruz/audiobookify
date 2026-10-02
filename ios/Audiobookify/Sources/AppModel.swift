@@ -41,16 +41,30 @@ final class AppModel {
     @ObservationIgnored private let catchUp: CatchUpScheduling
     @ObservationIgnored private var catchingUp: CatchUpTask?
     @ObservationIgnored private var restoring: Task<Void, Never>?
+    struct Following: Equatable { let id: String; var lastHeard: Date }
+    /// Books her Mac is making, by queue job.
+    @ObservationIgnored private(set) var handOffs: [UUID: Following] = [:]
+    @ObservationIgnored private let macSeen: () -> Double?
+    @ObservationIgnored let requests: RequestWatching
+    @ObservationIgnored let now: () -> Date
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
          location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
          listening: ListeningStore? = nil, scheduler: BackgroundScheduling? = nil,
          noticeCentre: NoticeCentre? = nil, catchUp: CatchUpScheduling? = nil,
-         defaults: UserDefaults = .standard, restore: Bool = true) {
+         defaults: UserDefaults = .standard, restore: Bool = true,
+         macSeen: (() -> Double?)? = nil, requests: RequestWatching? = nil, now: @escaping () -> Date = Date.init) {
         self.paths = paths
         self.installer = installer
         let location = location ?? .onDevice(paths.library)
         self.location = location
+        self.now = now
+        self.macSeen = macSeen ?? (location.isCloud ? {
+            let seen = NSUbiquitousKeyValueStore.default.double(forKey: HandOff.presenceKey)
+            return seen > 0 ? seen : nil
+        } : { nil })
+        self.requests = requests ?? (location.isCloud ? CloudRequestWatcher(library: location.folder, fetchBooks: false)
+                                                      : FolderRequestWatcher(library: location.folder))
         self.watcher = watcher ?? (location.isCloud ? CloudWatcher(library: location.folder) : FolderWatcher(folder: location.folder))
         if let listening {
             self.listening = listening
@@ -84,8 +98,15 @@ final class AppModel {
         // Books kept on this iPhone while iCloud Drive was off move in once it is on.
         notice = LibraryMigration.moveIn(from: paths.library, to: location, defaults: defaults,
                                          offNotice: Wording.iCloudOffPhone)
-        self.watcher.onChange = { [weak self] in self?.library = self?.watcher.books ?? [] }
+        self.watcher.onChange = { [weak self] in
+            self?.library = self?.watcher.books ?? []
+            self?.libraryLoaded = self?.watcher.hasLoaded ?? false
+            self?.followMac()
+        }
         self.watcher.start()
+        libraryLoaded = self.watcher.hasLoaded
+        self.requests.onChange = { [weak self] in self?.followMac() }
+        self.requests.start()
         if restore { restoring = Task { await restorePending() } }
     }
 
@@ -95,6 +116,7 @@ final class AppModel {
         endCatchUp()
         if queue.isPaused { queue.resume() }
         notices.clearPaused()
+        followMac()
         background.retry()
         backgroundChanged()
     }
@@ -159,10 +181,12 @@ final class AppModel {
         }.value
         read.forEach { source, book, job in
             guard let book else { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()); return }
-            queue.add(ConversionRequest(book: book, chapters: job.chapters, language: job.language,
-                                        speed: SpeedPreset(rawValue: job.speed) ?? .normal,
-                                        singleFile: job.singleFile, source: source))
+            let request = ConversionRequest(book: book, chapters: job.chapters, language: job.language,
+                                            speed: SpeedPreset(rawValue: job.speed) ?? .normal,
+                                            singleFile: job.singleFile, source: source)
+            if let id = job.handOffID { follow(queue.addOnMac(request), id: id) } else { queue.add(request) }
         }
+        followMac()
     }
 
     var libraryFolder: URL { location.folder }
@@ -303,6 +327,11 @@ final class AppModel {
         guard let draft, draft.canMake else { return }
         await notices.askOnce()
         guard self.draft?.source == draft.source else { return }
+        // The Mac has every voice; the phone fetches none for a book it hands over.
+        if location.isCloud, HandOff.isMacThere(seen: macSeen(), now: now()) {
+            handOver(draft)
+            return
+        }
         if !installer.isInstalled(language: draft.language) {
             voiceDownload = (0, nil)
             defer { voiceDownload = nil }
@@ -326,6 +355,113 @@ final class AppModel {
             return
         }
         self.draft = nil
+    }
+
+    private func handOver(_ draft: BookDraft) {
+        let id = Manifest.newID()
+        do {
+            let source = try PendingJobs.keep(draft, in: paths.queue, handOffID: id)
+            let request = draft.request(source: source)
+            do {
+                try HandOff.send(HandOffRequest(id: id, file: source.lastPathComponent, chapters: request.chapters,
+                                                language: request.language, speed: request.speed.rawValue,
+                                                singleFile: request.singleFile, requestedAt: now().timeIntervalSince1970),
+                                 book: source, into: location.folder)
+                follow(queue.addOnMac(request), id: id)
+            } catch {
+                // iCloud refused the folder: made here, as if the Mac were away.
+                PendingJobs.forgetHandOff(source: source)
+                let job = queue.addOnMac(request)
+                Task { await makeHere(job) }
+            }
+        } catch {
+            problem = Problem(error)
+            return
+        }
+        self.draft = nil
+    }
+
+    private func follow(_ job: UUID, id: String) {
+        handOffs[job] = Following(id: id, lastHeard: now())
+        keepFollowing()
+    }
+
+    /// Where each book on the Mac stands, read from its request folder and the library.
+    func followMac() {
+        let looked = now()
+        // Back from a gap (suspended, or iCloud quiet): its copies of claim.json may be old until
+        // iCloud catches up, so the waiting starts again. The loop looks every 30 s while it runs.
+        if let lastLooked, looked.timeIntervalSince(lastLooked) > HandOff.patience / 2 {
+            handOffs = handOffs.mapValues { Following(id: $0.id, lastHeard: looked) }
+        }
+        lastLooked = looked
+        let folders = requests.folders
+        let macThere = HandOff.isMacThere(seen: macSeen(), now: now())
+        handOffs.forEach { job, following in
+            let snapshot = folders[following.id]?.snapshot() ?? .gone
+            let heard = HandOff.lastHeard(following.lastHeard, snapshot)
+            handOffs[job]?.lastHeard = heard
+            let listed = library.first { $0.stableID == following.id }
+            apply(HandOff.status(snapshot, bookListed: listed != nil, lastHeard: heard, macThere: macThere, now: now()),
+                  to: job, id: following.id, listed: listed)
+        }
+    }
+
+    private func apply(_ status: HandOffStatus, to job: UUID, id: String, listed: LibraryBook?) {
+        switch status {
+        case .sent, .finishing: break
+        case .making(let fraction): queue.macProgress(job, fraction: fraction)
+        case .done:
+            handOffs[job] = nil
+            if let listed { queue.macFinished(job, folder: listed.folder) }
+        case .failed(let message, let suggestion):
+            handOffs[job] = nil
+            HandOff.remove(HandOff.folder(for: id, in: location.folder))
+            queue.macFailed(job, message: message, suggestion: suggestion)
+        case .takeBack:
+            backgroundLog.info("taking a book back from the Mac")
+            handOffs[job] = nil
+            HandOff.remove(HandOff.folder(for: id, in: location.folder))
+            if let source = queue.request(of: job)?.source { PendingJobs.forgetHandOff(source: source) }
+            Task { await makeHere(job) }
+        }
+    }
+
+    /// A book the Mac did not make is made here; the phone may not have its voice yet.
+    private func makeHere(_ job: UUID) async {
+        if let language = queue.request(of: job)?.language, !installer.isInstalled(language: language) {
+            do {
+                try await fetchVoice(language) { _, _ in }
+            } catch {
+                let plain = (error as? PlainError) ?? ConversionError.voiceMissing
+                queue.macFailed(job, message: plain.message, suggestion: plain.suggestion)
+                return
+            }
+        }
+        queue.takeBack(job)
+    }
+
+    /// Stop from her list: a book on the Mac is stopped there by removing its request.
+    func stop(_ job: UUID) {
+        if let following = handOffs.removeValue(forKey: job) {
+            HandOff.remove(HandOff.folder(for: following.id, in: location.folder))
+        }
+        queue.stop(job)
+    }
+
+    @ObservationIgnored private var following: Task<Void, Never>?
+    @ObservationIgnored private var lastLooked: Date?
+
+    /// Take-back needs time to pass even when nothing changes in iCloud.
+    private func keepFollowing() {
+        guard following == nil else { return }
+        following = Task { [weak self] in
+            while let self, !self.handOffs.isEmpty, !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(30))
+                self.followMac()
+            }
+            self?.following = nil
+        }
     }
 
     /// One download per voice at a time, however many books are waiting for it.
@@ -358,6 +494,9 @@ final class AppModel {
     }
 
     private(set) var library: [LibraryBook] = []
+    private(set) var libraryLoaded = false
+
+    var isWaitingForLibrary: Bool { LibraryLoading.isWaiting(loaded: libraryLoaded, bookCount: library.count) }
 
     /// While a book is made or a voice comes in: a locked phone would stop both.
     var keepsScreenAwake: Bool {

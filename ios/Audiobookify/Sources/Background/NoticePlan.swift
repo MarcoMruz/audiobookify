@@ -94,7 +94,7 @@ enum NoticePlan {
         switch state {
         case .done(let folder): return .ready(title: title, folder: folder.lastPathComponent)
         case .failed(let message, let suggestion): return .failed(title: title, message: message, suggestion: suggestion)
-        case .waiting, .converting, .stopped: return nil
+        case .waiting, .converting, .onMac, .stopped: return nil
         }
     }
 }
