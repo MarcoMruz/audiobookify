@@ -158,6 +158,8 @@ public enum Wording {
         return "\(message) · \(Estimate.humanise(secondsRemaining))"
     }
 
+    public static let loadingLibrary = "Loading your audiobooks…"
+
     // Made on the Mac
     public static let beingMadeOnMac = "Being made on your Mac"
     public static func onMac(fraction: Double?) -> String {
@@ -201,7 +203,7 @@ public enum Wording {
                              favourites, addFavourite, removeFavourite, listenedTo, allTab, chapters, more, close, back15, forward15, speedChip, notFinished, nothingNotFinished,
                              nothingNotFinishedHint, nothingListened, nothingListenedHint, noFavourites, noFavouritesHint, searchPrompt, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send, otherGenre, genre, newGenre, nameTheGenre,
-                             genreName, booksOwnGenre, save, cancel, beingMadeOnMac, fromIPhone, stoppedOnMac,
+                             genreName, booksOwnGenre, save, cancel, beingMadeOnMac, fromIPhone, stoppedOnMac, loadingLibrary,
                              stoppedOnMacSuggestion]
 }
 

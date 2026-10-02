@@ -52,7 +52,9 @@ struct SearchView: View {
             }
         }
         .overlay {
-            if found.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
+            if model.isWaitingForLibrary {
+                LibraryLoadingView()
+            } else if found.isEmpty && !query.trimmingCharacters(in: .whitespaces).isEmpty {
                 ContentUnavailableView.search(text: query)
             }
         }

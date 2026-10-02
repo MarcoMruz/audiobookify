@@ -4,6 +4,8 @@ import Foundation
 @MainActor
 public protocol LibraryWatching: AnyObject {
     var books: [LibraryBook] { get }
+    /// The first listing is in: an empty `books` now means an empty library, not one still coming.
+    var hasLoaded: Bool { get }
     func state(of book: LibraryBook) -> DownloadState
     var onChange: (() -> Void)? { get set }
     func start()
@@ -14,6 +16,7 @@ public protocol LibraryWatching: AnyObject {
 @MainActor
 public final class FolderWatcher: LibraryWatching {
     public private(set) var books: [LibraryBook] = []
+    public private(set) var hasLoaded = false
     public var onChange: (() -> Void)?
     private let folder: URL
     private var source: DispatchSourceFileSystemObject?
@@ -37,6 +40,7 @@ public final class FolderWatcher: LibraryWatching {
 
     public func refresh() {
         books = LibraryListing.list(folder)
+        hasLoaded = true
         onChange?()
     }
 }
@@ -45,6 +49,8 @@ public final class FolderWatcher: LibraryWatching {
 @MainActor
 public final class CloudWatcher: LibraryWatching {
     public private(set) var books: [LibraryBook] = []
+    /// After iCloud's index has gathered once; before that, it has said nothing about the library.
+    public private(set) var hasLoaded = false
     public var onChange: (() -> Void)?
     private var states: [String: DownloadState] = [:]
     private let library: URL
@@ -61,7 +67,10 @@ public final class CloudWatcher: LibraryWatching {
         let center = NotificationCenter.default
         observers = [NSNotification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate].map { name in
             center.addObserver(forName: name, object: query, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.refresh() }
+                MainActor.assumeIsolated {
+                    if name == .NSMetadataQueryDidFinishGathering { self?.hasLoaded = true }
+                    self?.refresh()
+                }
             }
         }
         query.start()

@@ -13,7 +13,9 @@ struct ShelvesView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
                 MakingPanel(model: model, isChoosing: $isChoosing)
-                if shelves.isEmpty {
+                if model.isWaitingForLibrary {
+                    LibraryLoadingView()
+                } else if shelves.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Wording.nothingYet)
                         Text(Wording.nothingYetHint).foregroundStyle(.secondary)

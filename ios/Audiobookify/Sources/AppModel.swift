@@ -100,9 +100,11 @@ final class AppModel {
                                          offNotice: Wording.iCloudOffPhone)
         self.watcher.onChange = { [weak self] in
             self?.library = self?.watcher.books ?? []
+            self?.libraryLoaded = self?.watcher.hasLoaded ?? false
             self?.followMac()
         }
         self.watcher.start()
+        libraryLoaded = self.watcher.hasLoaded
         self.requests.onChange = { [weak self] in self?.followMac() }
         self.requests.start()
         if restore { restoring = Task { await restorePending() } }
@@ -492,6 +494,9 @@ final class AppModel {
     }
 
     private(set) var library: [LibraryBook] = []
+    private(set) var libraryLoaded = false
+
+    var isWaitingForLibrary: Bool { LibraryLoading.isWaiting(loaded: libraryLoaded, bookCount: library.count) }
 
     /// While a book is made or a voice comes in: a locked phone would stop both.
     var keepsScreenAwake: Bool {
