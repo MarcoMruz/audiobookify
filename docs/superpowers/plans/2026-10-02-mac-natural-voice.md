@@ -33,6 +33,7 @@
 - Cancel during a Natural chunk → the job stops at the next chunk like Quick does, and the GPU lock is released for the next book.
 - An estimate requested while a Natural book is being made → the estimate waits for the GPU lock instead of running two models at once; the sheet shows "Working out how long…" meanwhile.
 - A very short book (one chapter, under the test passage length) → the estimate times the whole text and still answers.
+- She switches the book's language from Slovak to English on the confirm screen → the Voice line shows English's choices, her remembered English pick, and fresh times.
 
 ---
 
@@ -1100,17 +1101,17 @@ git commit -m "feat(mac): she picks a voice, with the time it takes"
 - Create: `samples/voice/make-listen-samples.py`, `app/Audiobookify/Resources/Listen/{natural,quick}-{sk,en}.m4a` and `expressive-en.m4a`
 - Modify: `app/project.yml` (resources), regenerate with `xcodegen generate`
 
-- [ ] **Step 1: Write the script** (packaging-style asset, no TDD): it uses `synth.speaker_for` for both voices and both languages on two fixed sentences per language (the `REFERENCE_TEXT` sentence plus one more), adds the `PAUSE_AFTER_SENTENCE` gap, writes WAV, and encodes `ffmpeg -i in.wav -c:a aac -b:a 64k out.m4a`. Keep each under 12 s.
+- [ ] **Step 1: Write the script** (packaging-style asset, no TDD): it uses `synth.speaker_for` for every `offered(language)` choice in both languages on two fixed sentences per language (the `REFERENCE_TEXT` sentence plus one more), adds the `PAUSE_AFTER_SENTENCE` gap, writes WAV, and encodes `ffmpeg -i in.wav -c:a aac -b:a 64k out.m4a`. Keep each under 12 s.
 
-- [ ] **Step 2: Run it (outside the sandbox, Natural installed)**
+- [ ] **Step 2: Run it (outside the sandbox, Kokoro and OmniVoice installed)**
 
 Run: `cd cli && .venv/bin/python ../samples/voice/make-listen-samples.py`
-Expected: four `.m4a` files, each 6–12 s (`ffprobe -v error -show_entries format=duration -of csv=p=0 <file>`), each under 150 KB.
+Expected: five `.m4a` files (natural/quick × sk/en, expressive-en), each 6–12 s (`ffprobe -v error -show_entries format=duration -of csv=p=0 <file>`), each under 150 KB.
 
 - [ ] **Step 3: Add to the app and verify the bundle**
 
 Add `Audiobookify/Resources/Listen` as a folder resource in `app/project.yml`, `xcodegen generate`, build, then `ls build/Build/Products/Debug/Audiobookify.app/Contents/Resources/Listen`.
-Expected: the four files.
+Expected: the five files.
 
 - [ ] **Step 4: Commit**
 
@@ -1128,7 +1129,7 @@ git commit -m "feat(mac): a short sample of each voice to listen to"
 
 - [ ] **Step 1: Install the extra lean**: `omnivoice` declares `gradio`, `tensorboardx`, `webdataset` it does not need for inference. Install with `uv pip install --python .venv/bin/python --no-deps omnivoice==0.2.1` plus `torch==2.8.0 torchaudio==2.8.0 transformers==5.3.0 accelerate librosa soundfile pydub` and confirm `OmniSpeaker` still loads (Task 3 Step 5 command). Record which extra packages were actually needed in the `natural` extra.
 
-- [ ] **Step 2: Bundle**: run `packaging/build-release.sh`; prune `torch/include`, `torch/share`, `*/tests` in `bundle-sidecar.sh`; measure `du -sh` of the app and the DMG.
+- [ ] **Step 2: Bundle**: confirm `kokoro-onnx`, `onnxruntime` and `espeakng_loader` are in `cli/.venv`, and that the bundled Kokoro finds espeak data through the short-path mirror (Task 3b); run `packaging/build-release.sh`; prune `torch/include`, `torch/share`, `*/tests` in `bundle-sidecar.sh`; measure `du -sh` of the app and the DMG.
 
 - [ ] **Step 3: Sign**: make sure `sign.sh` signs every `.so` and `.dylib` under `site-packages/torch` (they are many); then `codesign --verify --deep --strict dist/Audiobookify.app`.
 Expected: no output (valid).
@@ -1145,9 +1146,9 @@ EOF
 ```
 Expected: `status` with every voice `true`; one `estimate` event per offered voice for the book's language, all `measured: true`.
 
-- [ ] **Step 5: Make one real Natural book in the bundled app** (`ukazka.md`, Slovak, Natural), check the artefact: `ffprobe` shows AAC/MP3 at 24000 Hz mono; `ffmpeg -i <file> -af ebur128 -f null -` shows about −18 LUFS.
+- [ ] **Step 5: Make real books in the bundled app** (`ukazka.md` Slovak Natural, and an English Markdown file in Natural and Expressive), check the artefact: `ffprobe` shows AAC/MP3 at 24000 Hz mono; `ffmpeg -i <file> -af ebur128 -f null -` shows about −18 LUFS.
 
-- [ ] **Step 6: Docs**: update `CLAUDE.md` (engines: Piper for Quick, OmniVoice for Natural on the Mac; the pins and why), `packaging/README.md` (new sizes from Step 2, OmniVoice CC-BY-NC weights in the licence table).
+- [ ] **Step 6: Docs**: update `CLAUDE.md` (engines per choice and language, the pins and why; the `synth.py` docstring line "Piper replaced Kokoro because Kokoro has no Slovak voice" gains that Kokoro is back for English Natural), `packaging/README.md` (new sizes from Step 2, OmniVoice CC-BY-NC weights, Kokoro Apache-2.0 and kokoro-onnx MIT in the licence table).
 
 - [ ] **Step 7: Commit**
 
