@@ -488,3 +488,27 @@ def test_a_natural_book_without_its_download_offline_says_so_plainly(sidecar, tm
     assert job["state"] == "failed"
     assert job["voice"] == "natural"
     assert "download" in (job["error"]["message"] + job["error"]["suggestion"]).lower()
+
+
+def _estimates(process, count):
+    return {e["voice"]: e for e in (process.read_event() for _ in range(count))}
+
+
+def test_estimate_without_installed_voices_is_a_guess_for_every_voice(sidecar, tmp_path):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n" * 5)
+    sidecar.send(command="estimate", input=str(book), language="sk")
+    found = _estimates(sidecar, 2)
+    assert set(found) == {"quick", "natural"}
+    assert all(e["event"] == "estimate" and e["measured"] is False and e["work_seconds"] > 0
+               for e in found.values())
+
+
+def test_estimate_times_the_installed_quick_voice(sidecar_with_voices, tmp_path):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n" * 5)
+    sidecar_with_voices.send(command="estimate", input=str(book), language="sk",
+                             voices=["quick"])
+    event = sidecar_with_voices.read_event()
+    assert event["event"] == "estimate" and event["voice"] == "quick"
+    assert event["measured"] is True and event["work_seconds"] > 0

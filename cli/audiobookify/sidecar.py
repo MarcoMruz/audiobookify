@@ -45,6 +45,7 @@ from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .pdf import extract_pdf
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
+from .timing import estimate_book
 from .voicechoice import DEFAULT_CHOICE, QUICK, resolve_choice, resolve_steps
 from .voiceprep import (ensure_engine, throttled, voice_installed,
                          voices_status)
@@ -147,6 +148,7 @@ class Sidecar:
             "prepare": self._prepare,
             "inspect": self._inspect,
             "convert": self._convert,
+            "estimate": self._estimate,
             "check_updates": self._check_updates,
             "library": self._library,
             "jobs": self._jobs,
@@ -285,6 +287,25 @@ class Sidecar:
             natural_steps=resolve_steps(request.get("natural_steps")),
         )
         self._runner.submit(job)
+
+    def _estimate(self, request: dict) -> None:  # on a thread: model loads take seconds
+        threading.Thread(target=self._run_estimate, args=(request,), daemon=True).start()
+
+    def _run_estimate(self, request: dict) -> None:
+        try:
+            book = self._parse(request["input"])
+            for result in estimate_book(
+                    book, normalise_code(request.get("language") or "") or book.language,
+                    request.get("chapters"), request.get("speed") or DEFAULT_SPEED,
+                    resolve_steps(request.get("natural_steps")), self._voice_dir,
+                    build_speaker=speaker_for, gpu=gpu_turn, installed=voice_installed,
+                    voices=request.get("voices")):
+                self.emit("estimate", **result)
+        except AudiobookError as error:
+            self._fail(error)
+        except Exception:  # noqa: BLE001 - a thread must never die silently
+            traceback.print_exc(file=sys.stderr)
+            self.emit("error", message="Something went wrong working out the time.", suggestion="Please try again.")
 
     def _run_job(self, job: Job) -> None:
         """One conversion, start to finish, on a worker thread."""
