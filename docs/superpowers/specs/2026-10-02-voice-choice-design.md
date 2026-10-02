@@ -80,6 +80,15 @@ gains `work_seconds{quick, natural}`. On the iPhone the kit does the same.
   measured), iPhone by a table for her model.
 - Worded with the existing `humanise` ("about 4½ hours", "about 10 minutes").
 
+Expected for a 9-hour audiobook (2026-10-02):
+
+| Device | Quick | Natural 16 steps | Natural 32 steps |
+|---|---|---|---|
+| M5 | ~11 min (measured) | ~4½ h (measured) | ~9 h (measured) |
+| M1 | 20–30 min (estimate) | 9–18 h (estimate) | 18–36 h (estimate) |
+| iPhone, app open | <2 h (measured on a Debug build) | Kokoro 8–15 h (estimate) | — |
+| iPhone, background | ~3 h (estimate, Release) | Kokoro ~1 day (estimate) | — |
+
 ### 5. Listen samples
 
 Two 10 s AAC clips per engine per language, made once from the reference voices and
