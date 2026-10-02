@@ -79,3 +79,20 @@ def test_an_installed_voice_is_not_fetched_again(tmp_path):
     install_omni(tmp_path, list_files=lambda: FILES, download=fake_download(written))
     install_omni(tmp_path, list_files=lambda: FILES, download=fake_download(written))
     assert len(written) == len(FILES)
+
+
+def test_stop_during_the_download_leaves_it_not_installed_and_no_half_file(tmp_path):
+    class Stop(Exception):
+        pass
+
+    def partway(url, destination, on_progress=None):
+        Path(str(destination) + ".part").write_bytes(b"half")
+        on_progress(5, 10)
+
+    def stop(done, total):
+        raise Stop()
+
+    with pytest.raises(Stop):
+        install_omni(tmp_path, on_bytes=stop, list_files=lambda: FILES, download=partway)
+    assert not is_omni_installed(tmp_path)
+    assert not list(omni_dir(tmp_path).rglob("*.part"))

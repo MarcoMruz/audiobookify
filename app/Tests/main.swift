@@ -344,6 +344,18 @@ if let j = job(running) {
           JobPhrasing.status(j, now: voiceNoon, calendar: .current) == "About 2 minutes left · ready around 14:11")
 } else { check("running job decodes", false) }
 
+if let j = job(#"{"id":"j","state":"converting","title":"K","fraction":0.31,"seconds_remaining":null,"message":"Getting the voice ready, 31%"}"#) {
+    check("a first download says how far it has got, not just Starting",
+          JobPhrasing.status(j) == "Getting the voice ready, 31%")
+} else { check("downloading job decodes", false) }
+if let j = job(#"{"id":"j","state":"converting","title":"K","fraction":0,"seconds_remaining":null,"message":"Waiting for the other book to finish"}"#) {
+    check("a Natural book waiting for the other one says so",
+          JobPhrasing.status(j) == "Waiting for the other book to finish")
+} else { check("waiting-for-gpu job decodes", false) }
+if let j = job(#"{"id":"j","state":"converting","title":"K","fraction":0,"seconds_remaining":null,"message":""}"#) {
+    check("with no time and no message it is Starting", JobPhrasing.status(j) == "Starting")
+} else { check("bare converting job decodes", false) }
+
 if let j = job(#"{"id":"j","state":"queued","title":"K","fraction":0,"queue_position":2}"#) {
     check("a sparse job still decodes", j.state == .queued)
     check("a queued job shows no bar", !j.showsProgressBar)

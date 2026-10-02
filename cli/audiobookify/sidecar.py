@@ -342,6 +342,7 @@ class Sidecar:
 
             with gpu_turn(choice, book.language, on_wait=waiting,
                           check=lambda: self._raise_if_cancelled(job)):
+                self._board.update(job.id, message="Getting the voice ready", fraction=0.0)
                 speaker = self._speaker(book.language, choice, job.natural_steps)
                 rendered = self._synthesise(job, chapters, speaker, job.speed,
                                             total_characters, started, work_dir,
@@ -409,10 +410,16 @@ class Sidecar:
     def _ensure_voice(self, job: Job, choice: str, language: str) -> None:
         def report(downloaded: int, total: int | None) -> None:
             percent = f", {int(downloaded / total * 100)}%" if total else ""
-            self._board.update(job.id, message=f"Getting the voice ready{percent}")
+            self._board.update(job.id, message=f"Getting the voice ready{percent}",
+                               fraction=downloaded / total if total else 0.0)
 
-        ensure_engine(choice, language, self._voice_dir, job.allow_download,
-                      throttled(report, PROGRESS_INTERVAL))
+        progress = throttled(report, PROGRESS_INTERVAL)
+
+        def on_bytes(downloaded: int, total: int | None) -> None:
+            self._raise_if_cancelled(job)  # Stop must reach a 3 GB download
+            progress(downloaded, total)
+
+        ensure_engine(choice, language, self._voice_dir, job.allow_download, on_bytes)
 
     def _speaker(self, language: str, choice: str, steps: int):
         """One voice per worker thread, cached for the life of that thread."""

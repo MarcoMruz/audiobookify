@@ -112,7 +112,9 @@ enum JobPhrasing {
     }
 
     private static func remaining(_ job: ConversionJob, now: Date, calendar: Calendar) -> String {
-        guard let seconds = job.secondsRemaining else { return "Starting" }
+        // Before reading starts the converter's own words say why: a first
+        // download, the voice loading, or another Natural book on the GPU.
+        guard let seconds = job.secondsRemaining else { return job.message.isEmpty ? "Starting" : job.message }
         return ConversionModel.timeRemaining(seconds) + " · "
             + Phrasing.readyAround(seconds: seconds, now: now, calendar: calendar)
     }

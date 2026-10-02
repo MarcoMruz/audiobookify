@@ -157,3 +157,66 @@ def test_a_book_cancelled_while_waiting_for_the_gpu_stops_at_once(monkeypatch, t
         assert not synth.GPU.acquire(blocking=False), "the other book still holds it"
     finally:
         synth.GPU.release()
+
+
+def _natural_job(tmp_path, sidecar):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta, ktorá sa číta nahlas.\n")
+    return sidecar._board.add(source=str(book), output_dir=str(tmp_path / "out"),
+                              language="sk", voice="natural")
+
+
+def test_a_first_natural_download_moves_the_job_bar(monkeypatch, tmp_path):
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = _natural_job(tmp_path, sidecar)
+    seen = []
+
+    def downloading(choice, language, voice_dir, allow_download, on_bytes=None):
+        on_bytes(500, 1000)
+        seen.append((job.fraction, job.message))
+        raise VoiceMissingError()
+
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", downloading)
+    sidecar._run_job(job)
+    assert seen == [(0.5, "Getting the voice ready, 50%")]
+
+
+def test_stop_during_the_first_download_stops_the_book(monkeypatch, tmp_path):
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = _natural_job(tmp_path, sidecar)
+    carried_on = []
+
+    def downloading(choice, language, voice_dir, allow_download, on_bytes=None):
+        on_bytes(100, 1000)
+        sidecar._board.cancel(job.id)
+        on_bytes(200, 1000)
+        carried_on.append(1)
+
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", downloading)
+    sidecar._run_job(job)
+    assert job.state == "cancelled"
+    assert carried_on == [], "the download kept going after Stop"
+
+
+def test_a_natural_book_stops_saying_it_waits_once_its_turn_comes(monkeypatch, tmp_path):
+    import time
+
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = _natural_job(tmp_path, sidecar)
+    at_build = []
+
+    def build(self, *args, **kwargs):
+        at_build.append(job.message)
+        return StoppingSpeaker(lambda: self._board.cancel(job.id))
+
+    monkeypatch.setattr(Sidecar, "_speaker", build)
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", lambda *a, **k: None)
+    synth.GPU.acquire()
+    thread = threading.Thread(target=sidecar._run_job, args=(job,))
+    thread.start()
+    deadline = time.monotonic() + 5
+    while "Waiting" not in job.message and time.monotonic() < deadline:
+        time.sleep(0.02)
+    synth.GPU.release()
+    thread.join(5)
+    assert at_build and "Waiting" not in at_build[0]
