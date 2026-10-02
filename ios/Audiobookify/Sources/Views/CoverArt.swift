@@ -24,17 +24,35 @@ enum CoverImages {
     }
 }
 
+/// What a cover square shows while its picture comes from iCloud and off the disk.
+enum CoverDisplay: Equatable {
+    case picture, loading, titleTile
+
+    static func show(hasFile: Bool, coming: Bool, imageLoaded: Bool, finishedReading: Bool) -> CoverDisplay {
+        if imageLoaded { return .picture }
+        if hasFile { return finishedReading ? .titleTile : .loading }
+        return coming ? .loading : .titleTile
+    }
+}
+
 /// A book's cover, or for a book without one, its title on a colour of its own.
 struct CoverArt: View {
     let book: LibraryBook
     var size: CGFloat
     @State private var image: UIImage?
+    /// The cover file last read, picture or not, so a file that cannot be read ends in the title.
+    @State private var read: URL?
 
     var body: some View {
+        let display = CoverDisplay.show(hasFile: book.cover != nil, coming: book.coverComing, imageLoaded: image != nil,
+                                        finishedReading: book.cover != nil && read == book.cover)
         Group {
-            if let image {
-                Image(uiImage: image).resizable().scaledToFill()
-            } else {
+            switch display {
+            case .picture:
+                if let image { Image(uiImage: image).resizable().scaledToFill() }
+            case .loading:
+                Rectangle().fill(Color(.systemFill)).shimmer()
+            case .titleTile:
                 ZStack {
                     LinearGradient(colors: [tint.opacity(0.95), tint.opacity(0.6)], startPoint: .topLeading, endPoint: .bottomTrailing)
                     Text(book.title)
@@ -48,7 +66,10 @@ struct CoverArt: View {
         .clipShape(RoundedRectangle(cornerRadius: size * 0.05, style: .continuous))
         .shadow(color: .black.opacity(0.25), radius: size * 0.06, y: size * 0.03)
         .accessibilityHidden(true)
-        .task(id: book.cover) { image = await CoverImages.image(for: book.cover) }
+        .task(id: book.cover) {
+            image = await CoverImages.image(for: book.cover)
+            read = book.cover
+        }
     }
 
     private var tint: Color { CoverImages.tint(for: book, image: nil) }

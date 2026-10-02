@@ -53,4 +53,26 @@ final class CloudIndexTests: XCTestCase {
         let files = CloudIndex.books(from: items, in: library, manifest: manifest)[0].book.chapters.map(\.file)
         XCTAssertEqual(files.map { Array($0.unicodeScalars) }, ["01 Úvod.m4a", "02 So\u{13E}.m4a"].map { Array($0.unicodeScalars) })
     }
+
+    func testACoverStillInICloudIsComing() {
+        let cover = LibraryListing.coverNames[0]
+        let items = [item("Povesti/audiobook.json"), item("Povesti/01 Úvod.m4a"), item("Povesti/02 Soľ.m4a"),
+                     item("Povesti/\(cover)", here: false)]
+        let book = CloudIndex.books(from: items, in: library, manifest: manifest)[0].book
+        XCTAssertNil(book.cover)
+        XCTAssertTrue(book.coverComing, "a picture is on its way: not the title tile yet")
+    }
+
+    func testABookWithoutACoverHasNoneComing() {
+        let items = [item("Povesti/audiobook.json"), item("Povesti/01 Úvod.m4a"), item("Povesti/02 Soľ.m4a")]
+        XCTAssertFalse(CloudIndex.books(from: items, in: library, manifest: manifest)[0].book.coverComing)
+    }
+
+    func testACoverHereIsNotComing() {
+        let cover = LibraryListing.coverNames[0]
+        let items = [item("Povesti/audiobook.json"), item("Povesti/01 Úvod.m4a"), item("Povesti/02 Soľ.m4a"), item("Povesti/\(cover)")]
+        let book = CloudIndex.books(from: items, in: library, manifest: manifest)[0].book
+        XCTAssertNotNil(book.cover)
+        XCTAssertFalse(book.coverComing)
+    }
 }

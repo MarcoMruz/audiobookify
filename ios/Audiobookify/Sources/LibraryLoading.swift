@@ -76,10 +76,13 @@ struct Placeholder: View {
 extension View {
     /// A soft light passing over the outline, and one thing for VoiceOver to say.
     func skeleton() -> some View {
-        modifier(Shimmer())
+        shimmer()
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(Wording.loadingLibrary)
     }
+
+    /// A soft light passing over a placeholder; still when she asks for less motion.
+    func shimmer() -> some View { modifier(Shimmer()) }
 }
 
 private struct Shimmer: ViewModifier {

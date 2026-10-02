@@ -44,7 +44,8 @@ public enum CloudIndex {
             // reported. A joined book is one file whatever its chapters, so it expects one.
             let listed = found.isSingleFile ? 1 : (described["chapters"] as? [Any])?.count ?? 0
             let expected = max(listed, audio.count)
-            let book = expected > found.chapterCount ? Self.book(found, chapterCount: expected) : found
+            let coverComing = cover == nil && folderItems.contains { LibraryListing.coverNames.contains($0.url.lastPathComponent) }
+            let book = Self.book(found, chapterCount: max(expected, found.chapterCount), coverComing: coverComing)
             return (book, state(of: audio, expected: expected))
         }
         return listed.sorted { ($0.book.created, $1.book.folder.lastPathComponent) > ($1.book.created, $0.book.folder.lastPathComponent) }
@@ -85,10 +86,10 @@ public enum CloudIndex {
         return parts.count > 1 && parts[1] == "private" ? [parts[0]] + parts.dropFirst(2) : parts
     }
 
-    private static func book(_ book: LibraryBook, chapterCount: Int) -> LibraryBook {
+    private static func book(_ book: LibraryBook, chapterCount: Int, coverComing: Bool) -> LibraryBook {
         LibraryBook(stableID: book.stableID, title: book.title, author: book.author, folder: book.folder, kind: book.kind,
                     chapterCount: chapterCount, totalSeconds: book.totalSeconds, created: book.created, chapters: book.chapters,
-                    cover: book.cover, playableChapters: book.playableChapters)
+                    cover: book.cover, playableChapters: book.playableChapters, genre: book.genre, coverComing: coverComing)
     }
 }
 

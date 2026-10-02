@@ -30,15 +30,18 @@ public struct LibraryBook: Identifiable, Equatable, Hashable, Sendable {
     public let playableChapters: [LibraryChapter]
     /// The genre it was made with; she may have put it on another shelf since (ListeningStore).
     public let genre: String?
+    /// A cover is in iCloud but not on this device yet: show it loading, not the title tile.
+    public let coverComing: Bool
 
     public init(stableID: String, title: String, author: String, folder: URL, kind: String, chapterCount: Int,
                 totalSeconds: Double, created: String, chapters: [LibraryChapter], cover: URL? = nil,
-                playableChapters: [LibraryChapter]? = nil, genre: String? = nil) {
+                playableChapters: [LibraryChapter]? = nil, genre: String? = nil, coverComing: Bool = false) {
         (self.stableID, self.title, self.author, self.folder, self.kind) = (stableID, title, author, folder, kind)
         (self.chapterCount, self.totalSeconds, self.created, self.chapters) = (chapterCount, totalSeconds, created, chapters)
         self.cover = cover
         self.playableChapters = playableChapters ?? chapters
         self.genre = genre
+        self.coverComing = coverComing
     }
 
     public var id: String { stableID.isEmpty ? "folder:" + folder.lastPathComponent : stableID }

@@ -29,6 +29,11 @@ final class ScreenSnapshots: XCTestCase {
     func testTheLoadingSkeletonsDraw() throws {
         _ = try snapshot(NavigationStack { ScrollView { ShelvesSkeleton() } }, named: "shelves-loading")
         _ = try snapshot(NavigationStack { ScrollView { SearchSkeleton() } }, named: "search-loading")
+        let plain = LibraryBook.sample()
+        let coming = LibraryBook(stableID: "c", title: "Na ceste", author: "A", folder: plain.folder, kind: "chapters",
+                                 chapterCount: 1, totalSeconds: 60, created: "", chapters: plain.chapters, coverComing: true)
+        _ = try snapshot(HStack(alignment: .top, spacing: 14) { ShelfBookCard(book: coming); ShelfBookCard(book: plain) }
+            .padding(20), named: "cover-loading")
     }
 
     func testTheBookAndPlayerScreensDraw() async throws {
