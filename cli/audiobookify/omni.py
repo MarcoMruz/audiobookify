@@ -10,6 +10,10 @@ import urllib.request
 from pathlib import Path
 from typing import Callable
 
+import numpy as np
+
+from .errors import VoiceMissingError
+from .voicechoice import omni_speed, resolve_steps
 from .voices import _download_file
 
 OMNI_REPO = "k2-fsa/OmniVoice"
@@ -60,3 +64,84 @@ def install_omni(voice_dir: Path, on_bytes: Callable[[int, int], None] | None = 
         done = before + size
     (target / COMPLETE_MARK).write_text(OMNI_REVISION)
     return target
+
+
+#: One fixed sentence per language makes the narrator; every book clones it.
+REFERENCE_TEXT = {
+    "sk": "Keď sa ráno zobudil, slnko už svietilo cez okno a vonku bolo počuť vtáky.",
+    "en": "When he woke up in the morning, the sun was already shining through the window.",
+}
+DESIGN = {
+    "sk": "female, middle-aged, low pitch",
+    "en": "female, middle-aged, low pitch, american accent",
+}
+#: The narrator is designed at full quality once; books may use fewer steps.
+DESIGN_STEPS = 32
+SEED = 7
+
+
+def _load_model(directory: Path):
+    import torch
+    from omnivoice import OmniVoice
+
+    if torch.backends.mps.is_available():
+        return OmniVoice.from_pretrained(str(directory), device_map="mps", dtype=torch.float16)
+    return OmniVoice.from_pretrained(str(directory), device_map="cpu", dtype=torch.float32)
+
+
+class OmniSpeaker:
+    """OmniVoice reading as one narrator per language."""
+
+    def __init__(self, language: str, voice_dir: Path, steps: int, load_model=_load_model) -> None:
+        if not is_omni_installed(voice_dir):
+            raise VoiceMissingError()
+        self.language = language if language in REFERENCE_TEXT else "en"
+        self.name = f"natural-{self.language}"
+        self.steps = resolve_steps(steps)
+        self._model = load_model(omni_dir(voice_dir))
+        self.sample_rate = int(self._model.sampling_rate)
+        reference = self._reference(omni_dir(voice_dir))
+        self._prompt = self._model.create_voice_clone_prompt(
+            ref_audio=(reference, self.sample_rate), ref_text=REFERENCE_TEXT[self.language])
+
+    def _reference(self, directory: Path):
+        import soundfile as sf
+
+        path = directory / f"reference-{self.language}.wav"
+        if path.exists():
+            audio, _rate = sf.read(str(path), dtype="float32")
+            return _as_tensor(audio)
+        _seed(SEED)
+        audio = self._model.generate(text=REFERENCE_TEXT[self.language], language=self.language,
+                                     instruct=DESIGN[self.language], num_step=DESIGN_STEPS)[0]
+        sf.write(str(path), _flat(audio), self.sample_rate)
+        return _as_tensor(audio)
+
+    def say(self, text: str, speed_preset: str) -> np.ndarray:
+        audio = self._model.generate(text=text, language=self.language,
+                                     voice_clone_prompt=self._prompt, num_step=self.steps,
+                                     speed=omni_speed(speed_preset), pad_duration=0.0)[0]
+        return _flat(audio)
+
+
+def _flat(audio) -> np.ndarray:
+    if hasattr(audio, "detach"):  # a torch tensor
+        audio = audio.detach().cpu().numpy()
+    return np.asarray(audio, dtype=np.float32).reshape(-1)
+
+
+def _as_tensor(audio):
+    flat = _flat(audio)
+    try:
+        import torch
+        return torch.tensor(flat).unsqueeze(0)
+    except ImportError:  # unit tests run without torch
+        return flat[None, :]
+
+
+def _seed(seed: int) -> None:
+    try:
+        import torch
+        torch.manual_seed(seed)
+    except ImportError:
+        pass
