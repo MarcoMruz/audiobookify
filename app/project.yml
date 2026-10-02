@@ -39,6 +39,7 @@ targets:
     sources:
       - Tests/main.swift
       - Audiobookify/Models/SidecarEvent.swift
+      - Audiobookify/Models/VoiceChoice.swift
       - Audiobookify/Models/ConversionModel.swift
       - Audiobookify/Models/ChapterActions.swift
       - Audiobookify/Models/ChapterListLayout.swift

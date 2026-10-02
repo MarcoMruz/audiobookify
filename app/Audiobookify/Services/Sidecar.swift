@@ -108,7 +108,8 @@ actor Sidecar {
     }
 
     func convert(url: URL, outputDirectory: URL, speed: String,
-                 singleFile: Bool, language: String, chapters: [Int]) throws {
+                 singleFile: Bool, language: String, chapters: [Int],
+                 voice: String, naturalSteps: Int) throws {
         try send([
             "command": "convert",
             "input": url.path,
@@ -117,6 +118,21 @@ actor Sidecar {
             "single_file": singleFile,
             "language": language,
             "chapters": chapters,
+            "voice": voice,
+            "natural_steps": naturalSteps,
+        ])
+    }
+
+    func estimate(url: URL, language: String, chapters: [Int], speed: String,
+                  naturalSteps: Int, id: String) throws {
+        try send([
+            "command": "estimate",
+            "input": url.path,
+            "language": language,
+            "chapters": chapters,
+            "speed": speed,
+            "natural_steps": naturalSteps,
+            "id": id,
         ])
     }
 

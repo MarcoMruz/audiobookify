@@ -11,6 +11,7 @@ struct BookReadyView: View {
     @State private var contentHeight: CGFloat = 0
     /// How much room the whole pane has, so the cap adapts to the window.
     @State private var paneHeight: CGFloat = 0
+    @State private var showsVoices = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
@@ -124,6 +125,15 @@ struct BookReadyView: View {
                 }
             }
             .pickerStyle(.segmented)
+
+            LabeledContent("Voice") {
+                Button("\(model.voice.label) ›") {
+                    model.openVoiceSheet()
+                    showsVoices = true
+                }
+                .buttonStyle(.link)
+            }
+            .sheet(isPresented: $showsVoices, onDismiss: model.closeVoiceSheet) { VoiceSheet(model: model) }
 
             VStack(alignment: .leading, spacing: 6) {
                 Picker("Save as", selection: $model.outputStyle) {

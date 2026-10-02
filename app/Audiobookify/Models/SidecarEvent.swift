@@ -22,11 +22,38 @@ enum SidecarEvent: Decodable, Sendable {
     case library(Library)
     case packaged(path: String)
     case updates(UpdateReport)
+    case estimate(voice: String, workSeconds: Double, measured: Bool, reason: String, id: String?)
     case unknown(name: String)
 
     struct Status: Decodable, Sendable, Equatable {
         let installed: [String]
         let ready: [String: Bool]
+        /// What each language offers, Natural first. Older converters sent none.
+        let voices: [BookLanguage: [VoiceOffer]]
+
+        private enum CodingKeys: String, CodingKey { case installed, ready, voices }
+        private struct RawOffer: Decodable {
+            let voice: String
+            let installed: Bool
+            let downloadMB: Int
+            private enum CodingKeys: String, CodingKey { case voice, installed, downloadMB = "download_mb" }
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            installed = try container.decode([String].self, forKey: .installed)
+            ready = try container.decode([String: Bool].self, forKey: .ready)
+            let raw = try container.decodeIfPresent([String: [RawOffer]].self, forKey: .voices) ?? [:]
+            voices = Dictionary(uniqueKeysWithValues: raw.compactMap { code, offers in
+                BookLanguage(rawValue: code).map { language in
+                    (language, offers.compactMap { offer in
+                        VoiceChoice(rawValue: offer.voice).map {
+                            VoiceOffer(choice: $0, installed: offer.installed, downloadMB: offer.downloadMB)
+                        }
+                    })
+                }
+            })
+        }
     }
 
     struct Stage: Decodable, Sendable, Equatable {
@@ -205,6 +232,7 @@ enum SidecarEvent: Decodable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case event, protocolVersion = "protocol", language, path, jobs
+        case voice, workSeconds = "work_seconds", measured, reason, id
     }
 
     init(from decoder: Decoder) throws {
@@ -242,6 +270,13 @@ enum SidecarEvent: Decodable, Sendable {
             self = .packaged(path: try container.decode(String.self, forKey: .path))
         case "updates":
             self = .updates(try UpdateReport(from: single))
+        case "estimate":
+            self = .estimate(
+                voice: try container.decode(String.self, forKey: .voice),
+                workSeconds: try container.decode(Double.self, forKey: .workSeconds),
+                measured: try container.decode(Bool.self, forKey: .measured),
+                reason: try container.decodeIfPresent(String.self, forKey: .reason) ?? "measured",
+                id: try container.decodeIfPresent(String.self, forKey: .id))
         default:
             self = .unknown(name: name)
         }

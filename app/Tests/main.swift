@@ -104,8 +104,16 @@ for (input, expected) in cases {
           ConversionModel.timeRemaining(input) == expected)
 }
 
+let voiceNoon = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 2, hour: 14, minute: 10))!
+let voiceCostLines = [
+    VoiceChoice.natural.costLine(workSeconds: 16200, measured: true, reason: "measured", now: voiceNoon, calendar: .current),
+    VoiceChoice.natural.costLine(workSeconds: 16200, measured: false, reason: "not_installed", now: voiceNoon, calendar: .current),
+    VoiceChoice.quick.costLine(workSeconds: 600, measured: false, reason: "failed", now: voiceNoon, calendar: .current),
+]
+
 print("\n=== no jargon in user-facing strings ===")
-let banned = ["piper", "onnx", "kokoro", "mlx", "espeak", "sidecar", "python", "json", "stdout"]
+let banned = ["piper", "onnx", "kokoro", "mlx", "espeak", "sidecar", "python", "json", "stdout",
+              "omnivoice", "torch", "qwen"]
 let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedFile,
                .appleBooksMissing, .notAJoinedFile, .joinedFileMissing,
                .appleBooksRefused]
@@ -115,6 +123,9 @@ let strings = [PlainError.converterUnavailable, .converterStopped, .unsupportedF
        ChapterActions.wholeAudiobook]
     + ReadingSpeed.allCases.map(\.label)
     + OutputStyle.allCases.flatMap { [$0.label, $0.explanation] }
+    + VoiceChoice.allCases.flatMap { [$0.label, $0.blurb] }
+    + VoiceText.all
+    + voiceCostLines
 let listeningErrors: [PlainError] = [.nothingToPlay, .audioFileMissing, .couldNotPlay]
 let listeningStrings: [String] = [ChapterActions.playChapter, ChapterActions.playFromStart,
                                   ChapterActions.pause, ChapterActions.resume,
@@ -329,7 +340,8 @@ if let j = job(running) {
     check("a running job is not settled", !j.state.isSettled)
     check("a running job shows a bar", j.showsProgressBar)
     check("a running job can be stopped", j.canBeStopped)
-    check("status is the time left", JobPhrasing.status(j) == "About 2 minutes left")
+    check("status is the time left and when it will be ready",
+          JobPhrasing.status(j, now: voiceNoon, calendar: .current) == "About 2 minutes left · ready around 14:11")
 } else { check("running job decodes", false) }
 
 if let j = job(#"{"id":"j","state":"queued","title":"K","fraction":0,"queue_position":2}"#) {
@@ -958,6 +970,89 @@ do {
     check("the favourite item says what it will do",
           Playbar.favouriteAction(isFavourite: false) == ChapterActions.addFavourite
           && Playbar.favouriteAction(isFavourite: true) == ChapterActions.removeFavourite)
+}
+
+print("\n=== choosing a voice ===")
+
+func freshDefaults() -> UserDefaults { UserDefaults(suiteName: UUID().uuidString)! }
+do {
+    check("first time is Natural",
+          VoiceMemory(defaults: freshDefaults()).choice(for: .slovak, offered: [.natural, .quick]) == .natural)
+    let memory = VoiceMemory(defaults: freshDefaults())
+    memory.set(.expressive, for: .english)
+    check("remembered for English",
+          memory.choice(for: .english, offered: [.natural, .quick, .expressive]) == .expressive)
+    check("Slovak keeps its own", memory.choice(for: .slovak, offered: [.natural, .quick]) == .natural)
+    memory.set(.expressive, for: .slovak)
+    check("a voice not offered falls back to Natural",
+          memory.choice(for: .slovak, offered: [.natural, .quick]) == .natural)
+    memory.set(.quick, for: .english)
+    check("Quick is remembered", memory.choice(for: .english, offered: [.natural, .quick, .expressive]) == .quick)
+    check("the key is per language", memory.defaults.string(forKey: "voice.en") == "quick")
+
+    if case .estimate(let voice, let seconds, let measured, let reason, let id)? =
+        decode(#"{"event":"estimate","voice":"natural","work_seconds":16200,"measured":true,"reason":"measured","id":"r1"}"#) {
+        check("estimate decodes", voice == "natural" && seconds == 16200 && measured && reason == "measured" && id == "r1")
+    } else { check("estimate decodes", false) }
+    if case .estimate(_, _, let measured, let reason, let id)? =
+        decode(#"{"event":"estimate","voice":"quick","work_seconds":90.5,"measured":false,"reason":"not_installed"}"#) {
+        check("an estimate without an id still decodes", !measured && reason == "not_installed" && id == nil)
+    } else { check("estimate without id decodes", false) }
+
+    let statusJSON = #"{"event":"status","installed":["sk"],"ready":{"sk":true},"voices":{"sk":[{"voice":"natural","installed":false,"download_mb":3000},{"voice":"quick","installed":true,"download_mb":0}],"en":[{"voice":"natural","installed":false,"download_mb":353},{"voice":"quick","installed":true,"download_mb":63},{"voice":"expressive","installed":false,"download_mb":3000}]}}"#
+    if case .status(let status)? = decode(statusJSON) {
+        check("the Slovak voices come in the order sent", status.voices[.slovak]?.map(\.choice) == [.natural, .quick])
+        check("the English voices come in the order sent",
+              status.voices[.english]?.map(\.choice) == [.natural, .quick, .expressive])
+        check("installed and size decode",
+              status.voices[.english]?[0].installed == false && status.voices[.english]?[0].downloadMB == 353
+              && status.voices[.slovak]?[1].installed == true)
+    } else { check("status with voices decodes", false) }
+    if case .status(let status)? = decode(#"{"event":"status","installed":[],"ready":{}}"#) {
+        check("an older status has no voices", status.voices.isEmpty)
+    } else { check("older status decodes", false) }
+
+    check("clock time", Phrasing.readyAround(seconds: 16200, now: voiceNoon, calendar: .current) == "ready around 18:40")
+    check("past midnight says tomorrow",
+          Phrasing.readyAround(seconds: 11 * 3600, now: voiceNoon, calendar: .current) == "ready tomorrow around 1:10")
+    print("  humanise(16200) = \(Estimate.humanise(16200))")
+    check("Natural cost line",
+          voiceCostLines[0] == "This book: about 4 hours and 30 minutes · ready around 18:40")
+    check("not installed says the exact time comes later",
+          voiceCostLines[1] == "This book: about 4 hours and 30 minutes · ready around 18:40. Exact time after the download.")
+    check("a failed test is a plain guess", voiceCostLines[2] == "This book: about 10 minutes · ready around 14:20")
+    check("short work is said plainly",
+          VoiceChoice.quick.costLine(workSeconds: 20, measured: true, reason: "measured", now: voiceNoon, calendar: .current)
+          == "This book: less than a minute · ready around 14:10")
+    check("over an hour asks to leave the Mac on", VoiceText.needsPower(workSeconds: 3601))
+    check("an hour or less does not", !VoiceText.needsPower(workSeconds: 3600))
+    check("3 GB", Phrasing.size(megabytes: 3000) == "3 GB")
+    check("350 MB", Phrasing.size(megabytes: 353) == "350 MB")
+    check("60 MB", Phrasing.size(megabytes: 63) == "60 MB")
+    check("1.5 GB", Phrasing.size(megabytes: 1500) == "1.5 GB")
+    check("the Listen file", VoiceText.listenFile(.natural, .slovak) == "natural-sk")
+
+    MainActor.assumeIsolated {
+    let model = ConversionModel()
+    model.voiceMemory = VoiceMemory(defaults: freshDefaults())
+    model.receiveForTesting(decode(statusJSON)!)
+    model.spokenLanguage = .slovak
+    check("the model offers what the sidecar sent", model.offered == [.natural, .quick])
+    check("the model starts on Natural", model.voice == .natural)
+    check("Natural is not installed", model.offer(for: .natural)?.installed == false)
+    model.spokenLanguage = .english
+    check("English offers three", model.offered == [.natural, .quick, .expressive])
+    let est = #"{"event":"estimate","voice":"natural","work_seconds":100,"measured":true,"reason":"measured","id":"%@"}"#
+    model.receiveForTesting(decode(String(format: est, "stale"))!)
+    check("an answer to no request is ignored", model.estimates.isEmpty)
+    model.beginEstimatesForTesting(id: "r2")
+    model.receiveForTesting(decode(String(format: est, "r1"))!)
+    check("an answer to an older request is ignored", model.estimates.isEmpty)
+    model.receiveForTesting(decode(String(format: est, "r2"))!)
+    check("the latest answer is kept", model.estimates[.natural] == VoiceEstimate(seconds: 100, measured: true, reason: "measured"))
+    model.beginEstimatesForTesting(id: "r3")
+    check("a new request clears the old answers", model.estimates.isEmpty)
+    }
 }
 
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")

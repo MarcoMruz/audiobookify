@@ -82,12 +82,13 @@ enum JobPhrasing {
     /// milliseconds between two events its numbers can disagree with each
     /// other -- two books both claiming to be next. Numbering from the list
     /// being drawn cannot produce that.
-    static func status(_ job: ConversionJob, placeInLine line: Int? = nil) -> String {
+    static func status(_ job: ConversionJob, placeInLine line: Int? = nil,
+                       now: Date = .now, calendar: Calendar = .current) -> String {
         switch job.state {
         case .queued:    return placeInLine(line ?? job.queuePosition)
         case .reading:   return job.scanned
             ? "Reading the pages first, this book is scanned" : "Opening the book"
-        case .converting: return remaining(job)
+        case .converting: return remaining(job, now: now, calendar: calendar)
         case .saving:    return "Almost done"
         case .done:      return "Ready to listen to"
         case .cancelled: return "Stopped"
@@ -110,8 +111,9 @@ enum JobPhrasing {
         }
     }
 
-    private static func remaining(_ job: ConversionJob) -> String {
+    private static func remaining(_ job: ConversionJob, now: Date, calendar: Calendar) -> String {
         guard let seconds = job.secondsRemaining else { return "Starting" }
-        return ConversionModel.timeRemaining(seconds)
+        return ConversionModel.timeRemaining(seconds) + " · "
+            + Phrasing.readyAround(seconds: seconds, now: now, calendar: calendar)
     }
 }

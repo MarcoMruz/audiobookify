@@ -160,14 +160,81 @@ final class ConversionModel {
         selection = .book(book)
     }
 
-    var speed: ReadingSpeed = .normal
+    var speed: ReadingSpeed = .normal { didSet { refreshEstimates() } }
     var outputStyle: OutputStyle = .separateChapters
 
     /// Which voice reads the book. Detection sets this; the reader can correct
     /// it. A wrong language is not a small error - it reads the entire book in
     /// the wrong accent and mispronounces almost every word - and until now
     /// there was no way to fix it from the app.
-    var spokenLanguage: BookLanguage = .english
+    var spokenLanguage: BookLanguage = .english {
+        didSet {
+            reloadVoice()
+            refreshEstimates()
+        }
+    }
+
+    // MARK: - Voice
+
+    var voiceMemory = VoiceMemory(defaults: .standard)
+    /// What each language offers, Natural first, as the converter last said.
+    private(set) var offers: [BookLanguage: [VoiceChoice: VoiceOffer]] = [:]
+    private(set) var offerOrder: [BookLanguage: [VoiceChoice]] = [:]
+    private(set) var voice: VoiceChoice = .natural
+    /// The converter's answers for the latest request only.
+    private(set) var estimates: [VoiceChoice: VoiceEstimate] = [:]
+    @ObservationIgnored private var estimateID: String?
+    private var isChoosingVoice = false
+
+    var offered: [VoiceChoice] { offerOrder[spokenLanguage] ?? [] }
+    var offeredVoices: [VoiceOffer] { offered.compactMap { offers[spokenLanguage]?[$0] } }
+    func offer(for choice: VoiceChoice) -> VoiceOffer? { offers[spokenLanguage]?[choice] }
+
+    var naturalSteps: Int {
+        let stored = UserDefaults.standard.integer(forKey: "naturalSteps")
+        return stored > 0 ? stored : 16
+    }
+
+    func choose(_ choice: VoiceChoice) {
+        voice = choice
+        voiceMemory.set(choice, for: spokenLanguage)
+    }
+
+    func openVoiceSheet() {
+        isChoosingVoice = true
+        requestEstimates(id: UUID().uuidString)
+    }
+
+    func closeVoiceSheet() {
+        isChoosingVoice = false
+        estimateID = nil
+    }
+
+    /// Exists so answers can be routed without a running converter.
+    func beginEstimatesForTesting(id: String) {
+        estimates = [:]
+        estimateID = id
+    }
+
+    private func reloadVoice() {
+        voice = voiceMemory.choice(for: spokenLanguage, offered: offered)
+    }
+
+    private func refreshEstimates() {
+        guard isChoosingVoice else { return }
+        requestEstimates(id: UUID().uuidString)
+    }
+
+    private func requestEstimates(id: String) {
+        beginEstimatesForTesting(id: id)
+        guard let url = pendingBook else { return }
+        let language = spokenLanguage.rawValue, chapters = chosenChapters.sorted()
+        let speed = speed.rawValue, steps = naturalSteps
+        perform {
+            try await $0.estimate(url: url, language: language, chapters: chapters,
+                                  speed: speed, naturalSteps: steps, id: id)
+        }
+    }
 
     /// Set when a shareable file has been prepared; the view picks it up and
     /// opens the share sheet, then clears it.
@@ -184,7 +251,7 @@ final class ConversionModel {
     /// Which chapters are ticked. Everything is ticked when a book is opened,
     /// because converting the whole book is what almost everyone wants and
     /// starting from an empty list would make the common case the most work.
-    private(set) var chosenChapters: Set<Int> = []
+    private(set) var chosenChapters: Set<Int> = [] { didSet { refreshEstimates() } }
     private(set) var allChapters: [SidecarEvent.ChapterSummary] = []
 
     var canConvert: Bool { !chosenChapters.isEmpty }
@@ -300,10 +367,12 @@ final class ConversionModel {
         let single = outputStyle == .singleFile
         let language = spokenLanguage.rawValue
         let chapters = chosenChapters.sorted()
+        let voice = voice.rawValue, steps = naturalSteps
         perform {
             try await $0.convert(url: url, outputDirectory: destination,
                                  speed: speed, singleFile: single,
-                                 language: language, chapters: chapters)
+                                 language: language, chapters: chapters,
+                                 voice: voice, naturalSteps: steps)
         }
         // Queued, not blocking: hand the window straight back so another book
         // can be dropped in while this one converts.
@@ -460,6 +529,9 @@ final class ConversionModel {
 
         case .status(let status):
             voicesReady = status.ready.values.contains(true)
+            offerOrder = status.voices.mapValues { $0.map(\.choice) }
+            offers = status.voices.mapValues { Dictionary(uniqueKeysWithValues: $0.map { ($0.choice, $0) }) }
+            reloadVoice()
             if voicesReady {
                 if case .settingUp = screen { screen = .waitingForBook }
                 perform { try await $0.checkForUpdates() }
@@ -475,6 +547,10 @@ final class ConversionModel {
 
         case .prepared:
             break
+
+        case .estimate(let name, let seconds, let measured, let reason, let id):
+            guard let id, id == estimateID, let choice = VoiceChoice(rawValue: name) else { break }
+            estimates = estimates.merging([choice: VoiceEstimate(seconds: seconds, measured: measured, reason: reason)]) { _, new in new }
 
         case .parsed(let book):
             spokenLanguage = BookLanguage(code: book.language)
