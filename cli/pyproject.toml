@@ -27,4 +27,7 @@ packages = ["audiobookify"]
 
 [project.optional-dependencies]
 # Exact pins: newer torch/transformers segfault while loading OmniVoice on macOS (2026-10-02).
-natural = ["omnivoice==0.2.1", "torch==2.8.0", "torchaudio==2.8.0", "transformers==5.3.0"]
+# omnivoice also declares gradio, tensorboardx and webdataset (demo/training only). For a lean
+# venv (what the app bundles), install omnivoice with --no-deps, then the rest of this list.
+natural = ["omnivoice==0.2.1", "torch==2.8.0", "torchaudio==2.8.0", "transformers==5.3.0",
+           "accelerate", "librosa", "pydub"]

@@ -17,10 +17,10 @@ to justify itself.
 ```
 cli/         the converter: parsing, speech, audio. Python. All the real logic.
   audiobookify/
-  tests/                       442 tests
+  tests/                       525 tests
 app/         the Mac app: SwiftUI window around the converter (XcodeGen, uses the kit).
   Audiobookify/
-  Tests/main.swift             285 assertions
+  Tests/main.swift             387 passing checks
 kit/         AudiobookifyKit: the iPhone converter in Swift
   Sources/AudiobookifyKit/     Reading · Voice · Narration · Audio · Library · Conversion
   Sources/abk-convert/         the kit's converter as a command, for comparing with the Mac
@@ -84,6 +84,12 @@ cd cli && .venv/bin/python -m audiobookify.cli ../samples/slovak.epub --out out 
 
 Environment: `cd cli && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -e .`
 
+Natural/Expressive voices, lean (this venv is what the release bundles):
+`uv pip install --python .venv/bin/python --no-deps omnivoice==0.2.1` then
+`uv pip install --python .venv/bin/python torch==2.8.0 torchaudio==2.8.0 transformers==5.3.0 accelerate librosa pydub`.
+Never `-e ".[natural]"` for a release: it pulls omnivoice's gradio, tensorboardx and
+webdataset (demo/training only) into the app.
+
 ## Architecture
 
 The Swift app owns **no logic**. It draws screens and relays events. Everything
@@ -112,6 +118,12 @@ jobs.py       several conversions at once: the job board and worker pool
 library.py    the finished audiobooks: one folder each, with a manifest
 voices.py     download ahead of time (with byte progress), offline, updates
 synth.py      loads one voice, synthesises chunk by chunk
+voicechoice.py which engine reads each choice (Natural/Quick/Expressive) per language
+omni.py       OmniVoice: one shared model per process, cloned narrator per language
+kokoro.py     Kokoro (English Natural) via kokoro-onnx
+voiceprep.py  getting a voice onto the disk, and which ones are there
+timing.py     how long a book takes, measured on this Mac
+bookinfo.py   what the app shows about a book before converting
 audio.py      ffmpeg: loudnorm -> mono 64k MP3 / AAC, ffmetadata chapters
 estimate.py   progress fraction and honest time remaining
 sidecar.py    the JSON protocol the app talks to
@@ -127,8 +139,18 @@ Each of these cost real debugging time. **Do not re-derive them.**
 
 **Kokoro-82M has no Slovak voice.** The original plan specified it. Its
 `voices/` directory is English/Spanish/French/Hindi/Italian/Japanese/
-Portuguese/Chinese. The engine is Piper, and that is not revisitable without
-finding another Slovak voice — there is exactly one (`sk_SK-lili-medium`).
+Portuguese/Chinese. Piper's `sk_SK-lili-medium` is the only Slovak Piper voice.
+
+**Engines per choice and language** (`voicechoice.ENGINES`): Slovak Natural =
+OmniVoice, Slovak Quick = Piper; English Natural = Kokoro, English Quick =
+Piper, English Expressive = OmniVoice. Slovak has no Expressive. Natural is the
+first-time choice. OmniVoice books run one at a time (GPU); Piper and Kokoro
+keep two workers.
+
+**OmniVoice needs exact pins**: `omnivoice==0.2.1`, `torch==2.8.0`,
+`torchaudio==2.8.0`, `transformers==5.3.0`. Newer torch/transformers segfault
+while loading on macOS. Its weights are CC-BY-NC (non-commercial, which this
+project is). Anything that loads torch must run outside the command sandbox.
 
 **espeak-ng silently dies if its data path exceeds 160 bytes.** It does not
 error usefully: it falls back to a path compiled into the wheel on someone's CI
@@ -310,7 +332,7 @@ it twice duplicates onnxruntime and `xcodebuild` refuses to build.
 | Slovak OCR | 94.2% words (repaired), synthetic fixture |
 | Language detection | 9/10 adversarial, 3/3 real books |
 | Non-narrative text removed | 0.13% of Alice, 0.04% of Sherlock, 0% of the Slovak samples |
-| App bundle | 314 MB; DMG 128 MB |
+| App bundle | 1.1 GB (1174 MB); DMG 353 MB (2026-10-02, with torch) |
 
 Numbers in docs come from an actual run. If you change something that moves
 one, re-measure it — do not adjust the prose.

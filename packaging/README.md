@@ -7,8 +7,12 @@ SIGN_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./build-release.sh
 ./notarize.sh ../dist/Audiobookify.dmg # needs AC_KEYCHAIN_PROFILE
 ```
 
-Result: `dist/Audiobookify.dmg` — **128 MB**, containing a **313 MB** app that
-needs nothing installed on the target Mac.
+Result: `dist/Audiobookify.dmg` — **353 MB**, containing a **1.1 GB** app (1174 MB)
+that needs nothing installed on the target Mac. Measured 2026-10-02, with the
+Natural voice's engine (torch) inside; the voices themselves download on first use.
+
+The build leaves the app in `app/build-release/Build/Products/Release/`. To test it,
+`ditto` it to `dist/Audiobookify.app` and run it from there.
 
 The disk image holds **the app and an Applications shortcut, and nothing else**.
 No installer script, no readme. That is the pattern every Mac user already
@@ -39,7 +43,15 @@ Finder is precisely what tells macOS not to do that.
 | **piper-tts** | 1.7.0 | **GPL-3.0-or-later** | Speech synthesis. |
 | **espeak-ng** (inside the piper wheel) | bundled | **GPL-3.0-or-later** | Turns Slovak text into phonemes. |
 | **sk_SK-lili-medium** voice | — | model trained on a **CC0** dataset | The Slovak voice. Downloaded on first run, not bundled. |
-| **onnxruntime** | 1.29.0 | MIT | Runs the voice model. |
+| **onnxruntime** | 1.30.0 | MIT | Runs the Piper and Kokoro voice models. |
+| **kokoro-onnx** | 0.6.1 | MIT | English Natural voice. |
+| **Kokoro-82M** weights (`kokoro-v1.0.onnx`, `voices-v1.0.bin`) | v1.0 | Apache-2.0 | English Natural. Downloaded on first use (353 MB), not bundled. |
+| **espeakng-loader** | 0.2.4 | wheel declares none; carries espeak-ng (GPL-3.0-or-later) | Kokoro's phonemiser; data is read from the short-path copy. |
+| **omnivoice** | 0.2.1 | Apache-2.0 (code) | Slovak Natural and English Expressive. Installed `--no-deps`: its gradio, tensorboardx and webdataset are demo/training only. |
+| **OmniVoice** weights (`k2-fsa/OmniVoice`) | rev `c5fdb5c` | **CC-BY-NC** | Downloaded on first Natural Slovak or Expressive book (about 3 GB), not bundled. Non-commercial only, which this project is. |
+| **torch** / **torchaudio** | 2.8.0 / 2.8.0 | BSD-3-Clause / BSD-2-Clause | Runs OmniVoice on the GPU (MPS). Pinned: newer builds segfault while loading on macOS. |
+| **transformers** | 5.3.0 | Apache-2.0 | OmniVoice's model code. Pinned with torch. |
+| **accelerate** · **librosa** · **pydub** | 1.15.0 · 1.0.0 · 0.25.1 | Apache-2.0 · ISC · MIT | What OmniVoice inference imports. librosa brings numba/llvmlite (BSD), scipy and scikit-learn (BSD-3). |
 | **numpy** | 2.5.2 | BSD-3-Clause | Audio arrays. |
 | **lxml** | 6.1.2 | BSD-3-Clause | EPUB parsing. |
 | **pypdf** | 6.16.1 | BSD-3-Clause | PDF text extraction. |
@@ -132,7 +144,9 @@ Order is not negotiable. Signatures nest, so everything inside must be signed
 afterwards silently invalidates the outer signature.
 
 `sign.sh` walks the bundle deepest-first, signs each Mach-O individually, then
-signs the app. **85 Mach-O binaries** are signed this way.
+signs the app. **613 nested binaries** are signed this way (2026-10-02), including
+all 11 Mach-O files under `site-packages/torch` (8 `.so`/`.dylib` and 3 tools in
+`torch/bin`), each with the team identity and the hardened runtime.
 
 It deliberately does **not** use `codesign --deep` on the app. `--deep`
 re-signs nested code with the outer entitlements, which is wrong, and Apple's
@@ -145,7 +159,7 @@ notarised.
 
 ## Sending the build to someone else
 
-`build-dmg.sh` produces `dist/Audiobookify.dmg` (128 MB) containing exactly two
+`build-dmg.sh` produces `dist/Audiobookify.dmg` (353 MB) containing exactly two
 items:
 
 | Item | Why |
@@ -211,6 +225,9 @@ yet — worth knowing so a silent stall is not mistaken for a hang.
 | Bundled ffmpeg runs detached from Homebrew | ✅ 8.1.1, `libmp3lame` + `aac` present |
 | Nothing references `/opt/homebrew` or `/usr/local` | ✅ enforced by `bundle-ffmpeg.sh` |
 | Conversion using **only** the bundle | ✅ 23.8× realtime, valid M4B, Slovak chapter markers |
+| Natural/Expressive voices from the bundle under `env -i` (2026-10-02) | ✅ sk Natural, en Natural, en Expressive: MP3, 24000 Hz mono, −18.2 to −18.9 LUFS |
+| `estimate` from the bundle under `env -i` | ✅ every offered voice `measured: true` (sk 2, en 3) |
+| Bundle cannot import the dev tree | ✅ editable-install `.pth` stripped by `bundle-sidecar.sh` |
 | `codesign --verify --deep --strict` | ✅ passes |
 | Signature survives a real conversion | ✅ no "file added" |
 | DMG mounts, app inside verifies | ✅ |
@@ -231,8 +248,11 @@ yet — worth knowing so a silent stall is not mistaken for a hang.
    `app/Audiobookify/Audiobookify.entitlements`. Now that the real bundle layout
    exists and nested binaries are signed individually, turning it on and adding
    `com.apple.security.inherit` is a tractable next step.
-4. **313 MB is large.** `onnxruntime` (77 MB) and `piper` (46 MB, mostly
-   espeak data) dominate. Pruning unused onnxruntime providers would help.
+4. **1.1 GB is large.** Largest parts of `site-packages` (2026-10-02): `torch`
+   322 MB (after pruning `include/` and `share/`), `llvmlite` 124 MB (via
+   librosa → numba), `transformers` 98 MB, `onnxruntime` 79 MB, `scipy` 69 MB,
+   `piper` 46 MB, `sympy` 42 MB, `sklearn` 34 MB. Replacing OmniVoice's librosa
+   use would drop llvmlite, numba and scikit-learn.
 5. **Gatekeeper still blocks it on another Mac.** This is the notarisation gap,
    not an installer problem: an ad-hoc signature cannot pass Gatekeeper
    anywhere but the machine that built it. Until a Developer ID certificate

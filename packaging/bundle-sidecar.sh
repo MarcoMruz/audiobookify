@@ -28,8 +28,13 @@ cp -RL "$CLI/.venv/lib/python3.12/site-packages/." "$SITE/"
 rm -rf "$DEST/audiobookify"
 cp -R "$CLI/audiobookify" "$DEST/audiobookify"
 
+# The dev venv installs the converter editable; its .pth would point the bundle back at the repo.
+rm -rf "$SITE"/_editable_impl_audiobookify*.pth "$SITE"/__editable__*audiobookify* "$SITE"/audiobookify-*.dist-info
+
 echo "==> Pruning things a shipped app never needs"
 rm -rf "$SITE/PyObjCTest" "$SITE/pip" "$SITE/setuptools" "$SITE/pkg_resources"
+# Headers and CMake files for building torch extensions; inference never reads them.
+rm -rf "$SITE/torch/include" "$SITE/torch/share"
 find "$DEST" -name "__pycache__" -type d -prune -exec rm -rf {} + 2>/dev/null || true
 # A coding tool's session state (.omc) can sit beside the source; it is never shipped.
 find "$DEST" -name ".omc" -type d -prune -exec rm -rf {} + 2>/dev/null || true

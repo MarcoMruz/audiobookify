@@ -5,7 +5,8 @@ finds its .onnx.json alongside; `synthesize()` returns an iterable of
 `AudioChunk`, each carrying `.audio_float_array` and `.sample_rate`. espeak-ng
 phoneme data ships inside the wheel, so nothing is fetched at synthesis time.
 
-Piper replaced Kokoro because Kokoro has no Slovak voice.
+Piper replaced Kokoro because Kokoro has no Slovak voice; Kokoro is back for
+English Natural (kokoro.py).
 """
 
 from __future__ import annotations
