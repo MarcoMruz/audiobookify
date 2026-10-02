@@ -32,8 +32,10 @@ enum SidecarEvent: Decodable, Sendable {
         let ready: [String: Bool]
         /// What each language offers, Natural first. Older converters sent none.
         let voices: [BookLanguage: [VoiceOffer]]
+        /// Seconds of work per character measured on this Mac, keyed `natural-en`.
+        let paces: [String: Double]
 
-        private enum CodingKeys: String, CodingKey { case installed, ready, voices }
+        private enum CodingKeys: String, CodingKey { case installed, ready, voices, paces }
         private struct RawOffer: Decodable {
             let voice: String
             let installed: Bool
@@ -45,6 +47,7 @@ enum SidecarEvent: Decodable, Sendable {
             let container = try decoder.container(keyedBy: CodingKeys.self)
             installed = try container.decode([String].self, forKey: .installed)
             ready = try container.decode([String: Bool].self, forKey: .ready)
+            paces = try container.decodeIfPresent([String: Double].self, forKey: .paces) ?? [:]
             let raw = try container.decodeIfPresent([String: [RawOffer]].self, forKey: .voices) ?? [:]
             voices = Dictionary(uniqueKeysWithValues: raw.compactMap { code, offers in
                 BookLanguage(rawValue: code).map { language in

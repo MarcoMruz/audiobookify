@@ -254,3 +254,15 @@ def test_a_finished_natural_book_teaches_the_busy_estimate():
     total = sum(len(c.text) for c in chunk_text(BOOK.chapters[0].text, language="sk"))
     busy = {r["voice"]: r for r in run(gpu=_busy)}["natural"]
     assert busy["work_seconds"] == pytest.approx(total * 0.5)
+
+
+def test_the_paces_known_for_the_current_steps_are_listed_for_the_phone():
+    from audiobookify import timing
+    timing._forget_paces()
+    assert timing.known_paces(16) == {}
+    timing.remember_pace("natural", "en", 16, characters=1000, seconds=20)
+    timing.remember_pace("natural", "sk", 32, characters=1000, seconds=90)
+    timing.remember_pace("quick", "sk", 16, characters=1000, seconds=1)
+    assert timing.known_paces(16) == {"natural-en": 0.02, "quick-sk": 0.001}
+    timing._forget_paces()
+

@@ -35,6 +35,18 @@ struct VoiceOffer: Equatable, Sendable {
     let downloadMB: Int
 }
 
+/// The Mac's voices as the phone reads them: what is installed, and how fast it has measured each.
+enum MacVoicesReport {
+    static func make(_ status: SidecarEvent.Status) -> [String: MacVoice] {
+        Dictionary(uniqueKeysWithValues: status.voices.flatMap { language, offers in
+            offers.map { offer in
+                let key = "\(offer.choice.rawValue)-\(language.rawValue)"
+                return (key, MacVoice(installed: offer.installed, secondsPerCharacter: status.paces[key]))
+            }
+        })
+    }
+}
+
 /// The sidecar's answer for one voice and the book as chosen.
 struct VoiceEstimate: Equatable, Sendable {
     let seconds: Double

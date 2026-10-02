@@ -333,6 +333,8 @@ final class ConversionModel {
     /// Where each finished job's book ended up, by job id.
     @ObservationIgnored private var published: [String: [String]] = [:]
     @ObservationIgnored private var presence: MacPresence?
+    /// The latest status's voices, for the phone; kept for a presence that starts after it.
+    @ObservationIgnored private var macVoices: [String: MacVoice] = [:]
     @ObservationIgnored private var phoneRequests: PhoneRequests?
 
     /// Shown under the job's title on the job board.
@@ -447,6 +449,7 @@ final class ConversionModel {
         watcher.start()
         guard location.isCloud else { return }
         let presence = MacPresence()
+        presence.voices = macVoices
         presence.start()
         self.presence = presence
         let phone = PhoneRequests(library: location.folder, staging: destination,
@@ -461,10 +464,9 @@ final class ConversionModel {
         let destination = destination, steps = naturalSteps
         Task { [sidecar] in
             do {
-                // The phone's request names no voice: Quick, the phone's own, so it is ready as soon as the phone would have it.
                 try await sidecar.convert(url: book, outputDirectory: destination, speed: request.speed,
                                           singleFile: request.singleFile, language: request.language ?? "",
-                                          chapters: request.chapters, voice: VoiceChoice.quick.rawValue,
+                                          chapters: request.chapters, voice: request.readingVoice.rawValue,
                                           naturalSteps: steps, id: id)
             } catch {
                 await MainActor.run { self.phoneRequests?.letGo(id) }
@@ -574,6 +576,8 @@ final class ConversionModel {
             voicesReady = status.ready.values.contains(true)
             offerOrder = status.voices.mapValues { $0.map(\.choice) }
             offers = status.voices.mapValues { Dictionary(uniqueKeysWithValues: $0.map { ($0.choice, $0) }) }
+            macVoices = MacVoicesReport.make(status)
+            presence?.voices = macVoices
             reloadVoice()
             if voicesReady {
                 if case .settingUp = screen { screen = .waitingForBook }
@@ -594,6 +598,8 @@ final class ConversionModel {
         case .estimate(let name, let seconds, let measured, let reason, let id):
             guard let id, id == estimateID, let choice = VoiceChoice(rawValue: name) else { break }
             estimates = estimates.merging([choice: VoiceEstimate(seconds: seconds, measured: measured, reason: reason)]) { _, new in new }
+            // A measured time is a new pace the phone can use.
+            if measured { perform { try await $0.requestStatus() } }
 
         case .estimateError(let id):
             guard let id, id == estimateID else { break }
@@ -612,6 +618,7 @@ final class ConversionModel {
             case .done:
                 Notifier.announceFinished(title: job.title)
                 Task { await publish(job) }
+                perform { try await $0.requestStatus() }
             case .failed:
                 phoneRequests?.failed(job.id, message: job.error?.message ?? PlainError.converterUnavailable.message,
                                       suggestion: job.error?.suggestion ?? PlainError.converterUnavailable.suggestion)

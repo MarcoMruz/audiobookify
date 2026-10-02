@@ -100,6 +100,12 @@ def known_pace(choice: str, language: str, steps: int) -> float | None:
         return _PACES.get((choice, language, steps))
 
 
+def known_paces(steps: int) -> dict[str, float]:
+    """Every pace measured at these steps, as the phone keys them: ``natural-en``."""
+    with _PACES_LOCK:
+        return {f"{choice}-{language}": pace for (choice, language, at), pace in _PACES.items() if at == steps}
+
+
 def _forget_paces() -> None:
     with _PACES_LOCK:
         _PACES.clear()

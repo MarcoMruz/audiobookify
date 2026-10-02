@@ -7,6 +7,8 @@ import Foundation
 final class MacPresence {
     private let store: NSUbiquitousKeyValueStore
     private var timer: Timer?
+    /// Sent with every beat, so the phone offers only what this Mac has, with its own times.
+    var voices: [String: MacVoice] = [:] { didSet { beat() } }
 
     init(store: NSUbiquitousKeyValueStore = .default) { self.store = store }
 
@@ -19,6 +21,7 @@ final class MacPresence {
 
     private func beat() {
         store.set(Date().timeIntervalSince1970, forKey: HandOff.presenceKey)
+        store.set(MacVoices.encode(voices), forKey: MacVoices.key)
         store.synchronize()
     }
 }
