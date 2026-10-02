@@ -280,3 +280,32 @@ def test_a_voice_already_there_sends_no_extra_status(monkeypatch, tmp_path):
                         lambda self, *a, **k: StoppingSpeaker(lambda: self._board.cancel(job.id)))
     sidecar._run_job(job)
     assert _statuses(out) == []
+
+
+def _events(out):
+    return [json.loads(line) for line in out.getvalue().splitlines()]
+
+
+def test_an_estimate_that_cannot_read_the_book_never_becomes_a_screen_error(tmp_path):
+    out = io.StringIO()
+    sidecar = Sidecar(out=out, voice_dir=tmp_path / "voices", workers=1)
+    bad = tmp_path / "notes.txt"
+    bad.write_text("hello")
+    sidecar._run_estimate({"input": str(bad), "language": "sk", "id": "r9"}, sidecar._latest.begin())
+    events = _events(out)
+    assert [e["event"] for e in events] == ["estimate_error"]
+    assert events[0]["id"] == "r9" and events[0]["message"]
+
+
+def test_an_unexpected_estimate_failure_is_reported_to_the_cards(monkeypatch, tmp_path):
+    out = io.StringIO()
+    sidecar = Sidecar(out=out, voice_dir=tmp_path / "voices", workers=1)
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr("audiobookify.sidecar.request_estimates", broken)
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň.\n")
+    sidecar._run_estimate({"input": str(book), "id": "r1"}, sidecar._latest.begin())
+    assert [(e["event"], e["id"]) for e in _events(out)] == [("estimate_error", "r1")]

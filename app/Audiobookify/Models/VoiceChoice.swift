@@ -67,8 +67,9 @@ enum VoiceText {
     static let working = "Working out how long…"
     static let keepPowered = "Leave the Mac on and plugged in."
     static let exactAfterDownload = "Exact time after the download."
+    static let noEstimate = "The time couldn't be worked out."
 
-    static let all = [title, done, listen, cost, working, keepPowered, exactAfterDownload,
+    static let all = [title, done, listen, cost, working, keepPowered, exactAfterDownload, noEstimate,
                       "Voice", firstTime(megabytes: 3000)]
 
     static func firstTime(megabytes: Int) -> String {

@@ -1088,6 +1088,14 @@ do {
     check("the latest answer is kept", model.estimates[.natural] == VoiceEstimate(seconds: 100, measured: true, reason: "measured"))
     model.beginEstimatesForTesting(id: "r3")
     check("a new request clears the old answers", model.estimates.isEmpty)
+    model.receiveForTesting(decode(#"{"event":"estimate_error","id":"r2","message":"x"}"#)!)
+    check("a failure for an older request is ignored", !model.estimateFailed)
+    model.receiveForTesting(decode(#"{"event":"estimate_error","id":"r3","message":"x"}"#)!)
+    check("an estimate failure is kept for the cards", model.estimateFailed)
+    if case .problem = model.screen { check("an estimate failure never replaces her screen", false) }
+    else { check("an estimate failure never replaces her screen", true) }
+    model.beginEstimatesForTesting(id: "r4")
+    check("a new request clears the failure", !model.estimateFailed)
     }
 }
 

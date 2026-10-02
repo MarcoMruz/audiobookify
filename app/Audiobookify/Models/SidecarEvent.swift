@@ -23,6 +23,8 @@ enum SidecarEvent: Decodable, Sendable {
     case packaged(path: String)
     case updates(UpdateReport)
     case estimate(voice: String, workSeconds: Double, measured: Bool, reason: String, id: String?)
+    /// The time could not be worked out; shown on the voice cards, never as a screen.
+    case estimateError(id: String?)
     case unknown(name: String)
 
     struct Status: Decodable, Sendable, Equatable {
@@ -277,6 +279,8 @@ enum SidecarEvent: Decodable, Sendable {
                 measured: try container.decode(Bool.self, forKey: .measured),
                 reason: try container.decodeIfPresent(String.self, forKey: .reason) ?? "measured",
                 id: try container.decodeIfPresent(String.self, forKey: .id))
+        case "estimate_error":
+            self = .estimateError(id: try container.decodeIfPresent(String.self, forKey: .id))
         default:
             self = .unknown(name: name)
         }

@@ -299,11 +299,12 @@ class Sidecar:
                     lambda: self._latest.check(token), build_speaker=speaker_for,
                     gpu=gpu_if_free, installed=voice_installed):
                 self.emit("estimate", **result)
+        # Never a screen-level `error`: that would replace her confirm screen.
         except AudiobookError as error:
-            self._fail(error)
+            self.emit("estimate_error", id=request.get("id"), message=error.message)
         except Exception:  # noqa: BLE001 - a thread must never die silently
             traceback.print_exc(file=sys.stderr)
-            self.emit("error", message="Something went wrong working out the time.", suggestion="Please try again.")
+            self.emit("estimate_error", id=request.get("id"), message="The time couldn't be worked out.")
 
     def _run_job(self, job: Job) -> None:
         """One conversion, start to finish, on a worker thread."""

@@ -86,7 +86,9 @@ struct VoiceSheet: View {
     }
 
     private func costLine(_ choice: VoiceChoice) -> String {
-        guard let estimate = model.estimates[choice] else { return VoiceText.working }
+        guard let estimate = model.estimates[choice] else {
+            return model.estimateFailed ? VoiceText.noEstimate : VoiceText.working
+        }
         return choice.costLine(workSeconds: estimate.seconds, measured: estimate.measured,
                                reason: estimate.reason, now: .now, calendar: .current)
     }

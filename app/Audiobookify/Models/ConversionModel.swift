@@ -184,6 +184,8 @@ final class ConversionModel {
     /// The converter's answers for the latest request only.
     private(set) var estimates: [VoiceChoice: VoiceEstimate] = [:]
     @ObservationIgnored private var estimateID: String?
+    /// The latest request could not be answered; cards without a time say so.
+    private(set) var estimateFailed = false
     private var isChoosingVoice = false
 
     var offered: [VoiceChoice] { offerOrder[spokenLanguage] ?? [] }
@@ -213,6 +215,7 @@ final class ConversionModel {
     /// Exists so answers can be routed without a running converter.
     func beginEstimatesForTesting(id: String) {
         estimates = [:]
+        estimateFailed = false
         estimateID = id
     }
 
@@ -558,6 +561,10 @@ final class ConversionModel {
         case .estimate(let name, let seconds, let measured, let reason, let id):
             guard let id, id == estimateID, let choice = VoiceChoice(rawValue: name) else { break }
             estimates = estimates.merging([choice: VoiceEstimate(seconds: seconds, measured: measured, reason: reason)]) { _, new in new }
+
+        case .estimateError(let id):
+            guard let id, id == estimateID else { break }
+            estimateFailed = true
 
         case .parsed(let book):
             spokenLanguage = BookLanguage(code: book.language)
