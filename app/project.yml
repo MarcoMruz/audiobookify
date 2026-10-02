@@ -14,7 +14,9 @@ targets:
     sources:
       # .omc is a coding tool's session state, never part of the app.
       - path: Audiobookify
-        excludes: ["**/.omc/**"]
+        excludes: ["**/.omc/**", "Resources/Listen/**"]
+      - path: Audiobookify/Resources/Listen
+        type: folder
     dependencies: [{ package: AudiobookifyKit }]
     settings:
       base:
