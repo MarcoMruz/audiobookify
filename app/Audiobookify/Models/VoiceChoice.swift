@@ -93,9 +93,15 @@ extension Phrasing {
 
     static func readyAround(seconds: Double, now: Date, calendar: Calendar) -> String {
         let done = now.addingTimeInterval(seconds)
-        let parts = calendar.dateComponents([.hour, .minute], from: done)
+        let parts = calendar.dateComponents([.hour, .minute, .weekday], from: done)
         let clock = String(format: "%d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        return calendar.isDate(done, inSameDayAs: now) ? "ready around \(clock)" : "ready tomorrow around \(clock)"
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: done)).day ?? 0
+        switch days {
+        case ..<1: return "ready around \(clock)"
+        case 1: return "ready tomorrow around \(clock)"
+        default: return "ready on \(calendar.weekdaySymbols[(parts.weekday ?? 1) - 1])"
+        }
     }
 
     /// A download's size, coarse: tens of megabytes, or gigabytes to a tenth.

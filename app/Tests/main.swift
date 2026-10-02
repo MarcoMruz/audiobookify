@@ -1035,6 +1035,19 @@ do {
     check("clock time", Phrasing.readyAround(seconds: 16200, now: voiceNoon, calendar: .current) == "ready around 18:40")
     check("past midnight says tomorrow",
           Phrasing.readyAround(seconds: 11 * 3600, now: voiceNoon, calendar: .current) == "ready tomorrow around 1:10")
+    var englishCalendar = Calendar(identifier: .gregorian)
+    englishCalendar.locale = Locale(identifier: "en_US")
+    check("later today has only a clock",
+          Phrasing.readyAround(seconds: 3600, now: voiceNoon, calendar: englishCalendar) == "ready around 15:10")
+    check("tomorrow says tomorrow with a clock",
+          Phrasing.readyAround(seconds: 20 * 3600, now: voiceNoon, calendar: englishCalendar) == "ready tomorrow around 10:10")
+    check("three days away names the day, without a clock",
+          Phrasing.readyAround(seconds: 3 * 24 * 3600, now: voiceNoon, calendar: englishCalendar) == "ready on Monday")
+    var slovakCalendar = Calendar(identifier: .gregorian)
+    slovakCalendar.locale = Locale(identifier: "sk_SK")
+    check("the day is named in the calendar's language",
+          Phrasing.readyAround(seconds: 3 * 24 * 3600, now: voiceNoon, calendar: slovakCalendar)
+          == "ready on \(slovakCalendar.weekdaySymbols[1])")
     print("  humanise(16200) = \(Estimate.humanise(16200))")
     check("Natural cost line",
           voiceCostLines[0] == "This book: about 4 hours and 30 minutes · ready around 18:40")
