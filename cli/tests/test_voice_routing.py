@@ -128,3 +128,32 @@ def test_prepare_fetches_the_chosen_voices_and_says_which(monkeypatch, tmp_path)
     assert ("preparing", "natural", 1.0) in kinds
     assert kinds[-1] == ("prepared", "natural", None)
     assert [e for e in events if e["event"] == "status"][0]["voices"]["sk"][0]["voice"] == "natural"
+
+
+def test_a_book_cancelled_while_waiting_for_the_gpu_stops_at_once(monkeypatch, tmp_path):
+    import time
+
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta, ktorá sa číta nahlas.\n")
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = sidecar._board.add(source=str(book), output_dir=str(tmp_path / "out"),
+                             language="sk", voice="natural")
+    built = []
+    monkeypatch.setattr(Sidecar, "_speaker", lambda self, *a, **k: built.append(1))
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", lambda *a, **k: None)
+
+    synth.GPU.acquire()
+    try:
+        thread = threading.Thread(target=sidecar._run_job, args=(job,))
+        thread.start()
+        deadline = time.monotonic() + 5
+        while "Waiting" not in job.message and time.monotonic() < deadline:
+            time.sleep(0.02)
+        assert "Waiting for the other book" in job.message
+        sidecar._board.cancel(job.id)
+        thread.join(2)
+        assert not thread.is_alive(), "still waiting on the other book's GPU turn"
+        assert job.state == "cancelled" and built == []
+        assert not synth.GPU.acquire(blocking=False), "the other book still holds it"
+    finally:
+        synth.GPU.release()

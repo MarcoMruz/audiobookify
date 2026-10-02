@@ -5,6 +5,8 @@ Kept apart from the sidecar so the protocol file only routes.
 
 from __future__ import annotations
 
+import threading
+import time
 from pathlib import Path
 from typing import Callable
 
@@ -19,6 +21,24 @@ DOWNLOAD_MB = {OMNIVOICE: 3000, KOKORO: 353}
 PIPER_DOWNLOAD_MB = 63
 
 BytesFn = Callable[[int, int | None], None]
+
+
+#: Two books may ask for the same first-time download at once; one fetches it.
+_INSTALL_LOCK = threading.Lock()
+
+
+def throttled(callback: BytesFn, interval: float, clock=time.monotonic) -> BytesFn:
+    """Pass on at most one progress report per interval, and always the last."""
+    last: list[float | None] = [None]
+
+    def report(done: int, total: int | None) -> None:
+        now = clock()
+        if last[0] is not None and now - last[0] < interval and done != total:
+            return
+        last[0] = now
+        callback(done, total)
+
+    return report
 
 
 def voice_installed(choice: str, language: str, voice_dir: Path) -> bool:
@@ -37,13 +57,16 @@ def ensure_engine(choice: str, language: str, voice_dir: Path, allow_download: b
         return
     if not allow_download:
         raise VoiceMissingError()
-    engine = engine_for(choice, language)
-    if engine == OMNIVOICE:
-        install_omni(voice_dir, on_bytes)
-    elif engine == KOKORO:
-        install_kokoro(voice_dir, on_bytes)
-    else:
-        ensure_voice(voice_for_language(language), voice_dir, on_bytes=on_bytes)
+    with _INSTALL_LOCK:
+        if voice_installed(choice, language, voice_dir):
+            return
+        engine = engine_for(choice, language)
+        if engine == OMNIVOICE:
+            install_omni(voice_dir, on_bytes)
+        elif engine == KOKORO:
+            install_kokoro(voice_dir, on_bytes)
+        else:
+            ensure_voice(voice_for_language(language), voice_dir, on_bytes=on_bytes)
 
 
 def voices_status(voice_dir: Path, languages=("sk", "en")) -> dict[str, list[dict]]:

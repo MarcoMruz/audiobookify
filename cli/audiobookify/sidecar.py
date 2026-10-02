@@ -32,6 +32,7 @@ from typing import Any
 from .audio import ChapterAudio, build_m4b, encode_mp3, write_wav
 from .audio import FfmpegError, zip_files
 from .book import Book, select_chapters
+from .bookinfo import describe_book
 from .chunking import Chunk, chunk_text
 from .epub import extract_epub
 from .errors import AudiobookError, UnsupportedFileError
@@ -44,9 +45,10 @@ from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .pdf import extract_pdf
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
-from .voicechoice import DEFAULT_CHOICE, resolve_choice, resolve_steps
-from .voiceprep import ensure_engine, voice_installed, voices_status
-from .voices import (VOICE_DIR, check_for_updates, ensure_voice, is_installed,
+from .voicechoice import DEFAULT_CHOICE, QUICK, resolve_choice, resolve_steps
+from .voiceprep import (ensure_engine, throttled, voice_installed,
+                         voices_status)
+from .voices import (VOICE_DIR, check_for_updates, is_installed,
                      list_installed, voice_for_language)
 
 SUPPORTED_SUFFIXES = (".epub", ".pdf", *MARKDOWN_SUFFIXES)
@@ -191,51 +193,26 @@ class Sidecar:
         )
 
     def _prepare(self, request: dict) -> None:
-        for wanted in request.get("voices") or []:
-            language = normalise_code(wanted.get("language") or "") or "en"
-            choice = resolve_choice(wanted.get("voice"), language)
+        wanted = [(normalise_code(item.get("language") or "") or "en", item.get("voice"))
+                  for item in request.get("voices") or []]
+        if request.get("languages") or not wanted:
+            wanted += [(normalise_code(code) or code, QUICK)
+                       for code in request.get("languages") or ["sk", "en"]]
+        for language, voice in wanted:
+            choice = resolve_choice(voice, language)
             if not voice_installed(choice, language, self._voice_dir):
                 self._prepare_voice(language, choice)
-        languages = (request.get("languages")
-                     or ([] if request.get("voices") else ["sk", "en"]))
-        for language in languages:
-            code = normalise_code(language) or language
-            name = voice_for_language(code)
-            if is_installed(name, self._voice_dir):
-                continue
-            self.emit("preparing", language=code)
-
-            last = [0.0]
-
-            def report(downloaded: int, total: int | None) -> None:
-                # Throttled: the reader gains nothing from more than a few
-                # updates a second, and each one is a line of JSON.
-                now = time.monotonic()
-                if now - last[0] < PROGRESS_INTERVAL and downloaded != total:
-                    return
-                last[0] = now
-                self.emit("preparing", language=code,
-                          downloaded_bytes=downloaded, total_bytes=total,
-                          fraction=round(downloaded / total, 4) if total else None)
-
-            ensure_voice(name, self._voice_dir, on_bytes=report)
-            self.emit("prepared", language=code)
         self._status(request)
 
     def _prepare_voice(self, language: str, choice: str) -> None:
-        last = [0.0]
-
         def report(downloaded: int, total: int | None) -> None:
-            now = time.monotonic()
-            if now - last[0] < PROGRESS_INTERVAL and downloaded != total:
-                return
-            last[0] = now
             self.emit("preparing", language=language, voice=choice,
                       downloaded_bytes=downloaded, total_bytes=total,
                       fraction=round(downloaded / total, 4) if total else None)
 
         self.emit("preparing", language=language, voice=choice)
-        ensure_engine(choice, language, self._voice_dir, True, report)
+        ensure_engine(choice, language, self._voice_dir, True,
+                      throttled(report, PROGRESS_INTERVAL))
         self.emit("prepared", language=language, voice=choice)
 
     def _check_updates(self, _request: dict) -> None:
@@ -287,7 +264,7 @@ class Sidecar:
 
     def _inspect(self, request: dict) -> None:
         book = self._parse(request["input"])
-        self.emit("parsed", **_describe(book))
+        self.emit("parsed", **describe_book(book))
 
     def _convert(self, request: dict) -> None:
         """Queue a conversion and return at once.
@@ -345,7 +322,8 @@ class Sidecar:
             def waiting() -> None:
                 self._board.update(job.id, message="Waiting for the other book to finish")
 
-            with gpu_turn(choice, book.language, on_wait=waiting):
+            with gpu_turn(choice, book.language, on_wait=waiting,
+                          check=lambda: self._raise_if_cancelled(job)):
                 speaker = self._speaker(book.language, choice, job.natural_steps)
                 rendered = self._synthesise(job, chapters, speaker, job.speed,
                                             total_characters, started, work_dir,
@@ -421,17 +399,12 @@ class Sidecar:
         return extract_pdf(str(path), on_ocr_page=on_ocr_page)
 
     def _ensure_voice(self, job: Job, choice: str, language: str) -> None:
-        last = [0.0]
-
         def report(downloaded: int, total: int | None) -> None:
-            now = time.monotonic()
-            if now - last[0] < PROGRESS_INTERVAL and downloaded != total:
-                return
-            last[0] = now
             percent = f", {int(downloaded / total * 100)}%" if total else ""
             self._board.update(job.id, message=f"Getting the voice ready{percent}")
 
-        ensure_engine(choice, language, self._voice_dir, job.allow_download, report)
+        ensure_engine(choice, language, self._voice_dir, job.allow_download,
+                      throttled(report, PROGRESS_INTERVAL))
 
     def _speaker(self, language: str, choice: str, steps: int):
         """One voice per worker thread, cached for the life of that thread."""
@@ -531,35 +504,6 @@ class Sidecar:
             total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre)
 
         return [folder, *written]
-
-#: Rough spoken length, for showing "about 12 minutes" beside a chapter before
-#: anything has been synthesised. Five characters per word is the usual English
-#: and Slovak average; 173 wpm is this app's own measured pace at normal speed.
-CHARACTERS_PER_WORD = 5.0
-WORDS_PER_MINUTE = 173.0
-
-
-def estimated_seconds(characters: int) -> float:
-    return characters / CHARACTERS_PER_WORD / WORDS_PER_MINUTE * 60.0
-
-
-def _describe(book: Book) -> dict:
-    return {
-        "title": book.title,
-        "author": book.author,
-        "chapters": len(book.chapters),
-        "chapter_list": [
-            {"index": index, "title": chapter.title,
-             "characters": len(chapter.text),
-             "estimated_seconds": round(estimated_seconds(len(chapter.text)), 1)}
-            for index, chapter in enumerate(book.chapters)
-        ],
-        "characters": book.total_characters,
-        "language": book.language,
-        "scanned": book.was_scanned,
-        "has_cover": book.cover is not None,
-    }
-
 
 def _unique_folder(parent: Path, name: str) -> Path:
     """Never overwrite an audiobook that is already there."""

@@ -225,16 +225,25 @@ def speaker_for(language: str, choice: str, directory: Path, allow_download: boo
 
 
 @contextmanager
-def gpu_turn(choice: str, language: str, on_wait: Callable[[], None] | None = None):
-    """Hold the GPU for a book that needs it; other books pass straight through."""
+def gpu_turn(choice: str, language: str, on_wait: Callable[[], None] | None = None,
+             check: Callable[[], None] | None = None, poll: float = 0.5):
+    """Hold the GPU for a book that needs it; other books pass straight through.
+
+    `check` raises to give up (a cancelled book); it runs between tries while
+    waiting and again once the turn is ours.
+    """
     if not uses_gpu(choice, language):
         yield
         return
     if not GPU.acquire(blocking=False):
         if on_wait:
             on_wait()
-        GPU.acquire()
+        while not GPU.acquire(timeout=poll):
+            if check:
+                check()
     try:
+        if check:
+            check()
         yield
     finally:
         GPU.release()

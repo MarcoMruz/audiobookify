@@ -40,3 +40,37 @@ def test_a_missing_voice_is_installed_by_its_own_engine(monkeypatch, tmp_path):
     voiceprep.ensure_engine("natural", "en", tmp_path, True)
     voiceprep.ensure_engine("quick", "sk", tmp_path, True)
     assert made == ["omni", "kokoro", "sk_SK-lili-medium"]
+
+
+def test_two_books_asking_for_the_same_download_fetch_it_once(monkeypatch, tmp_path):
+    import threading
+    import time
+
+    installs = []
+
+    def slow_install(directory, on_bytes):
+        installs.append(1)
+        time.sleep(0.2)
+        (directory / "omnivoice").mkdir()
+        (directory / "omnivoice" / ".complete").write_text("x")
+
+    monkeypatch.setattr(voiceprep, "install_omni", slow_install)
+    threads = [threading.Thread(target=voiceprep.ensure_engine,
+                                args=("natural", "sk", tmp_path, True)) for _ in range(2)]
+    [t.start() for t in threads]
+    [t.join() for t in threads]
+    assert installs == [1]
+
+
+def test_throttled_drops_reports_inside_the_interval_but_never_the_last():
+    now = [0.0]
+    seen = []
+    report = voiceprep.throttled(lambda done, total: seen.append(done), 1.0, clock=lambda: now[0])
+    report(1, 10)
+    now[0] = 0.5
+    report(2, 10)
+    now[0] = 1.2
+    report(3, 10)
+    now[0] = 1.3
+    report(10, 10)
+    assert seen == [1, 3, 10]

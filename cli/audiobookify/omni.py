@@ -6,6 +6,7 @@ Loaded only for books that use it, so Quick never pays for torch's import.
 from __future__ import annotations
 
 import json
+import threading
 import urllib.request
 from pathlib import Path
 from typing import Callable
@@ -89,8 +90,49 @@ def _load_model(directory: Path):
     return OmniVoice.from_pretrained(str(directory), device_map="cpu", dtype=torch.float32)
 
 
+#: One 3 GB model per process, however many books and languages use it.
+_LOCK = threading.Lock()
+_MODELS: dict[str, object] = {}
+_PROMPTS: dict[tuple[str, str], object] = {}
+
+
+def _reset_shared() -> None:
+    with _LOCK:
+        _MODELS.clear()
+        _PROMPTS.clear()
+
+
+def _shared(directory: Path, language: str, load_model):
+    """The loaded model and this language's narrator, each made once."""
+    key = str(directory)
+    with _LOCK:
+        if key not in _MODELS:
+            _MODELS[key] = load_model(directory)
+        model = _MODELS[key]
+        if (key, language) not in _PROMPTS:
+            rate = int(model.sampling_rate)
+            reference = _reference(model, directory, language, rate)
+            _PROMPTS[(key, language)] = model.create_voice_clone_prompt(
+                ref_audio=(reference, rate), ref_text=REFERENCE_TEXT[language])
+        return model, _PROMPTS[(key, language)]
+
+
+def _reference(model, directory: Path, language: str, rate: int):
+    import soundfile as sf
+
+    path = directory / f"reference-{language}.wav"
+    if path.exists():
+        audio, _rate = sf.read(str(path), dtype="float32")
+        return _as_tensor(audio)
+    _seed(SEED)
+    audio = model.generate(text=REFERENCE_TEXT[language], language=language,
+                           instruct=DESIGN[language], num_step=DESIGN_STEPS)[0]
+    sf.write(str(path), _flat(audio), rate)
+    return _as_tensor(audio)
+
+
 class OmniSpeaker:
-    """OmniVoice reading as one narrator per language."""
+    """A language and a step count, viewed onto the one shared model."""
 
     def __init__(self, language: str, voice_dir: Path, steps: int, load_model=_load_model) -> None:
         if not is_omni_installed(voice_dir):
@@ -98,24 +140,8 @@ class OmniSpeaker:
         self.language = language if language in REFERENCE_TEXT else "en"
         self.name = f"natural-{self.language}"
         self.steps = resolve_steps(steps)
-        self._model = load_model(omni_dir(voice_dir))
+        self._model, self._prompt = _shared(omni_dir(voice_dir), self.language, load_model)
         self.sample_rate = int(self._model.sampling_rate)
-        reference = self._reference(omni_dir(voice_dir))
-        self._prompt = self._model.create_voice_clone_prompt(
-            ref_audio=(reference, self.sample_rate), ref_text=REFERENCE_TEXT[self.language])
-
-    def _reference(self, directory: Path):
-        import soundfile as sf
-
-        path = directory / f"reference-{self.language}.wav"
-        if path.exists():
-            audio, _rate = sf.read(str(path), dtype="float32")
-            return _as_tensor(audio)
-        _seed(SEED)
-        audio = self._model.generate(text=REFERENCE_TEXT[self.language], language=self.language,
-                                     instruct=DESIGN[self.language], num_step=DESIGN_STEPS)[0]
-        sf.write(str(path), _flat(audio), self.sample_rate)
-        return _as_tensor(audio)
 
     def say(self, text: str, speed_preset: str) -> np.ndarray:
         audio = self._model.generate(text=text, language=self.language,
