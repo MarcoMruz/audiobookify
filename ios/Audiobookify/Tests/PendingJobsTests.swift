@@ -42,5 +42,6 @@ final class PendingJobsTests: XCTestCase {
             .write(to: folder.appendingPathComponent("job.json"))
         XCTAssertEqual(PendingJobs.restore(from: queue).first?.job.file, "k.md", "an old file still restores")
         XCTAssertNil(PendingJobs.restore(from: queue).first?.job.handOffID)
+        XCTAssertNil(PendingJobs.restore(from: queue).first?.job.voice, "an old job is Quick")
     }
 }

@@ -33,6 +33,7 @@ public final class ConversionQueue {
     private var task: Task<Void, Never>?
     private var runningID: UUID?
     private var pausing: UUID?
+    private var waitingForMac: Set<UUID> = []
 
     public init(run: @escaping Run) { self.run = run }
 
@@ -58,7 +59,15 @@ public final class ConversionQueue {
 
     public func macProgress(_ id: UUID, fraction: Double?) {
         guard isOnMac(id) else { return }
+        waitingForMac.remove(id)
         update(id, .onMac(fraction))
+    }
+
+    /// The Mac went away with a book only it can make: it waits for the Mac, never made here.
+    public func macWaiting(_ id: UUID) {
+        guard isOnMac(id), !waitingForMac.contains(id) else { return }
+        waitingForMac.insert(id)
+        update(id, .onMac(nil))
     }
 
     public func macFinished(_ id: UUID, folder: URL) { endOnMac(id, .done(folder)) }
@@ -130,7 +139,7 @@ public final class ConversionQueue {
         case .waiting: return Wording.waiting(position: (waiting.firstIndex(of: job) ?? 0) + 1)
         case .converting(let progress?): return Wording.progress(message: progress.message, secondsRemaining: progress.secondsRemaining)
         case .converting(nil): return Wording.starting
-        case .onMac(let fraction): return Wording.onMac(fraction: fraction)
+        case .onMac(let fraction): return waitingForMac.contains(job.id) ? Wording.waitingForMac : Wording.onMac(fraction: fraction)
         case .done: return Wording.readyToListen
         case .failed(let message, _): return message
         case .stopped: return Wording.stopped

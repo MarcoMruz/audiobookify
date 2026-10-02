@@ -10,6 +10,8 @@ struct PendingJob: Codable, Equatable {
     let singleFile: Bool
     /// Set while her Mac is making the book; a relaunch follows the Mac instead of making it here.
     var handOffID: String? = nil
+    /// Missing in jobs from before the phone had voices: those are Quick.
+    var voice: String? = nil
 }
 
 enum PendingJobs {
@@ -25,7 +27,8 @@ enum PendingJobs {
         let source = folder.appendingPathComponent(draft.source.lastPathComponent)
         try fm.moveItem(at: draft.source, to: source)
         let job = PendingJob(file: source.lastPathComponent, chapters: draft.chosen.sorted(), language: draft.language,
-                             speed: draft.speed.rawValue, singleFile: draft.output.isSingleFile, handOffID: handOffID)
+                             speed: draft.speed.rawValue, singleFile: draft.output.isSingleFile, handOffID: handOffID,
+                             voice: draft.voice.rawValue)
         try JSONEncoder().encode(job).write(to: folder.appendingPathComponent("job.json"))
         try? fm.removeItem(at: draft.source.deletingLastPathComponent())
         return source

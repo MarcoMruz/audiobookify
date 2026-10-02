@@ -272,6 +272,69 @@ final class AppModelHandOffTests: XCTestCase {
         await tick(s, to: 600 + 179 + 180)
         XCTAssertEqual(s.recorder.requests.count, 1, "the Mac went away: the phone makes it")
     }
+
+    // Voices
+    private func handedOverInNatural(_ s: Setup) async throws -> (UUID, URL) {
+        macSeen = 1_000_000 - 30
+        await s.model.open(markdown)
+        s.model.chooseVoice(.natural)
+        await s.model.make()
+        await settle()
+        macSeen = nil
+        let (job, following) = try XCTUnwrap(s.model.handOffs.first)
+        return (job, HandOff.folder(for: following.id, in: s.library))
+    }
+
+    func testTheRequestCarriesHerVoice() async throws {
+        let s = rig()
+        let (_, folder) = try await handedOverInNatural(s)
+        XCTAssertEqual(HandOff.read(HandOffRequest.self, named: HandOff.requestFile, in: folder)?.voice, "natural")
+    }
+
+    func testABookInAMacVoiceWaitsForTheMac() async throws {
+        let s = rig()
+        let (_, folder) = try await handedOverInNatural(s)
+        await tick(s, to: 600)
+        XCTAssertEqual(s.recorder.requests.count, 0, "never made on the phone in another voice")
+        XCTAssertEqual(s.model.queue.status(of: s.model.queue.jobs[0]), Wording.waitingForMac)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.path), "the request stays for the Mac")
+        try claim(folder, at: clock.timeIntervalSince1970, fraction: 0.3, s)
+        XCTAssertEqual(s.model.queue.status(of: s.model.queue.jobs[0]), "Being made on your Mac · 30 %")
+    }
+
+    func testABookInAMacVoiceTheMacGaveBackFailsPlainly() async throws {
+        let s = rig()
+        let (_, folder) = try await handedOverInNatural(s)
+        try HandOff.write(HandOffReturn(at: 1), named: HandOff.returnedFile, in: folder)
+        s.requests.refresh()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0)
+        XCTAssertEqual(s.model.queue.jobs.first?.state,
+                       .failed(message: Wording.macCouldNotMake, suggestion: Wording.macCouldNotMakeSuggestion))
+    }
+
+    func testARelaunchKeepsTheVoiceOfABookOnTheMac() async throws {
+        let first = rig()
+        _ = try await handedOverInNatural(first)
+        let again = rig(paths: first.paths)
+        await again.model.restored()
+        await settle()
+        let job = try XCTUnwrap(again.model.queue.jobs.first)
+        XCTAssertEqual(again.model.queue.request(of: job.id)?.voice, .natural)
+    }
+
+    func testWhenICloudRefusesABookInAMacVoiceItIsNotMadeInAnother() async throws {
+        let blocked = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try Data().write(to: blocked)
+        let s = rig(library: blocked)
+        await s.model.open(markdown)
+        s.model.chooseVoice(.natural)
+        await s.model.make()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0)
+        XCTAssertEqual(s.model.queue.jobs.first?.state,
+                       .failed(message: Wording.macCouldNotMake, suggestion: Wording.macCouldNotMakeSuggestion))
+    }
 }
 
 extension Sequence {

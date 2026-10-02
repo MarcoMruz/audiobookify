@@ -188,7 +188,8 @@ final class AppModel {
             guard let book else { try? FileManager.default.removeItem(at: source.deletingLastPathComponent()); return }
             let request = ConversionRequest(book: book, chapters: job.chapters, language: job.language,
                                             speed: SpeedPreset(rawValue: job.speed) ?? .normal,
-                                            singleFile: job.singleFile, source: source)
+                                            singleFile: job.singleFile, source: source,
+                                            voice: job.voice.flatMap(ReadingVoice.init(rawValue:)) ?? .quick)
             if let id = job.handOffID { follow(queue.addOnMac(request), id: id) } else { queue.add(request) }
         }
         followMac()
@@ -397,14 +398,19 @@ final class AppModel {
             do {
                 try HandOff.send(HandOffRequest(id: id, file: source.lastPathComponent, chapters: request.chapters,
                                                 language: request.language, speed: request.speed.rawValue,
-                                                singleFile: request.singleFile, requestedAt: now().timeIntervalSince1970),
+                                                singleFile: request.singleFile, requestedAt: now().timeIntervalSince1970,
+                                                voice: request.voice.rawValue),
                                  book: source, into: location.folder)
                 follow(queue.addOnMac(request), id: id)
             } catch {
-                // iCloud refused the folder: made here, as if the Mac were away.
+                // iCloud refused the folder: made here, as if the Mac were away; a voice only the Mac has cannot be.
                 PendingJobs.forgetHandOff(source: source)
                 let job = queue.addOnMac(request)
-                Task { await makeHere(job) }
+                if request.voice.isMacOnly {
+                    queue.macFailed(job, message: Wording.macCouldNotMake, suggestion: Wording.macCouldNotMakeSuggestion)
+                } else {
+                    Task { await makeHere(job) }
+                }
             }
         } catch {
             problem = Problem(error)
@@ -435,11 +441,11 @@ final class AppModel {
             handOffs[job]?.lastHeard = heard
             let listed = library.first { $0.stableID == following.id }
             apply(HandOff.status(snapshot, bookListed: listed != nil, lastHeard: heard, macThere: macThere, now: now()),
-                  to: job, id: following.id, listed: listed)
+                  to: job, id: following.id, listed: listed, returned: snapshot.returned)
         }
     }
 
-    private func apply(_ status: HandOffStatus, to job: UUID, id: String, listed: LibraryBook?) {
+    private func apply(_ status: HandOffStatus, to job: UUID, id: String, listed: LibraryBook?, returned: Bool) {
         switch status {
         case .sent, .finishing: break
         case .making(let fraction): queue.macProgress(job, fraction: fraction)
@@ -450,6 +456,12 @@ final class AppModel {
             handOffs[job] = nil
             HandOff.remove(HandOff.folder(for: id, in: location.folder))
             queue.macFailed(job, message: message, suggestion: suggestion)
+        case .takeBack where queue.request(of: job)?.voice.isMacOnly == true:
+            // Only the Mac has this voice: the book waits for it, unless the Mac gave it back.
+            guard returned else { queue.macWaiting(job); return }
+            handOffs[job] = nil
+            HandOff.remove(HandOff.folder(for: id, in: location.folder))
+            queue.macFailed(job, message: Wording.macCouldNotMake, suggestion: Wording.macCouldNotMakeSuggestion)
         case .takeBack:
             backgroundLog.info("taking a book back from the Mac")
             handOffs[job] = nil
