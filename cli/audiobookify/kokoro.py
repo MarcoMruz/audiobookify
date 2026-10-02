@@ -15,6 +15,8 @@ from .voices import _download_file
 RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
 #: fp32, not int8: int8 measured 0.42 against fp32's 0.19 on an M5 CPU (2026-10-02).
 KOKORO_FILES = {name: RELEASE + name for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin")}
+#: Bytes of the pinned release files (measured 2026-10-02), so progress knows its total up front.
+KOKORO_SIZES = {"kokoro-v1.0.onnx": 325532387, "voices-v1.0.bin": 28214398}
 VOICE = "af_heart"
 THREADS = 4
 
@@ -31,20 +33,18 @@ def install_kokoro(voice_dir: Path, on_bytes: Callable[[int, int], None] | None 
                    download=_download_file) -> Path:
     target = kokoro_dir(voice_dir)
     target.mkdir(parents=True, exist_ok=True)  # _download_file does not create folders
-    done_before = 0
-    for name, url in KOKORO_FILES.items():
-        if (target / name).exists():
-            continue
-        offset = done_before
-        last = [0]
-
-        def report(done: int, total: int | None, offset=offset, last=last) -> None:
-            last[0] = done
+    missing = [name for name in KOKORO_FILES if not (target / name).exists()]
+    total = sum(KOKORO_SIZES[name] for name in missing)
+    offset = 0
+    for name in missing:
+        def report(done: int, _file_total: int | None, offset=offset) -> None:
             if on_bytes:
-                on_bytes(offset + done, offset + (total or done))
+                on_bytes(offset + done, total)
 
-        download(url, target / name, report)
-        done_before = offset + last[0]
+        download(KOKORO_FILES[name], target / name, report)
+        offset += KOKORO_SIZES[name]
+        if on_bytes:
+            on_bytes(offset, total)
     return target
 
 
