@@ -45,7 +45,7 @@ from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .pdf import extract_pdf
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
-from .timing import estimate_book
+from .timing import Latest, request_estimates
 from .voicechoice import DEFAULT_CHOICE, QUICK, resolve_choice, resolve_steps
 from .voiceprep import (ensure_engine, throttled, voice_installed,
                          voices_status)
@@ -73,6 +73,7 @@ class Sidecar:
         # running in parallel buys. The cost is one copy of the voice per
         # worker, roughly 400 MB each.
         self._local = threading.local()
+        self._latest = Latest()
         self._board = JobBoard(on_change=self._announce_job)
         self._runner = JobRunner(self._board, self._run_job,
                                  workers=workers if workers is not None
@@ -289,17 +290,15 @@ class Sidecar:
         self._runner.submit(job)
 
     def _estimate(self, request: dict) -> None:  # on a thread: model loads take seconds
-        threading.Thread(target=self._run_estimate, args=(request,), daemon=True).start()
+        threading.Thread(target=self._run_estimate, args=(request, self._latest.begin()),
+                         daemon=True).start()
 
-    def _run_estimate(self, request: dict) -> None:
+    def _run_estimate(self, request: dict, token: int) -> None:
         try:
-            book = self._parse(request["input"])
-            for result in estimate_book(
-                    book, normalise_code(request.get("language") or "") or book.language,
-                    request.get("chapters"), request.get("speed") or DEFAULT_SPEED,
-                    resolve_steps(request.get("natural_steps")), self._voice_dir,
-                    build_speaker=speaker_for, gpu=gpu_turn, installed=voice_installed,
-                    voices=request.get("voices")):
+            for result in request_estimates(
+                    self._parse(request["input"]), request, self._voice_dir,
+                    lambda: self._latest.check(token), build_speaker=speaker_for,
+                    gpu=gpu_turn, installed=voice_installed):
                 self.emit("estimate", **result)
         except AudiobookError as error:
             self._fail(error)

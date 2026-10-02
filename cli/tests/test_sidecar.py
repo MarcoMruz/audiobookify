@@ -512,3 +512,10 @@ def test_estimate_times_the_installed_quick_voice(sidecar_with_voices, tmp_path)
     event = sidecar_with_voices.read_event()
     assert event["event"] == "estimate" and event["voice"] == "quick"
     assert event["measured"] is True and event["work_seconds"] > 0
+
+
+def test_estimate_events_echo_the_request_id(sidecar, tmp_path):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n" * 5)
+    sidecar.send(command="estimate", input=str(book), language="sk", id="req-7")
+    assert [e["id"] for e in _estimates(sidecar, 2).values()] == ["req-7", "req-7"]

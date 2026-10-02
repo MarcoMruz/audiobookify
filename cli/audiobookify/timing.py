@@ -3,7 +3,10 @@
 from __future__ import annotations
 
 import subprocess
+import sys
+import threading
 import time
+import traceback
 from dataclasses import replace
 from functools import lru_cache
 from pathlib import Path
@@ -12,7 +15,10 @@ from typing import Callable, ContextManager, Iterator
 from .book import Book, select_chapters
 from .chunking import chunk_text
 from .speech import speak
-from .voicechoice import KOKORO, OMNIVOICE, PIPER, engine_for, offered
+from .language import normalise_code
+from .synth import DEFAULT_SPEED
+from .voicechoice import (KOKORO, OMNIVOICE, PIPER, engine_for, offered,
+                          resolve_steps)
 
 #: Seconds of work per second of audio, measured 2026-10-02 on an M5 (OmniVoice at 16 steps).
 M5_FACTORS = {PIPER: 0.021, KOKORO: 0.19, OMNIVOICE: 0.5}
@@ -55,6 +61,27 @@ def chip_name() -> str:
         return ""
 
 
+class Superseded(Exception):
+    """A newer estimate request arrived; this one has nothing left to do."""
+
+
+class Latest:
+    """Which estimate request is the newest, so older ones can stand down."""
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._current = 0
+
+    def begin(self) -> int:
+        with self._lock:
+            self._current += 1
+            return self._current
+
+    def check(self, token: int) -> None:
+        if token != self._current:
+            raise Superseded()
+
+
 def _guess(total_characters: int, engine: str, chip: str, steps: int) -> float:
     return total_characters / CHARACTERS_PER_AUDIO_SECOND * fallback_factor(engine, chip, steps)
 
@@ -65,7 +92,8 @@ def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: 
                   installed: Callable[[str, str, Path], bool],
                   chip: Callable[[], str] = chip_name,
                   clock: Callable[[], float] = time.monotonic,
-                  voices: list[str] | None = None) -> Iterator[dict]:
+                  voices: list[str] | None = None,
+                  check: Callable[[], None] | None = None) -> Iterator[dict]:
     """One result per offered voice: timed on this Mac when installed, else guessed.
 
     Yielded one at a time, voices that need no GPU first, so the quick ones
@@ -83,21 +111,48 @@ def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: 
                     key=lambda choice: engine_for(choice, language) == OMNIVOICE)
 
     def measure(choice: str) -> float:
-        speaker = build_speaker(language, choice, voice_dir, False, steps)
-        speaker.say_preset(".", speed)
-        with gpu(choice, language):
+        with gpu(choice, language, check=check):
+            speaker = build_speaker(language, choice, voice_dir, False, steps)
+            speaker.say_preset(".", speed)
             started = clock()
             speaker.say_preset(spoken, speed)
             elapsed = clock() - started
         return work_seconds(total, len(passage), elapsed)
 
-    def result(choice: str) -> dict:
-        if spoken and installed(choice, language, voice_dir):
-            try:
-                return {"voice": choice, "work_seconds": measure(choice), "measured": True}
-            except Exception:  # noqa: BLE001 - a failed test falls back to the guess
-                pass
-        return {"voice": choice, "measured": False,
+    def guess(choice: str, reason: str) -> dict:
+        return {"voice": choice, "measured": False, "reason": reason,
                 "work_seconds": _guess(total, engine_for(choice, language), chip(), steps)}
 
+    def result(choice: str) -> dict:
+        if check:
+            check()
+        if not (spoken and installed(choice, language, voice_dir)):
+            return guess(choice, "not_installed")
+        try:
+            return {"voice": choice, "work_seconds": measure(choice),
+                    "measured": True, "reason": "measured"}
+        except Superseded:
+            raise
+        except Exception:  # noqa: BLE001 - a failed test falls back to the guess
+            traceback.print_exc(file=sys.stderr)
+            return guess(choice, "failed")
+
     return (result(choice) for choice in wanted)
+
+
+def request_estimates(book: Book, request: dict, voice_dir: Path,
+                      check: Callable[[], None], **engines) -> Iterator[dict]:
+    """The `estimate` command: its fields in, results out, each tagged with the request id.
+
+    Ends quietly when a newer request has taken over.
+    """
+    results = estimate_book(
+        book, normalise_code(request.get("language") or "") or book.language,
+        request.get("chapters"), request.get("speed") or DEFAULT_SPEED,
+        resolve_steps(request.get("natural_steps")), voice_dir,
+        voices=request.get("voices"), check=check, **engines)
+    try:
+        for result in results:
+            yield {**result, "id": request.get("id")}
+    except Superseded:
+        return
