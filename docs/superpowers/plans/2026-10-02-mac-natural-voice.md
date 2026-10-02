@@ -1,25 +1,27 @@
-# Mac Natural Voice Implementation Plan
+# Mac Voices Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** On the Mac, she picks Quick (Piper) or Natural (OmniVoice) per book, seeing a live, measured making time for this book on this Mac.
+**Goal:** On the Mac, she picks a voice per book — Slovak: Natural (OmniVoice, default) or Quick (Piper); English: Natural (Kokoro, default), Quick (Piper) or Expressive (OmniVoice) — seeing a live, measured making time for this book on this Mac.
 
-**Architecture:** All voice logic stays in Python (AGENTS.md: the Swift app never picks a voice). A new `natural.py` wraps OmniVoice behind the same `say / sample_rate / name` shape as Piper's `Speaker`; `synth.speaker_for` chooses. The sidecar gains a `voice` and `natural_steps` field on `convert`, a `voices` list on `prepare`, and a new `estimate` command that times a test passage. The Mac app adds one Voice line and a sheet in `BookReadyView`, remembers the pick per language, and passes the steps setting from `defaults`.
+**Architecture:** All voice logic stays in Python (AGENTS.md: the Swift app never picks a voice). New `omni.py` (OmniVoice) and `kokoro.py` (Kokoro) wrap each engine behind the same `say_preset / sample_rate / name` shape as Piper's `Speaker`; `voicechoice.engine_for(choice, language)` maps a choice to an engine and `synth.speaker_for` builds it. The sidecar gains a `voice` and `natural_steps` field on `convert`, a `voices` list on `prepare`, and a new `estimate` command that times a test passage. The Mac app adds one Voice line and a sheet in `BookReadyView`, remembers the pick per language, and passes the steps setting from `defaults`.
 
-**Tech Stack:** Python 3.12, piper-tts 1.7, omnivoice 0.2.1 + torch 2.8.0 + torchaudio 2.8.0 + transformers 5.3.0 (MPS), SwiftUI (macOS), XCTest-free `app/Tests/main.swift` assertions, pytest.
+**Tech Stack:** Python 3.12, piper-tts 1.7, kokoro-onnx (fp32 v1.0), omnivoice 0.2.1 + torch 2.8.0 + torchaudio 2.8.0 + transformers 5.3.0 (MPS), SwiftUI (macOS), XCTest-free `app/Tests/main.swift` assertions, pytest.
 
 **Spec:** `docs/superpowers/specs/2026-10-02-voice-choice-design.md`
 
 ## Global Constraints
 
-- Voice names she sees: **Natural** and **Quick**. No model, library or file names in any text she sees (the no-jargon test gains `omnivoice`, `torch`, `qwen`).
-- First-time choice: **Quick**. Remembered per language afterwards.
+- Voice names she sees: **Natural**, **Quick**, **Expressive** (English only). No model, library or file names in any text she sees (the no-jargon test gains `omnivoice`, `kokoro`, `torch`, `qwen`).
+- Engines: sk quick=piper, natural=omnivoice; en quick=piper, natural=kokoro, expressive=omnivoice. Slovak has no Expressive.
+- First-time choice on the Mac: **Natural**. Remembered per language afterwards.
+- Kokoro: `kokoro-v1.0.onnx` (fp32, 325 MB; int8 is slower on Apple CPUs) + `voices-v1.0.bin` (28 MB) from the kokoro-onnx `model-files-v1.0` release, voice `af_heart`, `lang="en-us"`, 4 ONNX threads, 24000 Hz; downloaded on first use.
 - Natural voice: designed once per language with instruct `female, middle-aged, low pitch` (English adds `american accent`), then cloned for every chunk.
 - Natural steps: **16** by default; `defaults write com.marcomruz.audiobookify naturalSteps <n>` changes it; the app sends it with every `convert` and `estimate`.
 - Exact pins: `omnivoice==0.2.1`, `torch==2.8.0`, `torchaudio==2.8.0`, `transformers==5.3.0` (newer torch/transformers segfault while loading on macOS).
 - OmniVoice weights: `k2-fsa/OmniVoice` at revision `c5fdb5ccb189668d56333f77ba2629f4cd7535f4`, about 3 GB, downloaded on her first Natural book into the voices folder.
 - Device: `mps` with `torch.float16`; fall back to `cpu`/`float32` when MPS is unavailable.
-- Natural books are made one at a time (GPU bound); Quick keeps two workers.
+- OmniVoice books (sk Natural, en Expressive) are made one at a time (GPU bound); Piper and Kokoro keep two workers.
 - Times she sees use the existing `estimate.humanise` wording plus a clock time ("ready around 18:40").
 - Every Python module stays under 400 lines; `sidecar.py` (550 today) gets no new logic beyond routing.
 - Tests that load the real OmniVoice model run outside the command sandbox (its loader needs threads and semaphores the sandbox blocks) and skip when the weights are not installed.
@@ -38,8 +40,9 @@
 
 | File | Responsibility |
 |---|---|
-| `cli/audiobookify/voicechoice.py` (new) | The two choices, the steps default, speed mapping for Natural |
-| `cli/audiobookify/natural.py` (new) | OmniVoice weights install, reference voice, `NaturalSpeaker` |
+| `cli/audiobookify/voicechoice.py` (new) | The three choices, choice→engine per language, steps default, speed mappings |
+| `cli/audiobookify/omni.py` (new) | OmniVoice weights install, reference voice, `OmniSpeaker` |
+| `cli/audiobookify/kokoro.py` (new) | Kokoro files install, `KokoroSpeaker` |
 | `cli/audiobookify/timing.py` (new) | Test passage, work-time arithmetic, chip fallback |
 | `cli/audiobookify/synth.py` | `speaker_for(language, voice, …)` |
 | `cli/audiobookify/jobs.py` | `Job.voice`, `Job.natural_steps` |
@@ -49,33 +52,47 @@
 | `app/Audiobookify/Models/SidecarEvent.swift` | `.estimate` event |
 | `app/Audiobookify/Services/Sidecar.swift` | `estimate(...)`, `voice`/`natural_steps` on `convert` |
 | `app/Audiobookify/Models/ConversionModel.swift` | `voice`, `estimates`, `naturalSteps`, ready-around |
-| `app/Audiobookify/Views/VoiceSheet.swift` (new) | The two cards with Listen |
+| `app/Audiobookify/Views/VoiceSheet.swift` (new) | One card per voice offered, with Listen |
 | `app/Audiobookify/Views/BookReadyView.swift` | The Voice line |
 | `app/Audiobookify/Resources/Listen/*.m4a` (new) | 10 s samples, made by `samples/voice/make-listen-samples.py` |
 | `packaging/bundle-sidecar.sh`, `packaging/sign.sh` | Ship and sign the natural extra |
 
 ---
 
-### Task 1: The two voice choices
+### Task 1: The voice choices and the engine behind each
 
 **Files:**
 - Create: `cli/audiobookify/voicechoice.py`
 - Test: `cli/tests/test_voicechoice.py`
 
 **Interfaces:**
-- Produces: `QUICK = "quick"`, `NATURAL = "natural"`, `CHOICES = (QUICK, NATURAL)`, `DEFAULT_CHOICE = QUICK`, `DEFAULT_NATURAL_STEPS = 16`, `resolve_choice(name: str | None) -> str`, `resolve_steps(value) -> int`, `natural_speed(preset: str) -> float`.
+- Produces: `QUICK = "quick"`, `NATURAL = "natural"`, `EXPRESSIVE = "expressive"`; `PIPER = "piper"`, `KOKORO = "kokoro"`, `OMNIVOICE = "omnivoice"`; `offered(language: str) -> tuple[str, ...]` (Natural first); `engine_for(choice: str, language: str) -> str`; `resolve_choice(name: str | None, language: str) -> str` (default `NATURAL`); `DEFAULT_NATURAL_STEPS = 16`; `resolve_steps(value) -> int`; `omni_speed(preset: str) -> float`; `kokoro_speed(preset: str) -> float`.
 
 - [ ] **Step 1: Write the failing test**
 
 ```python
-from audiobookify.voicechoice import (DEFAULT_NATURAL_STEPS, NATURAL, QUICK,
-                                      natural_speed, resolve_choice, resolve_steps)
+from audiobookify.voicechoice import (DEFAULT_NATURAL_STEPS, EXPRESSIVE, KOKORO, NATURAL,
+                                      OMNIVOICE, PIPER, QUICK, engine_for, kokoro_speed,
+                                      offered, omni_speed, resolve_choice, resolve_steps)
 
 
-def test_an_unknown_or_missing_choice_is_quick():
-    assert resolve_choice(None) == QUICK
-    assert resolve_choice("robot") == QUICK
-    assert resolve_choice(" Natural ") == NATURAL
+def test_slovak_offers_natural_and_quick_and_english_adds_expressive():
+    assert offered("sk") == (NATURAL, QUICK)
+    assert offered("en") == (NATURAL, QUICK, EXPRESSIVE)
+
+
+def test_each_choice_is_read_by_the_engine_marco_chose():
+    assert engine_for(NATURAL, "sk") == OMNIVOICE
+    assert engine_for(NATURAL, "en") == KOKORO
+    assert engine_for(EXPRESSIVE, "en") == OMNIVOICE
+    assert engine_for(QUICK, "sk") == engine_for(QUICK, "en") == PIPER
+
+
+def test_an_unknown_missing_or_unoffered_choice_is_natural():
+    assert resolve_choice(None, "sk") == NATURAL
+    assert resolve_choice("robot", "en") == NATURAL
+    assert resolve_choice(" Quick ", "sk") == QUICK
+    assert resolve_choice("expressive", "sk") == NATURAL, "Slovak has no Expressive"
 
 
 def test_steps_default_to_sixteen_and_refuse_nonsense():
@@ -87,9 +104,10 @@ def test_steps_default_to_sixteen_and_refuse_nonsense():
     assert resolve_steps("many") == 16
 
 
-def test_natural_speeds_keep_the_presets_in_order():
-    assert natural_speed("slower") < natural_speed("normal") < natural_speed("faster")
-    assert natural_speed("unknown") == natural_speed("normal")
+def test_both_new_engines_keep_the_speed_presets_in_order():
+    for speed in (omni_speed, kokoro_speed):
+        assert speed("slower") < speed("normal") < speed("faster")
+        assert speed("unknown") == speed("normal")
 ```
 
 - [ ] **Step 2: Run test to verify it fails**
@@ -100,28 +118,46 @@ Expected: FAIL with `ModuleNotFoundError: No module named 'audiobookify.voicecho
 - [ ] **Step 3: Write minimal implementation**
 
 ```python
-"""Which voice reads a book: Quick (Piper) or Natural (OmniVoice)."""
+"""Which voice reads a book, and which engine is behind it, per language."""
 
 from __future__ import annotations
 
-QUICK = "quick"
-NATURAL = "natural"
-CHOICES = (QUICK, NATURAL)
-DEFAULT_CHOICE = QUICK
+QUICK, NATURAL, EXPRESSIVE = "quick", "natural", "expressive"
+PIPER, KOKORO, OMNIVOICE = "piper", "kokoro", "omnivoice"
+
+#: Chosen by Marco, 2026-10-02. Natural first: it is the first-time choice on the Mac.
+ENGINES = {
+    "sk": {NATURAL: OMNIVOICE, QUICK: PIPER},
+    "en": {NATURAL: KOKORO, QUICK: PIPER, EXPRESSIVE: OMNIVOICE},
+}
+DEFAULT_CHOICE = NATURAL
 
 #: OmniVoice refines its sound in passes. 16 sounded right to Marco on
 #: 2026-10-02 at half the time of 32; `defaults write ... naturalSteps` changes it.
 DEFAULT_NATURAL_STEPS = 16
 MAX_NATURAL_STEPS = 64
 
-#: OmniVoice's speed is a rate (larger is faster), unlike Piper's length scale.
-#: "normal" is the model's own pace; the other two are judged by ear.
-NATURAL_SPEEDS = {"slower": 0.88, "normal": 1.0, "faster": 1.12}
+#: OmniVoice and Kokoro take a rate (larger is faster), unlike Piper's length scale.
+#: "normal" is each model's own pace; the other two are judged by ear.
+OMNI_SPEEDS = {"slower": 0.88, "normal": 1.0, "faster": 1.12}
+KOKORO_SPEEDS = {"slower": 0.88, "normal": 1.0, "faster": 1.12}
 
 
-def resolve_choice(name: str | None) -> str:
+def _engines(language: str) -> dict[str, str]:
+    return ENGINES.get(language, ENGINES["en"])
+
+
+def offered(language: str) -> tuple[str, ...]:
+    return tuple(_engines(language))
+
+
+def engine_for(choice: str, language: str) -> str:
+    return _engines(language)[resolve_choice(choice, language)]
+
+
+def resolve_choice(name: str | None, language: str) -> str:
     value = (name or "").strip().lower()
-    return value if value in CHOICES else DEFAULT_CHOICE
+    return value if value in _engines(language) else DEFAULT_CHOICE
 
 
 def resolve_steps(value) -> int:
@@ -134,20 +170,24 @@ def resolve_steps(value) -> int:
     return min(steps, MAX_NATURAL_STEPS)
 
 
-def natural_speed(preset: str) -> float:
-    return NATURAL_SPEEDS.get((preset or "").strip().lower(), NATURAL_SPEEDS["normal"])
+def omni_speed(preset: str) -> float:
+    return OMNI_SPEEDS.get((preset or "").strip().lower(), OMNI_SPEEDS["normal"])
+
+
+def kokoro_speed(preset: str) -> float:
+    return KOKORO_SPEEDS.get((preset or "").strip().lower(), KOKORO_SPEEDS["normal"])
 ```
 
 - [ ] **Step 4: Run test to verify it passes**
 
 Run: `cd cli && .venv/bin/python -m pytest tests/test_voicechoice.py -q`
-Expected: 3 passed
+Expected: 5 passed
 
 - [ ] **Step 5: Commit**
 
 ```bash
 git add cli/audiobookify/voicechoice.py cli/tests/test_voicechoice.py
-git commit -m "feat(cli): Quick and Natural, the two voices she can pick"
+git commit -m "feat(cli): Natural, Quick and Expressive, and the engine behind each"
 ```
 
 ---
@@ -155,9 +195,9 @@ git commit -m "feat(cli): Quick and Natural, the two voices she can pick"
 ### Task 2: OmniVoice weights install with progress
 
 **Files:**
-- Create: `cli/audiobookify/natural.py`
+- Create: `cli/audiobookify/omni.py`
 - Modify: `cli/pyproject.toml` (optional extra)
-- Test: `cli/tests/test_natural_install.py`
+- Test: `cli/tests/test_omni_install.py`
 
 **Interfaces:**
 - Consumes: `voices._download_file(url, destination, on_bytes)` (existing, writes `.part` then renames, raises on truncation).
@@ -168,7 +208,7 @@ git commit -m "feat(cli): Quick and Natural, the two voices she can pick"
 ```python
 from pathlib import Path
 
-from audiobookify.natural import install_natural, is_natural_installed, natural_dir
+from audiobookify.omni import install_natural, is_natural_installed, natural_dir
 
 FILES = [("config.json", 10), ("model.safetensors", 1000), ("audio_tokenizer/model.safetensors", 500)]
 
@@ -213,7 +253,7 @@ def test_an_installed_voice_is_not_fetched_again(tmp_path):
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd cli && .venv/bin/python -m pytest tests/test_natural_install.py -q`
+Run: `cd cli && .venv/bin/python -m pytest tests/test_omni_install.py -q`
 Expected: FAIL with `ModuleNotFoundError: No module named 'audiobookify.natural'`
 
 - [ ] **Step 3: Write minimal implementation**
@@ -292,27 +332,27 @@ natural = ["omnivoice==0.2.1", "torch==2.8.0", "torchaudio==2.8.0", "transformer
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd cli && .venv/bin/python -m pytest tests/test_natural_install.py -q`
+Run: `cd cli && .venv/bin/python -m pytest tests/test_omni_install.py -q`
 Expected: 3 passed
 
 - [ ] **Step 5: Commit**
 
 ```bash
-git add cli/audiobookify/natural.py cli/tests/test_natural_install.py cli/pyproject.toml
+git add cli/audiobookify/omni.py cli/tests/test_omni_install.py cli/pyproject.toml
 git commit -m "feat(cli): the Natural voice downloads once, with one progress bar"
 ```
 
 ---
 
-### Task 3: NaturalSpeaker with one narrator per language
+### Task 3: OmniSpeaker with one narrator per language
 
 **Files:**
-- Modify: `cli/audiobookify/natural.py`
-- Test: `cli/tests/test_natural_speaker.py`
+- Modify: `cli/audiobookify/omni.py`
+- Test: `cli/tests/test_omni_speaker.py`
 
 **Interfaces:**
-- Consumes: Task 1 `natural_speed`, `resolve_steps`; Task 2 `natural_dir`, `is_natural_installed`.
-- Produces: `class NaturalSpeaker(language: str, voice_dir: Path, steps: int, load_model=None)` with `.name: str`, `.sample_rate: int`, `.say(text: str, speed_preset: str) -> np.ndarray`; `REFERENCE_TEXT: dict[str, str]`; `DESIGN: dict[str, str]`.
+- Consumes: Task 1 `omni_speed`, `resolve_steps`; Task 2 `natural_dir`, `is_natural_installed`.
+- Produces: `class OmniSpeaker(language: str, voice_dir: Path, steps: int, load_model=None)` with `.name: str`, `.sample_rate: int`, `.say(text: str, speed_preset: str) -> np.ndarray`; `REFERENCE_TEXT: dict[str, str]`; `DESIGN: dict[str, str]`.
 
 Note the different second argument: Piper's `say` takes a length scale, Natural's takes the preset name. Task 4 makes `speaker_for` hide that by giving both a `say_preset(text, preset)` method.
 
@@ -321,7 +361,7 @@ Note the different second argument: Piper's `say` takes a length scale, Natural'
 ```python
 import numpy as np
 
-from audiobookify.natural import DESIGN, NaturalSpeaker
+from audiobookify.omni import DESIGN, OmniSpeaker
 
 class FakeModel:
     sampling_rate = 24000
@@ -343,7 +383,7 @@ def make(tmp_path, steps=16, model=None):
     model = model or FakeModel()
     (tmp_path / "natural").mkdir(exist_ok=True)
     (tmp_path / "natural" / ".complete").write_text("x")
-    return NaturalSpeaker("sk", tmp_path, steps=steps, load_model=lambda _dir: model), model
+    return OmniSpeaker("sk", tmp_path, steps=steps, load_model=lambda _dir: model), model
 
 
 def test_the_narrator_is_designed_once_and_kept(tmp_path):
@@ -373,7 +413,7 @@ def test_our_own_pauses_are_the_only_silence(tmp_path):
 def test_without_the_download_it_says_so_plainly(tmp_path):
     from audiobookify.errors import VoiceMissingError
     try:
-        NaturalSpeaker("sk", tmp_path, steps=16, load_model=lambda _d: FakeModel())
+        OmniSpeaker("sk", tmp_path, steps=16, load_model=lambda _d: FakeModel())
     except VoiceMissingError as error:
         assert "download" in error.suggestion.lower()
     else:
@@ -384,16 +424,16 @@ Before writing it, check `cli/audiobookify/errors.py` for the existing missing-v
 
 - [ ] **Step 2: Run test to verify it fails**
 
-Run: `cd cli && .venv/bin/python -m pytest tests/test_natural_speaker.py -q`
-Expected: FAIL with `ImportError: cannot import name 'NaturalSpeaker'`
+Run: `cd cli && .venv/bin/python -m pytest tests/test_omni_speaker.py -q`
+Expected: FAIL with `ImportError: cannot import name 'OmniSpeaker'`
 
-- [ ] **Step 3: Write minimal implementation** (append to `natural.py`)
+- [ ] **Step 3: Write minimal implementation** (append to `omni.py`)
 
 ```python
 import numpy as np
 
 from .errors import VoiceMissingError
-from .voicechoice import natural_speed, resolve_steps
+from .voicechoice import omni_speed, resolve_steps
 
 #: One fixed sentence per language makes the narrator; every book clones it.
 REFERENCE_TEXT = {
@@ -418,7 +458,7 @@ def _load_model(directory: Path):
     return OmniVoice.from_pretrained(str(directory), device_map="cpu", dtype=torch.float32)
 
 
-class NaturalSpeaker:
+class OmniSpeaker:
     """OmniVoice reading as one narrator per language."""
 
     def __init__(self, language: str, voice_dir: Path, steps: int, load_model=_load_model) -> None:
@@ -449,7 +489,7 @@ class NaturalSpeaker:
     def say(self, text: str, speed_preset: str) -> np.ndarray:
         audio = self._model.generate(text=text, language=self.language,
                                      voice_clone_prompt=self._prompt, num_step=self.steps,
-                                     speed=natural_speed(speed_preset), pad_duration=0.0)[0]
+                                     speed=omni_speed(speed_preset), pad_duration=0.0)[0]
         return np.asarray(audio, dtype=np.float32).reshape(-1)
 
 
@@ -473,7 +513,7 @@ Add `soundfile` to the main dependencies in `pyproject.toml` if `import soundfil
 
 - [ ] **Step 4: Run test to verify it passes**
 
-Run: `cd cli && .venv/bin/python -m pytest tests/test_natural_speaker.py -q`
+Run: `cd cli && .venv/bin/python -m pytest tests/test_omni_speaker.py -q`
 Expected: 4 passed
 
 - [ ] **Step 5: Real-model check (outside the sandbox, weights installed)**
@@ -482,10 +522,10 @@ Expected: 4 passed
 cd cli && uv pip install --python .venv/bin/python -e ".[natural]"
 .venv/bin/python -c "
 from pathlib import Path
-from audiobookify.natural import install_natural, NaturalSpeaker
+from audiobookify.omni import install_natural, OmniSpeaker
 from audiobookify.voices import VOICE_DIR
 install_natural(VOICE_DIR, on_bytes=lambda d,t: None)
-import time; s = NaturalSpeaker('sk', VOICE_DIR, steps=16)
+import time; s = OmniSpeaker('sk', VOICE_DIR, steps=16)
 t = time.time(); a = s.say('Rozhodovanie nie je len otázka logiky.', 'normal')
 print(len(a)/s.sample_rate, 's audio in', round(time.time()-t, 2), 's')"
 ```
@@ -494,8 +534,181 @@ Expected: about 2–4 s of audio in roughly half that time on the M5. Record the
 - [ ] **Step 6: Commit**
 
 ```bash
-git add cli/audiobookify/natural.py cli/tests/test_natural_speaker.py cli/pyproject.toml
+git add cli/audiobookify/omni.py cli/tests/test_omni_speaker.py cli/pyproject.toml
 git commit -m "feat(cli): the Natural voice reads every book as one narrator"
+```
+
+---
+
+### Task 3b: KokoroSpeaker for English Natural
+
+**Files:**
+- Create: `cli/audiobookify/kokoro.py`
+- Modify: `cli/pyproject.toml` (`kokoro-onnx` in the main dependencies, pinned to the version installed)
+- Test: `cli/tests/test_kokoro.py`
+
+**Interfaces:**
+- Consumes: Task 1 `kokoro_speed`; `voices._download_file`; `synth.resolve_espeak_data_dir`; the existing missing-voice error from Task 3.
+- Produces: `KOKORO_FILES: dict[str, str]` (file name → URL), `kokoro_dir(voice_dir) -> Path`, `is_kokoro_installed(voice_dir) -> bool`, `install_kokoro(voice_dir, on_bytes=None, download=_download_file) -> Path`, `class KokoroSpeaker(voice_dir: Path, load=None)` with `.name = "kokoro-en"`, `.sample_rate = 24000`, `say_preset(text, preset) -> np.ndarray`.
+
+- [ ] **Step 1: Write the failing test**
+
+```python
+import numpy as np
+
+from audiobookify.kokoro import KOKORO_FILES, KokoroSpeaker, install_kokoro, is_kokoro_installed
+
+
+class FakeKokoro:
+    def __init__(self):
+        self.calls = []
+
+    def create(self, text, voice, speed, lang):
+        self.calls.append(dict(text=text, voice=voice, speed=speed, lang=lang))
+        return np.ones(2400, dtype=np.float32) * 0.2, 24000
+
+
+def fake_download(url, destination, on_bytes=None):
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    destination.write_bytes(b"x" * 10)
+    if on_bytes:
+        on_bytes(10, 10)
+
+
+def test_both_files_are_fetched_once_with_one_progress(tmp_path):
+    seen = []
+    install_kokoro(tmp_path, on_bytes=lambda d, t: seen.append((d, t)), download=fake_download)
+    assert is_kokoro_installed(tmp_path)
+    assert seen[-1] == (20, 20)
+    assert set(KOKORO_FILES) == {"kokoro-v1.0.onnx", "voices-v1.0.bin"}
+
+
+def test_english_is_read_in_the_chosen_voice_and_speed(tmp_path):
+    install_kokoro(tmp_path, download=fake_download)
+    fake = FakeKokoro()
+    speaker = KokoroSpeaker(tmp_path, load=lambda _dir: fake)
+    samples = speaker.say_preset("Hello there.", "faster")
+    assert fake.calls[-1]["voice"] == "af_heart" and fake.calls[-1]["lang"] == "en-us"
+    assert fake.calls[-1]["speed"] > 1.0
+    assert samples.dtype == np.float32 and speaker.sample_rate == 24000
+
+
+def test_without_the_download_it_says_so_plainly(tmp_path):
+    try:
+        KokoroSpeaker(tmp_path, load=lambda _d: FakeKokoro())
+    except Exception as error:
+        assert "download" in getattr(error, "suggestion", "").lower()
+    else:
+        raise AssertionError("expected the missing-voice error")
+```
+
+Sizes are not known before the request, so `install_kokoro` sums `Content-Length` as each file starts; the fake reports 10 bytes per file, hence 20 at the end. Check `_download_file`'s callback arguments and adapt the summing to them.
+
+- [ ] **Step 2: Run test to verify it fails**
+
+Run: `cd cli && .venv/bin/python -m pytest tests/test_kokoro.py -q`
+Expected: FAIL with `ModuleNotFoundError: No module named 'audiobookify.kokoro'`
+
+- [ ] **Step 3: Implement**
+
+```python
+"""Kokoro: the Natural English voice on the Mac, on the CPU."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+
+from .voicechoice import kokoro_speed
+from .voices import _download_file
+
+RELEASE = "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/"
+#: fp32, not int8: int8 measured 0.42 against fp32's 0.19 on an M5 CPU (2026-10-02).
+KOKORO_FILES = {name: RELEASE + name for name in ("kokoro-v1.0.onnx", "voices-v1.0.bin")}
+VOICE = "af_heart"
+THREADS = 4
+
+
+def kokoro_dir(voice_dir: Path) -> Path:
+    return Path(voice_dir) / "kokoro"
+
+
+def is_kokoro_installed(voice_dir: Path) -> bool:
+    return all((kokoro_dir(voice_dir) / name).exists() for name in KOKORO_FILES)
+
+
+def install_kokoro(voice_dir: Path, on_bytes=None, download=_download_file) -> Path:
+    target = kokoro_dir(voice_dir)
+    done_before = [0]
+    for name, url in KOKORO_FILES.items():
+        if (target / name).exists():
+            continue
+        offset = done_before[0]
+        last = [0]
+
+        def report(done, total, offset=offset):
+            last[0] = done
+            if on_bytes:
+                on_bytes(offset + done, offset + (total or done))
+
+        download(url, target / name, on_bytes=report)
+        done_before[0] = offset + last[0]
+    return target
+
+
+def _load(directory: Path):
+    import onnxruntime as ort
+    from kokoro_onnx import Kokoro
+
+    options = ort.SessionOptions()
+    options.intra_op_num_threads = THREADS
+    session = ort.InferenceSession(str(directory / "kokoro-v1.0.onnx"), options,
+                                   providers=["CPUExecutionProvider"])
+    return Kokoro.from_session(session, str(directory / "voices-v1.0.bin"))
+
+
+class KokoroSpeaker:
+    def __init__(self, voice_dir: Path, load=_load) -> None:
+        from .errors import VoiceMissingError
+        if not is_kokoro_installed(voice_dir):
+            raise VoiceMissingError()
+        self.name = "kokoro-en"
+        self.sample_rate = 24000
+        self._kokoro = load(kokoro_dir(voice_dir))
+
+    def say_preset(self, text: str, preset: str) -> np.ndarray:
+        audio, _rate = self._kokoro.create(text, voice=VOICE, speed=kokoro_speed(preset), lang="en-us")
+        return np.asarray(audio, dtype=np.float32).reshape(-1)
+```
+
+The progress summing in `install_kokoro` above reports a growing total, which the test's final `(20, 20)` accepts. Use the same missing-voice error class name as Task 3.
+
+kokoro-onnx finds espeak-ng through `espeakng_loader`, whose wheel lacks `phontab` (seen 2026-10-02). Before loading, point it at the data the app already ships: set `EspeakConfig(data_path=resolve_espeak_data_dir())` if `kokoro_onnx` exposes it (`grep -rn "data_path\|EspeakConfig" .venv/lib/python3.12/site-packages/kokoro_onnx`), otherwise set `ESPEAK_DATA_PATH` in the environment before import.
+
+- [ ] **Step 4: Run test to verify it passes**
+
+Run: `cd cli && .venv/bin/python -m pytest tests/test_kokoro.py -q`
+Expected: 3 passed
+
+- [ ] **Step 5: Real-model check**
+
+```bash
+cd cli && .venv/bin/python -c "
+import time
+from audiobookify.kokoro import install_kokoro, KokoroSpeaker
+from audiobookify.voices import VOICE_DIR
+install_kokoro(VOICE_DIR)
+s = KokoroSpeaker(VOICE_DIR); t = time.time(); a = s.say_preset('An API gateway sits at the edge of your system.', 'normal')
+print(len(a)/24000, 's audio in', round(time.time()-t, 2), 's')"
+```
+Expected: about 3 s of audio in about 0.6 s on the M5 (factor ~0.19). Record the numbers in the commit message.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add cli/audiobookify/kokoro.py cli/tests/test_kokoro.py cli/pyproject.toml
+git commit -m "feat(cli): Kokoro reads English Natural on the Mac"
 ```
 
 ---
@@ -503,14 +716,14 @@ git commit -m "feat(cli): the Natural voice reads every book as one narrator"
 ### Task 4: The sidecar makes a book in the chosen voice
 
 **Files:**
-- Modify: `cli/audiobookify/synth.py` (add `speaker_for`)
+- Modify: `cli/audiobookify/synth.py` (add `speaker_for`, `GPU`, `Speaker.say_preset`)
 - Modify: `cli/audiobookify/jobs.py` (`Job.voice`, `Job.natural_steps`)
-- Modify: `cli/audiobookify/sidecar.py` (`_convert`, `_speaker`, `_synthesise`, `_status`, `_prepare`)
+- Modify: `cli/audiobookify/sidecar.py` (`_convert`, `_speaker`, `_run_job`, `_synthesise`, `_status`, `_prepare`)
 - Test: `cli/tests/test_voice_routing.py`, `cli/tests/test_sidecar.py` (one new case)
 
 **Interfaces:**
-- Consumes: Tasks 1–3.
-- Produces: `synth.speaker_for(language, voice, directory, allow_download, steps) -> Speaker | NaturalSpeaker`; both expose `say_preset(text: str, preset: str) -> np.ndarray`, `sample_rate`, `name`. Sidecar `convert` accepts `voice` (`"quick"|"natural"`) and `natural_steps` (int). `status` gains `natural_ready: bool`. `prepare` accepts `voices: ["natural"]` and emits `preparing{voice: "natural", downloaded_bytes, total_bytes, fraction}` then `prepared{voice: "natural"}`. Job dicts carry `voice`.
+- Consumes: Tasks 1, 2, 3, 3b.
+- Produces: `synth.speaker_for(language, choice, directory, allow_download, steps)` returning a Piper `Speaker`, `KokoroSpeaker` or `OmniSpeaker`, all with `say_preset(text: str, preset: str) -> np.ndarray`, `sample_rate`, `name`; `synth.GPU: threading.Lock`; `synth.uses_gpu(choice, language) -> bool`. Sidecar `convert` accepts `voice` and `natural_steps`. `status` gains `voices{sk: [{voice, installed, download_mb}], en: [...]}`, in `offered()` order (Natural first); `download_mb` is 3000 for OmniVoice, 353 for Kokoro, 63 for Piper. `prepare` accepts `voices: [{language, voice}]` and emits `preparing{language, voice, downloaded_bytes, total_bytes, fraction}` then `prepared{language, voice}`. Job dicts carry `voice`.
 
 - [ ] **Step 1: Write the failing tests**
 
@@ -520,40 +733,46 @@ git commit -m "feat(cli): the Natural voice reads every book as one narrator"
 import threading
 
 from audiobookify import synth
-from audiobookify.voicechoice import NATURAL, QUICK
+from audiobookify.voicechoice import EXPRESSIVE, NATURAL, QUICK
 
 
-def test_quick_is_piper_and_natural_is_omnivoice(monkeypatch, tmp_path):
+def builders(monkeypatch, made):
+    monkeypatch.setattr(synth.Speaker, "for_language", classmethod(
+        lambda cls, lang, d, allow_download=True, on_progress=None: made.append(("piper", lang)) or "piper"))
+    monkeypatch.setattr(synth, "_kokoro_speaker", lambda d: made.append(("kokoro",)) or "kokoro")
+    monkeypatch.setattr(synth, "_omni_speaker", lambda lang, d, steps: made.append(("omni", lang, steps)) or "omni")
+
+
+def test_each_choice_is_built_from_its_engine(monkeypatch, tmp_path):
     made = []
-    monkeypatch.setattr(synth.Speaker, "for_language",
-                        classmethod(lambda cls, lang, d, allow_download=True, on_progress=None: made.append(("quick", lang)) or "piper"))
-    monkeypatch.setattr(synth, "_natural_speaker",
-                        lambda lang, d, steps: made.append(("natural", lang, steps)) or "omni")
+    builders(monkeypatch, made)
+    assert synth.speaker_for("sk", NATURAL, tmp_path, True, 16) == "omni"
+    assert synth.speaker_for("en", NATURAL, tmp_path, True, 16) == "kokoro"
+    assert synth.speaker_for("en", EXPRESSIVE, tmp_path, True, 32) == "omni"
     assert synth.speaker_for("sk", QUICK, tmp_path, True, 16) == "piper"
-    assert synth.speaker_for("sk", NATURAL, tmp_path, True, 32) == "omni"
-    assert made == [("quick", "sk"), ("natural", "sk", 32)]
+    assert made == [("omni", "sk", 16), ("kokoro",), ("omni", "en", 32), ("piper", "sk")]
 
 
-def test_only_one_natural_book_uses_the_gpu_at_a_time():
-    assert isinstance(synth.NATURAL_GPU, type(threading.Lock()))
+def test_only_omnivoice_waits_for_the_gpu():
+    assert isinstance(synth.GPU, type(threading.Lock()))
+    assert synth.uses_gpu(NATURAL, "sk") and synth.uses_gpu(EXPRESSIVE, "en")
+    assert not synth.uses_gpu(NATURAL, "en") and not synth.uses_gpu(QUICK, "sk")
 ```
 
-In `cli/tests/test_sidecar.py`, next to the existing convert tests, add (it uses the existing `SidecarProcess` helper; read how the other convert tests build a request and wait for `done` first):
+In `cli/tests/test_sidecar.py`, beside the existing offline missing-voice test (find it with `grep -n "def test_.*offline" cli/tests/test_sidecar.py` and reuse its fixtures and wait helper):
 
 ```python
-def test_a_natural_book_without_the_download_offline_says_so_plainly(sidecar_offline, sample_markdown):
-    sidecar_offline.send({"command": "convert", "input": str(sample_markdown),
+def test_a_natural_book_without_its_download_offline_says_so_plainly(sidecar_offline, sample_markdown):
+    sidecar_offline.send({"command": "convert", "input": str(sample_markdown), "language": "sk",
                           "voice": "natural", "allow_download": False})
     job = sidecar_offline.wait_for_job_state("failed")
     assert job["voice"] == "natural"
     assert "download" in job["error"]["suggestion"].lower()
 ```
 
-If the fixture names differ, use the ones the existing offline missing-voice test uses (`grep -n "def test_.*offline" cli/tests/test_sidecar.py`).
-
 - [ ] **Step 2: Run tests to verify they fail**
 
-Run: `cd cli && .venv/bin/python -m pytest tests/test_voice_routing.py tests/test_sidecar.py -q -k "natural or quick or gpu"`
+Run: `cd cli && .venv/bin/python -m pytest tests/test_voice_routing.py -q`
 Expected: FAIL with `AttributeError: module 'audiobookify.synth' has no attribute 'speaker_for'`
 
 - [ ] **Step 3: Implement**
@@ -563,35 +782,47 @@ In `synth.py`:
 ```python
 import threading
 
-from .voicechoice import NATURAL
+from .voicechoice import KOKORO, OMNIVOICE, engine_for
 
-#: OmniVoice fills the GPU; two at once would only make both slower.
-NATURAL_GPU = threading.Lock()
-
-
-def _natural_speaker(language: str, directory: Path, steps: int):
-    from .natural import NaturalSpeaker
-    return NaturalSpeaker(language, directory, steps=steps)
+#: OmniVoice fills the GPU; two books at once would only make both slower.
+GPU = threading.Lock()
 
 
-def speaker_for(language: str, voice: str, directory: Path, allow_download: bool, steps: int):
-    if voice == NATURAL:
-        return _natural_speaker(language, directory, steps)
+def _kokoro_speaker(directory: Path):
+    from .kokoro import KokoroSpeaker
+    return KokoroSpeaker(directory)
+
+
+def _omni_speaker(language: str, directory: Path, steps: int):
+    from .omni import OmniSpeaker
+    return OmniSpeaker(language, directory, steps=steps)
+
+
+def uses_gpu(choice: str, language: str) -> bool:
+    return engine_for(choice, language) == OMNIVOICE
+
+
+def speaker_for(language: str, choice: str, directory: Path, allow_download: bool, steps: int):
+    engine = engine_for(choice, language)
+    if engine == OMNIVOICE:
+        return _omni_speaker(language, directory, steps)
+    if engine == KOKORO:
+        return _kokoro_speaker(directory)
     return Speaker.for_language(language, directory, allow_download=allow_download)
 ```
 
-Give both speakers `say_preset`: in `Speaker`, `def say_preset(self, text, preset): return self.say(text, resolve_speed(preset))`; in `NaturalSpeaker`, `def say_preset(self, text, preset): return self.say(text, preset)`.
+Add to `Speaker`: `def say_preset(self, text, preset): return self.say(text, resolve_speed(preset))`. Add to `OmniSpeaker`: `def say_preset(self, text, preset): return self.say(text, preset)`.
 
-In `jobs.py` add `voice: str = "quick"` and `natural_steps: int = 16` to `Job` and to `as_dict`.
+In `jobs.py`: `voice: str = "natural"` and `natural_steps: int = 16` on `Job` and in `as_dict`.
 
 In `sidecar.py`:
-- `_convert`: pass `voice=resolve_choice(request.get("voice"))`, `natural_steps=resolve_steps(request.get("natural_steps"))`.
-- `_speaker(language, allow_download)` → `_speaker(language, voice, steps, allow_download)`; cache key `(language, voice, steps)`; call `speaker_for`.
-- `_run_job`: `speaker = self._speaker(book.language, job.voice, job.natural_steps, job.allow_download)`; wrap the `_synthesise` call in `with NATURAL_GPU:` when `job.voice == NATURAL` (use `contextlib.nullcontext()` otherwise); pass `job.speed` instead of `length_scale` and call `speaker.say_preset(text, preset)` inside `_synthesise`.
-- `_status`: add `natural_ready=is_natural_installed(self._voice_dir)`.
-- `_prepare`: if `"natural" in (request.get("voices") or [])`, emit `preparing{voice: "natural"}`, call `install_natural(self._voice_dir, on_bytes=report)` with the same throttled `report`, then `prepared{voice: "natural"}`.
-
-Map a missing Natural download with `allow_download=False` to the same plain missing-voice error Quick uses; with `allow_download=True`, `_run_job` calls `install_natural` first with progress messages "Getting the Natural voice ready".
+- `_convert`: `voice=request.get("voice")` stored raw; `_run_job` resolves it with `resolve_choice(job.voice, book.language)` once the language is known, and updates the job with the resolved value. `natural_steps=resolve_steps(request.get("natural_steps"))`.
+- `_speaker(language, choice, steps, allow_download)`: cache key `(language, choice, steps)`; builds with `speaker_for`.
+- Before building: if the engine is Kokoro or OmniVoice and it is not installed, `allow_download=False` raises the plain missing-voice error; otherwise install with `install_kokoro` / `install_omni` and job messages "Getting the voice ready" plus the byte fraction.
+- `_run_job`: `gate = synth.GPU if synth.uses_gpu(choice, book.language) else contextlib.nullcontext()`; `with gate:` around `_synthesise`. While waiting for the lock the job message is "Waiting for the other book to finish".
+- `_synthesise`: take `preset` (the job's speed name) instead of `length_scale`; call `speaker.say_preset(text, preset)`.
+- `_status`: add `voices` as described in Interfaces (Quick = the Piper voice for that language installed; OmniVoice installed once for both languages).
+- `_prepare`: for each `{language, voice}` in `request.get("voices") or []`, install the engine's files with the same throttled progress callback the Piper path uses, then emit `prepared{language, voice}`.
 
 - [ ] **Step 4: Run the whole Python suite**
 
@@ -615,14 +846,15 @@ git commit -m "feat(cli): a book is made in the voice she picked"
 - Test: `cli/tests/test_timing.py`, `cli/tests/test_sidecar.py` (one case)
 
 **Interfaces:**
-- Consumes: Task 4 `speaker_for`, `NATURAL_GPU`; `Book`, `chunk_text`, `speak`.
-- Produces: `passage_for(book, language, limit=400) -> str`; `work_seconds(total_characters, test_characters, test_seconds) -> float`; `fallback_natural_factor(chip: str, steps: int) -> float` (seconds of work per second of audio); sidecar command `estimate{input, chapters?, speed?, natural_steps?}` → one event per voice: `estimate{voice, work_seconds, measured: bool}`.
+- Consumes: Task 1 `offered`, `engine_for`; Task 4 `speaker_for`, `GPU`, `uses_gpu`; `Book`, `chunk_text`, `speak`.
+- Produces: `passage_for(book, language, limit=400) -> str`; `work_seconds(total_characters, test_characters, test_seconds) -> float`; `fallback_factor(engine: str, chip: str, steps: int) -> float` (seconds of work per second of audio, used only before an engine is installed); sidecar command `estimate{input, chapters?, speed?, language?, natural_steps?}` → one event per offered choice: `estimate{voice, work_seconds, measured: bool}`.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
 from audiobookify.book import Book, Chapter
-from audiobookify.timing import fallback_natural_factor, passage_for, work_seconds
+from audiobookify.timing import fallback_factor, passage_for, work_seconds
+from audiobookify.voicechoice import KOKORO, OMNIVOICE
 
 
 def test_work_scales_from_the_test_passage_to_the_whole_book():
@@ -643,11 +875,13 @@ def test_the_passage_is_whole_sentences_from_the_first_real_chapter():
 
 
 def test_before_any_measurement_an_m5_is_quicker_than_an_m1():
-    assert fallback_natural_factor("Apple M5", 16) < fallback_natural_factor("Apple M1", 16)
+    assert fallback_factor(OMNIVOICE, "Apple M5", 16) < fallback_factor(OMNIVOICE, "Apple M1", 16)
+    assert fallback_factor(KOKORO, "Apple M5", 16) < fallback_factor(KOKORO, "Apple M1", 16)
 
 
 def test_more_steps_cost_proportionally_more():
-    assert fallback_natural_factor("Apple M5", 32) == 2 * fallback_natural_factor("Apple M5", 16)
+    assert fallback_factor(OMNIVOICE, "Apple M5", 32) == 2 * fallback_factor(OMNIVOICE, "Apple M5", 16)
+    assert fallback_factor(KOKORO, "Apple M5", 32) == fallback_factor(KOKORO, "Apple M5", 16), "Kokoro has no steps"
 ```
 
 Check `Book`/`Chapter` constructor fields in `cli/audiobookify/book.py` before running; add whatever required fields exist (e.g. `was_scanned`) to the test's `Book(...)` calls.
@@ -667,8 +901,10 @@ from __future__ import annotations
 from .book import Book
 from .chunking import chunk_text
 
-#: Seconds of work per second of audio at 16 steps, measured 2026-10-02 on an M5.
-M5_NATURAL_FACTOR_16 = 0.5
+from .voicechoice import KOKORO, OMNIVOICE, PIPER
+
+#: Seconds of work per second of audio, measured 2026-10-02 on an M5 (OmniVoice at 16 steps).
+M5_FACTORS = {PIPER: 0.021, KOKORO: 0.19, OMNIVOICE: 0.5}
 #: Unmeasured older chips: cautious until a live test replaces it.
 OLDER_CHIP_SLOWDOWN = 3.0
 #: The app's measured reading pace (sidecar.estimated_seconds): 5 chars/word, 173 wpm.
@@ -694,15 +930,15 @@ def work_seconds(total_characters: int, test_characters: int, test_seconds: floa
     return total_characters / test_characters * test_seconds
 
 
-def fallback_natural_factor(chip: str, steps: int) -> float:
-    base = M5_NATURAL_FACTOR_16 if "M5" in chip else M5_NATURAL_FACTOR_16 * OLDER_CHIP_SLOWDOWN
-    return base * steps / 16
+def fallback_factor(engine: str, chip: str, steps: int) -> float:
+    base = M5_FACTORS[engine] * (1 if "M5" in chip else OLDER_CHIP_SLOWDOWN)
+    return base * steps / 16 if engine == OMNIVOICE else base
 ```
 
 Sidecar `_estimate(request)` runs on a worker (like `_convert`), never on the dispatcher:
 1. `book = self._parse(request["input"])`, `select_chapters(book.chapters, request.get("chapters"))`, total characters = sum of chunk lengths.
-2. Quick: `speaker_for(lang, QUICK, …)`, one warm-up `say_preset(".", speed)`, then time `say_preset(passage, speed)`; emit `estimate{voice: "quick", work_seconds, measured: true}`.
-3. Natural installed: `with NATURAL_GPU:` the same timing; emit `measured: true`. Not installed: `audio_seconds = total / CHARACTERS_PER_AUDIO_SECOND`, `work = audio_seconds × fallback_natural_factor(chip, steps)` where `chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], …).stdout`; emit `measured: false`.
+2. For each `choice in offered(language)`: if its engine is installed, build it with `speaker_for`, do one warm-up `say_preset(".", speed)`, then time `say_preset(passage, speed)` (inside `with GPU:` when `uses_gpu(choice, language)`); emit `estimate{voice: choice, work_seconds, measured: true}`.
+3. Not installed: `audio_seconds = total / CHARACTERS_PER_AUDIO_SECOND`, `work = audio_seconds × fallback_factor(engine, chip, steps)` where `chip = subprocess.run(["sysctl", "-n", "machdep.cpu.brand_string"], capture_output=True, text=True).stdout`; emit `measured: false`.
 
 Sidecar test (real process): `estimate` on the sample Markdown with `voice` defaults → an `estimate` event with `voice == "quick"`, `measured is True`, `work_seconds > 0`, and a natural one (measured false when the weights are absent in the test voice dir).
 
@@ -728,17 +964,20 @@ git commit -m "feat(cli): how long a book takes is timed on this Mac"
 - Test: `app/Tests/main.swift`
 
 **Interfaces:**
-- Consumes: sidecar `estimate{voice, work_seconds, measured}`, `status.natural_ready`, `convert.voice`, `convert.natural_steps`, `prepare.voices`.
-- Produces: `enum VoiceChoice: String { case quick, natural }` with `label`, `blurb`, `costLine(workSeconds:measured:now:calendar:) -> String`; `VoiceMemory(defaults:)` with `choice(for: BookLanguage) -> VoiceChoice`, `set(_:for:)`; `ConversionModel.voice`, `.estimates: [VoiceChoice: (seconds: Double, measured: Bool)]`, `.naturalSteps: Int`; `Phrasing.readyAround(seconds:now:calendar:) -> String`.
+- Consumes: sidecar `estimate{voice, work_seconds, measured}`, `status.voices`, `convert.voice`, `convert.natural_steps`, `prepare.voices`.
+- Produces: `enum VoiceChoice: String { case natural, quick, expressive }` with `label`, `blurb`, `costLine(workSeconds:measured:now:calendar:) -> String`; `VoiceOffer { choice, installed, downloadMB }` decoded from `status.voices`; `VoiceMemory(defaults:)` with `choice(for: BookLanguage, offered: [VoiceChoice]) -> VoiceChoice`, `set(_:for:)`; `ConversionModel.voice`, `.estimates: [VoiceChoice: (seconds: Double, measured: Bool)]`, `.naturalSteps: Int`; `Phrasing.readyAround(seconds:now:calendar:) -> String`.
 
 - [ ] **Step 1: Write the failing checks** in `app/Tests/main.swift` (follow the file's existing `check(...)` style):
 
 ```swift
 // Voice choice
-check(VoiceMemory(defaults: freshDefaults()).choice(for: .slovak) == .quick, "first time is Quick")
+check(VoiceMemory(defaults: freshDefaults()).choice(for: .slovak, offered: [.natural, .quick]) == .natural, "first time is Natural")
 let memory = VoiceMemory(defaults: freshDefaults())
-memory.set(.natural, for: .english)
-check(memory.choice(for: .english) == .natural && memory.choice(for: .slovak) == .quick, "remembered per language")
+memory.set(.expressive, for: .english)
+check(memory.choice(for: .english, offered: [.natural, .quick, .expressive]) == .expressive, "remembered for English")
+check(memory.choice(for: .slovak, offered: [.natural, .quick]) == .natural, "Slovak keeps its own")
+memory.set(.expressive, for: .slovak)
+check(memory.choice(for: .slovak, offered: [.natural, .quick]) == .natural, "a voice not offered falls back to Natural")
 check(SidecarEvent.decode(#"{"event":"estimate","voice":"natural","work_seconds":16200,"measured":true}"#)
       == .estimate(voice: "natural", workSeconds: 16200, measured: true), "estimate decodes")
 let noon = Calendar.current.date(from: DateComponents(year: 2026, month: 10, day: 2, hour: 14, minute: 10))!
@@ -769,11 +1008,19 @@ import AudiobookifyKit
 
 /// Which voice reads the book, as she sees it. The engines' names never appear.
 enum VoiceChoice: String, CaseIterable, Identifiable, Sendable {
-    case natural, quick
+    case natural, quick, expressive
     var id: String { rawValue }
 
-    var label: String { self == .natural ? "Natural" : "Quick" }
-    var blurb: String { self == .natural ? "Sounds like a person reading." : "Clear, a little machine-like." }
+    var label: String {
+        switch self { case .natural: "Natural"; case .quick: "Quick"; case .expressive: "Expressive" }
+    }
+    var blurb: String {
+        switch self {
+        case .natural: "Sounds like a person reading."
+        case .quick: "Clear, a little machine-like."
+        case .expressive: "The most lively reading, and the slowest."
+        }
+    }
 
     func costLine(workSeconds: Double, measured: Bool, now: Date, calendar: Calendar) -> String {
         let time = "This book: \(Estimate.humanise(workSeconds)) · \(Phrasing.readyAround(seconds: workSeconds, now: now, calendar: calendar))"
@@ -781,11 +1028,12 @@ enum VoiceChoice: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
-/// Her pick, per language. Quick until she chooses otherwise.
+/// Her pick, per language. Natural until she chooses otherwise.
 struct VoiceMemory {
     let defaults: UserDefaults
-    func choice(for language: BookLanguage) -> VoiceChoice {
-        defaults.string(forKey: "voice.\(language.rawValue)").flatMap(VoiceChoice.init(rawValue:)) ?? .quick
+    func choice(for language: BookLanguage, offered: [VoiceChoice]) -> VoiceChoice {
+        let kept = defaults.string(forKey: "voice.\(language.rawValue)").flatMap(VoiceChoice.init(rawValue:))
+        return kept.flatMap { offered.contains($0) ? $0 : nil } ?? .natural
     }
     func set(_ choice: VoiceChoice, for language: BookLanguage) {
         defaults.set(choice.rawValue, forKey: "voice.\(language.rawValue)")
@@ -808,17 +1056,18 @@ static func readyAround(seconds: Double, now: Date, calendar: Calendar) -> Strin
 
 `SidecarEvent`: add `case estimate(voice: String, workSeconds: Double, measured: Bool)` decoded from `event == "estimate"`.
 
-`Sidecar.swift`: `convert(... voice: String, naturalSteps: Int)` adds `"voice"` and `"natural_steps"`; new `func estimate(url: URL, chapters: [Int], speed: String, naturalSteps: Int) throws` sends `["command": "estimate", "input": …, "chapters": …, "speed": …, "natural_steps": …]`; `prepare(voices: [String])` sends `["command": "prepare", "voices": voices]`.
+`Sidecar.swift`: `convert(... voice: String, naturalSteps: Int)` adds `"voice"` and `"natural_steps"`; new `func estimate(url: URL, chapters: [Int], speed: String, naturalSteps: Int) throws` sends `["command": "estimate", "input": …, "chapters": …, "speed": …, "natural_steps": …]`; `prepare(language: String, voice: String)` sends `["command": "prepare", "voices": [["language": language, "voice": voice]]]`. `SidecarEvent.status` decodes `voices` into `[BookLanguage: [VoiceOffer]]`.
 
 `ConversionModel`:
 - `var voice: VoiceChoice` loaded from `VoiceMemory` whenever `spokenLanguage` changes; setting it saves.
 - `var naturalSteps: Int { let v = UserDefaults.standard.integer(forKey: "naturalSteps"); return v > 0 ? v : 16 }`.
 - `var estimates: [VoiceChoice: (seconds: Double, measured: Bool)] = [:]`; cleared and re-requested (`estimate(...)`) when the Voice sheet opens and when chapters/speed change while it is open.
 - `handle(.estimate)` fills `estimates`.
-- `convert()` passes `voice.rawValue` and `naturalSteps`; if `voice == .natural && !naturalReady`, send `prepare(voices: ["natural"])` first and show the existing setting-up view with "Getting the Natural voice ready".
+- `var offers: [BookLanguage: [VoiceOffer]]` from `status`; `offered` for the current language is `offers[spokenLanguage].map(\.choice)`.
+- `convert()` passes `voice.rawValue` and `naturalSteps`. A voice not installed yet is fetched by the sidecar inside the job (Task 4), so the job row shows "Getting the voice ready" with its progress; nothing extra is needed here.
 - The time-left line appends `Phrasing.readyAround` (JobRow / the existing `timeRemaining` text).
 
-`VoiceSheet.swift`: a sheet with a title "Choose a voice" and one card per `VoiceChoice` (Natural first): a radio-style selected marker, `label` in `.headline`, `blurb`, the cost line or "Working out how long…" while `estimates[choice] == nil`, for Natural an extra line "Leave the Mac on and plugged in." and, when not installed, "First time: a 3 GB download."; a small `.bordered` "Listen" button playing `Bundle.main.url(forResource: "\(choice.rawValue)-\(language.rawValue)", withExtension: "m4a", subdirectory: "Listen")` with `AVAudioPlayer`. Tapping the card selects; a "Done" button closes.
+`VoiceSheet.swift`: a sheet with a title "Choose a voice" and one card per offered `VoiceOffer`, in the order the sidecar sent: a radio-style selected marker, `label` in `.headline`, `blurb`, the cost line or "Working out how long…" while `estimates[choice] == nil`; when the work is over an hour, an extra line "Leave the Mac on and plugged in."; when not installed, "First time: a \(Phrasing.size(megabytes: offer.downloadMB)) download." (3000 → "3 GB", 353 → "350 MB"); a small `.bordered` "Listen" button playing `Bundle.main.url(forResource: "\(choice.rawValue)-\(language.rawValue)", withExtension: "m4a", subdirectory: "Listen")` with `AVAudioPlayer`. Tapping the card selects; a "Done" button closes.
 
 `BookReadyView.options`: after the Reading speed picker add
 
@@ -840,7 +1089,7 @@ Expected: all checks pass; `** BUILD SUCCEEDED **`
 
 ```bash
 git add app/
-git commit -m "feat(mac): she picks Quick or Natural, with the time it takes"
+git commit -m "feat(mac): she picks a voice, with the time it takes"
 ```
 
 ---
@@ -848,7 +1097,7 @@ git commit -m "feat(mac): she picks Quick or Natural, with the time it takes"
 ### Task 7: Listen samples
 
 **Files:**
-- Create: `samples/voice/make-listen-samples.py`, `app/Audiobookify/Resources/Listen/{quick,natural}-{sk,en}.m4a`
+- Create: `samples/voice/make-listen-samples.py`, `app/Audiobookify/Resources/Listen/{natural,quick}-{sk,en}.m4a` and `expressive-en.m4a`
 - Modify: `app/project.yml` (resources), regenerate with `xcodegen generate`
 
 - [ ] **Step 1: Write the script** (packaging-style asset, no TDD): it uses `synth.speaker_for` for both voices and both languages on two fixed sentences per language (the `REFERENCE_TEXT` sentence plus one more), adds the `PAUSE_AFTER_SENTENCE` gap, writes WAV, and encodes `ffmpeg -i in.wav -c:a aac -b:a 64k out.m4a`. Keep each under 12 s.
@@ -877,7 +1126,7 @@ git commit -m "feat(mac): a short sample of each voice to listen to"
 **Files:**
 - Modify: `packaging/bundle-sidecar.sh`, `packaging/sign.sh`, `packaging/README.md`, `CLAUDE.md`
 
-- [ ] **Step 1: Install the extra lean**: `omnivoice` declares `gradio`, `tensorboardx`, `webdataset` it does not need for inference. Install with `uv pip install --python .venv/bin/python --no-deps omnivoice==0.2.1` plus `torch==2.8.0 torchaudio==2.8.0 transformers==5.3.0 accelerate librosa soundfile pydub` and confirm `NaturalSpeaker` still loads (Task 3 Step 5 command). Record which extra packages were actually needed in the `natural` extra.
+- [ ] **Step 1: Install the extra lean**: `omnivoice` declares `gradio`, `tensorboardx`, `webdataset` it does not need for inference. Install with `uv pip install --python .venv/bin/python --no-deps omnivoice==0.2.1` plus `torch==2.8.0 torchaudio==2.8.0 transformers==5.3.0 accelerate librosa soundfile pydub` and confirm `OmniSpeaker` still loads (Task 3 Step 5 command). Record which extra packages were actually needed in the `natural` extra.
 
 - [ ] **Step 2: Bundle**: run `packaging/build-release.sh`; prune `torch/include`, `torch/share`, `*/tests` in `bundle-sidecar.sh`; measure `du -sh` of the app and the DMG.
 
@@ -894,7 +1143,7 @@ env -i HOME="$HOME" PATH="dist/Audiobookify.app/Contents/Resources/ffmpeg:/usr/b
 {"command":"quit"}
 EOF
 ```
-Expected: `status` with `natural_ready: true`; two `estimate` events, both `measured: true`.
+Expected: `status` with every voice `true`; one `estimate` event per offered voice for the book's language, all `measured: true`.
 
 - [ ] **Step 5: Make one real Natural book in the bundled app** (`ukazka.md`, Slovak, Natural), check the artefact: `ffprobe` shows AAC/MP3 at 24000 Hz mono; `ffmpeg -i <file> -af ebur128 -f null -` shows about −18 LUFS.
 
