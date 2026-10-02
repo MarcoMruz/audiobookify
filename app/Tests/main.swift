@@ -1041,6 +1041,9 @@ do {
     check("not installed says the exact time comes later",
           voiceCostLines[1] == "This book: about 4 hours and 30 minutes · ready around 18:40. Exact time after the download.")
     check("a failed test is a plain guess", voiceCostLines[2] == "This book: about 10 minutes · ready around 14:20")
+    check("while a Natural book runs the estimate is a plain about line",
+          VoiceChoice.natural.costLine(workSeconds: 16200, measured: false, reason: "busy", now: voiceNoon, calendar: .current)
+          == "This book: about 4 hours and 30 minutes · ready around 18:40")
     check("short work is said plainly",
           VoiceChoice.quick.costLine(workSeconds: 20, measured: true, reason: "measured", now: voiceNoon, calendar: .current)
           == "This book: less than a minute · ready around 14:10")

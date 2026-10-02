@@ -42,8 +42,8 @@ from .language import normalise_code
 from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library
 from .outputs import remove_tree, slug, unique_folder as _unique_folder, write_outputs  # noqa: F401
 from .speech import speak
-from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
-from .timing import Latest, request_estimates
+from .synth import DEFAULT_SPEED, gpu_if_free, gpu_turn, pause_after, speaker_for
+from .timing import Latest, remember_pace, request_estimates
 from .voicechoice import DEFAULT_CHOICE, QUICK, resolve_choice, resolve_steps
 from .voiceprep import (ensure_engine, throttled, voice_installed,
                          voices_status)
@@ -297,7 +297,7 @@ class Sidecar:
             for result in request_estimates(
                     self._parse(request["input"]), request, self._voice_dir,
                     lambda: self._latest.check(token), build_speaker=speaker_for,
-                    gpu=gpu_turn, installed=voice_installed):
+                    gpu=gpu_if_free, installed=voice_installed):
                 self.emit("estimate", **result)
         except AudiobookError as error:
             self._fail(error)
@@ -345,9 +345,12 @@ class Sidecar:
                           check=lambda: self._raise_if_cancelled(job)):
                 self._board.update(job.id, message="Getting the voice ready", fraction=0.0)
                 speaker = self._speaker(book.language, choice, job.natural_steps)
+                reading = time.monotonic()
                 rendered = self._synthesise(job, chapters, speaker, job.speed,
                                             total_characters, started, work_dir,
                                             book.language)
+                remember_pace(choice, book.language, job.natural_steps, characters=total_characters,
+                              seconds=time.monotonic() - reading)
 
             self._board.update(job.id, state=SAVING, fraction=1.0,
                                message="Saving the audiobook")

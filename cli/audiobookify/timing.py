@@ -82,13 +82,36 @@ class Latest:
             raise Superseded()
 
 
+#: Seconds of work per character, by (voice, language, steps): from every measured
+#: estimate and every finished book, so a busy GPU can still answer at once.
+_PACES: dict[tuple[str, str, int], float] = {}
+_PACES_LOCK = threading.Lock()
+
+
+def remember_pace(choice: str, language: str, steps: int, *, characters: int,
+                  seconds: float) -> None:
+    if characters > 0 and seconds > 0:
+        with _PACES_LOCK:
+            _PACES[(choice, language, steps)] = seconds / characters
+
+
+def known_pace(choice: str, language: str, steps: int) -> float | None:
+    with _PACES_LOCK:
+        return _PACES.get((choice, language, steps))
+
+
+def _forget_paces() -> None:
+    with _PACES_LOCK:
+        _PACES.clear()
+
+
 def _guess(total_characters: int, engine: str, chip: str, steps: int) -> float:
     return total_characters / CHARACTERS_PER_AUDIO_SECOND * fallback_factor(engine, chip, steps)
 
 
 def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: str,
                   steps: int, voice_dir: Path, *,
-                  build_speaker: Callable, gpu: Callable[[str, str], ContextManager],
+                  build_speaker: Callable, gpu: Callable[[str, str], ContextManager[bool]],
                   installed: Callable[[str, str, Path], bool],
                   chip: Callable[[], str] = chip_name,
                   clock: Callable[[], float] = time.monotonic,
@@ -96,8 +119,9 @@ def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: 
                   check: Callable[[], None] | None = None) -> Iterator[dict]:
     """One result per offered voice: timed on this Mac when installed, else guessed.
 
-    Yielded one at a time, voices that need no GPU first, so the quick ones
-    arrive while a Natural test is still waiting for its turn.
+    Yielded one at a time, voices that need no GPU first. `gpu` never waits:
+    while a Natural book holds it, that voice answers with its last known pace
+    or the chip guess, reason "busy".
 
     `chapters` is the reader's selection; only those chapters are timed and counted.
     """
@@ -110,18 +134,27 @@ def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: 
     wanted = sorted((choice for choice in offered(language) if voices is None or choice in voices),
                     key=lambda choice: engine_for(choice, language) == OMNIVOICE)
 
-    def measure(choice: str) -> float:
-        with gpu(choice, language, check=check):
+    def measure(choice: str) -> float | None:
+        with gpu(choice, language) as ours:
+            if not ours:
+                return None
             speaker = build_speaker(language, choice, voice_dir, False, steps)
             speaker.say_preset(".", speed)
             started = clock()
             speaker.say_preset(spoken, speed)
             elapsed = clock() - started
+        remember_pace(choice, language, steps, characters=len(passage), seconds=elapsed)
         return work_seconds(total, len(passage), elapsed)
 
     def guess(choice: str, reason: str) -> dict:
         return {"voice": choice, "measured": False, "reason": reason,
                 "work_seconds": _guess(total, engine_for(choice, language), chip(), steps)}
+
+    def busy(choice: str) -> dict:
+        pace = known_pace(choice, language, steps)
+        if pace is None:
+            return guess(choice, "busy")
+        return {"voice": choice, "measured": False, "reason": "busy", "work_seconds": total * pace}
 
     def result(choice: str) -> dict:
         if check:
@@ -129,7 +162,10 @@ def estimate_book(book: Book, language: str, chapters: list[int] | None, speed: 
         if not (spoken and installed(choice, language, voice_dir)):
             return guess(choice, "not_installed")
         try:
-            return {"voice": choice, "work_seconds": measure(choice),
+            seconds = measure(choice)
+            if seconds is None:
+                return busy(choice)
+            return {"voice": choice, "work_seconds": seconds,
                     "measured": True, "reason": "measured"}
         except Superseded:
             raise

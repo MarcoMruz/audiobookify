@@ -18,7 +18,9 @@ enum VoiceChoice: String, CaseIterable, Identifiable, Sendable {
         }
     }
 
-    /// `reason` is the sidecar's: "measured", "not_installed" or "failed".
+    /// `reason` is the sidecar's: "measured", "not_installed", "failed" or "busy"
+    /// (the GPU is making a Natural book, so the time is the last known pace).
+    /// Only "not_installed" promises an exact time later.
     func costLine(workSeconds: Double, measured: Bool, reason: String, now: Date, calendar: Calendar) -> String {
         let time = "\(VoiceText.cost) \(Phrasing.workTime(workSeconds)) · "
             + Phrasing.readyAround(seconds: workSeconds, now: now, calendar: calendar)

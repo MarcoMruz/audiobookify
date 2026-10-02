@@ -216,6 +216,21 @@ def uses_gpu(choice: str, language: str) -> bool:
     return engine_for(choice, language) == OMNIVOICE
 
 
+@contextmanager
+def gpu_if_free(choice: str, language: str):
+    """Yield True holding the GPU when it is free or not needed; False at once when busy."""
+    if not uses_gpu(choice, language):
+        yield True
+        return
+    if not GPU.acquire(blocking=False):
+        yield False
+        return
+    try:
+        yield True
+    finally:
+        GPU.release()
+
+
 def speaker_for(language: str, choice: str, directory: Path, allow_download: bool, steps: int):
     engine = engine_for(choice, language)
     if engine == OMNIVOICE:

@@ -220,3 +220,26 @@ def test_a_natural_book_stops_saying_it_waits_once_its_turn_comes(monkeypatch, t
     synth.GPU.release()
     thread.join(5)
     assert at_build and "Waiting" not in at_build[0]
+
+
+class QuietSpeaker:
+    sample_rate = 24000
+    name = "fake"
+
+    def say_preset(self, text, preset):
+        return np.zeros(10, dtype=np.float32)
+
+
+def test_a_finished_natural_book_is_remembered_for_the_next_busy_estimate(monkeypatch, tmp_path):
+    from audiobookify import timing
+
+    timing._forget_paces()
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = _natural_job(tmp_path, sidecar)
+    monkeypatch.setattr(Sidecar, "_speaker", lambda self, *a, **k: QuietSpeaker())
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", lambda *a, **k: None)
+    monkeypatch.setattr("audiobookify.sidecar.write_outputs", lambda *a, **k: [tmp_path / "out"])
+    sidecar._run_job(job)
+    assert job.state == "done", job.error
+    assert timing.known_pace("natural", "sk", 16) is not None
+    timing._forget_paces()

@@ -2,6 +2,7 @@ import threading
 from contextlib import contextmanager
 
 import numpy as np
+import pytest
 
 from audiobookify.book import Book, Chapter
 from audiobookify.chunking import chunk_text
@@ -62,12 +63,20 @@ class FakeSpeaker:
         return np.zeros(1, dtype=np.float32)
 
 
+@pytest.fixture(autouse=True)
+def _no_remembered_paces():
+    from audiobookify import timing
+    getattr(timing, "_forget_paces", lambda: None)()
+    yield
+    getattr(timing, "_forget_paces", lambda: None)()
+
+
 def run(installed=lambda c, l, d: True, gpu=None, log=None, seconds=2.0, **extra):
     clock, log = FakeClock(), [] if log is None else log
     return list(estimate_book(
         BOOK, "sk", None, "normal", 16, None,
         build_speaker=lambda language, choice, d, dl, steps: _built(log, choice, FakeSpeaker(clock, seconds, log, choice)),
-        gpu=gpu or (lambda choice, language, check=None: _nothing()),
+        gpu=gpu or (lambda choice, language: _free()),
         installed=installed, chip=lambda: "Apple M5", clock=clock, **extra))
 
 
@@ -77,8 +86,8 @@ def _built(log, choice, speaker):
 
 
 @contextmanager
-def _nothing():
-    yield
+def _free():
+    yield True
 
 
 def test_an_installed_voice_is_timed_and_scaled_to_the_book():
@@ -113,7 +122,7 @@ def test_a_voice_that_fails_to_time_falls_back_to_the_guess():
         raise RuntimeError("no memory")
     clock = FakeClock()
     results = list(estimate_book(BOOK, "sk", None, "normal", 16, None, build_speaker=broken,
-                                 gpu=lambda c, l, check=None: _nothing(), installed=lambda c, l, d: True,
+                                 gpu=lambda c, l: _free(), installed=lambda c, l, d: True,
                                  chip=lambda: "Apple M1", clock=clock))
     assert [r["measured"] for r in results] == [False, False]
 
@@ -122,41 +131,39 @@ def test_voices_that_need_no_gpu_are_estimated_first():
     entered = []
 
     @contextmanager
-    def gpu(choice, language, check=None):
+    def gpu(choice, language):
         entered.append(choice)
-        yield
+        yield True
 
     run(gpu=gpu)
     assert entered == ["quick", "natural"]
 
 
-def test_the_omnivoice_estimate_goes_through_the_real_gpu_turn(monkeypatch):
+def test_the_omnivoice_estimate_never_waits_for_a_held_gpu(monkeypatch):
     from audiobookify import synth
     held = threading.Lock()
     monkeypatch.setattr(synth, "GPU", held)
-    log, done = [], threading.Event()
+    log, results, done = [], [], threading.Event()
 
     def go():
-        run(gpu=synth.gpu_turn, log=log)
+        results.extend(run(gpu=synth.gpu_if_free, log=log))
         done.set()
 
     held.acquire()
-    worker = threading.Thread(target=go)
-    worker.start()
-    assert not done.wait(1.0), "the natural estimate should wait for the held GPU"
-    assert any(c == "quick" and t != "." for c, t in log), "quick should not wait for the GPU"
-    assert not any(c == "natural" for c, _t in log), "natural built or ran before its turn"
-    held.release()
-    assert done.wait(5.0)
-    worker.join()
-    assert any(c == "natural" and t != "." and t != "<build>" for c, t in log)
+    try:
+        threading.Thread(target=go, daemon=True).start()
+        assert done.wait(2.0), "the natural estimate queued for the GPU"
+    finally:
+        held.release()
+    assert {r["voice"]: r["reason"] for r in results} == {"quick": "measured", "natural": "busy"}
+    assert not any(c == "natural" for c, _t in log), "natural was built while the GPU was busy"
 
 
 def test_a_failed_timing_says_so_and_prints_the_traceback(capsys):
     def broken(language, choice, d, dl, steps):
         raise RuntimeError("out of memory")
     results = list(estimate_book(BOOK, "sk", None, "normal", 16, None, build_speaker=broken,
-                                 gpu=lambda c, l, check=None: _nothing(), installed=lambda c, l, d: True,
+                                 gpu=lambda c, l: _free(), installed=lambda c, l, d: True,
                                  chip=lambda: "Apple M1", clock=FakeClock()))
     assert [(r["measured"], r["reason"]) for r in results] == [(False, "failed")] * 2
     assert "out of memory" in capsys.readouterr().err
@@ -167,7 +174,7 @@ def test_every_result_says_why_it_is_measured_or_not():
     assert reasons == {"quick": "measured", "natural": "not_installed"}
 
 
-def _request_run(request, latest, token, log, gpu, results):
+def _request_run(request, latest, token, log, gpu, results):  # noqa: D401
     clock = FakeClock()
     try:
         for r in request_estimates(
@@ -186,27 +193,64 @@ def test_every_event_carries_the_request_id():
     assert [r["id"] for r in results] == ["a1", "a1"]
 
 
-def _gpu_free(choice, language, check=None):
-    return _nothing()
+def _gpu_free(choice, language):
+    return _free()
 
 
-def test_a_newer_request_stops_the_older_one_before_it_builds_the_natural_voice(monkeypatch):
-    from audiobookify import synth
-    held = threading.Lock()
-    monkeypatch.setattr(synth, "GPU", held)
-    latest, log, a_results, b_results = Latest(), [], [], []
-    held.acquire()
-    token_a = latest.begin()
-    a = threading.Thread(target=_request_run, args=(
-        {"id": "A", "language": "sk"}, latest, token_a, log, synth.gpu_turn, a_results))
-    a.start()
-    token_b = latest.begin()
-    b = threading.Thread(target=_request_run, args=(
-        {"id": "B", "language": "sk"}, latest, token_b, log, synth.gpu_turn, b_results))
-    b.start()
-    a.join(5.0)
-    assert not a.is_alive() and all(r["voice"] != "natural" for r in a_results)
-    held.release()
-    b.join(5.0)
-    builds = [c for c, t in log if t == "<build>" and c[0] == "natural"]
-    assert builds == [("natural", "B")]
+def test_a_newer_request_stops_the_older_one_before_it_builds_the_natural_voice():
+    latest, log, results = Latest(), [], []
+    token = latest.begin()
+    clock = FakeClock()
+
+    def build(language, choice, d, dl, steps):
+        log.append(choice)
+        latest.begin()  # a newer request arrives while quick is being timed
+        return FakeSpeaker(clock, 1.0, [], choice)
+
+    for r in request_estimates(BOOK, {"id": "A", "language": "sk"}, None,
+                               lambda: latest.check(token), build_speaker=build,
+                               gpu=_gpu_free, installed=lambda c, l, d: True):
+        results.append(r)
+    assert [r["voice"] for r in results] == ["quick"]
+    assert log == ["quick"]
+
+
+# --- a busy GPU never makes the estimate wait (R18) ---------------------------
+
+@contextmanager
+def _busy(choice, language):
+    yield choice == "quick"
+
+
+def test_while_a_natural_book_runs_the_natural_estimate_is_the_chip_guess_at_once():
+    log = []
+    results = {r["voice"]: r for r in run(gpu=_busy, log=log)}
+    assert results["quick"]["reason"] == "measured"
+    natural = results["natural"]
+    assert (natural["measured"], natural["reason"]) == (False, "busy")
+    total = sum(len(c.text) for c in chunk_text(BOOK.chapters[0].text, language="sk"))
+    from audiobookify.timing import CHARACTERS_PER_AUDIO_SECOND
+    assert natural["work_seconds"] == total / CHARACTERS_PER_AUDIO_SECOND * fallback_factor(OMNIVOICE, "Apple M5", 16)
+    assert not any(c == "natural" for c, _t in log)
+
+
+def test_a_busy_gpu_answers_with_the_last_measured_pace_for_that_voice():
+    measured = {r["voice"]: r for r in run(seconds=3.0)}["natural"]["work_seconds"]
+    busy = {r["voice"]: r for r in run(gpu=_busy)}["natural"]
+    assert (busy["reason"], busy["measured"]) == ("busy", False)
+    assert busy["work_seconds"] == pytest.approx(measured)
+
+
+def test_a_pace_measured_at_other_steps_is_not_used():
+    from audiobookify import timing
+    timing.remember_pace("natural", "sk", 32, characters=100, seconds=1000.0)
+    busy = {r["voice"]: r for r in run(gpu=_busy)}["natural"]
+    assert busy["work_seconds"] < 1000.0
+
+
+def test_a_finished_natural_book_teaches_the_busy_estimate():
+    from audiobookify import timing
+    timing.remember_pace("natural", "sk", 16, characters=100, seconds=50.0)
+    total = sum(len(c.text) for c in chunk_text(BOOK.chapters[0].text, language="sk"))
+    busy = {r["voice"]: r for r in run(gpu=_busy)}["natural"]
+    assert busy["work_seconds"] == pytest.approx(total * 0.5)
