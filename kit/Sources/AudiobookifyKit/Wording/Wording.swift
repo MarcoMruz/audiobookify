@@ -164,6 +164,18 @@ public enum Wording {
 
     public static let loadingLibrary = "Loading your audiobooks…"
 
+    // Voices
+    public static let voice = "Voice"
+    public static let chooseVoice = "Choose a voice"
+    public static let listen = "Listen"
+    public static let madeOnMac = "Made on your Mac"
+    public static let waitingForMac = "Waiting for your Mac"
+    public static let macCouldNotMake = "Your Mac couldn't make it."
+    public static let macCouldNotMakeSuggestion = "Open the book again to try once more."
+    public static func thisBook(seconds: Double, now: Date, calendar: Calendar) -> String {
+        "This book: \(Phrasing.workTime(seconds)) · \(Phrasing.readyAround(seconds: seconds, now: now, calendar: calendar))"
+    }
+
     // Made on the Mac
     public static let beingMadeOnMac = "Being made on your Mac"
     public static func onMac(fraction: Double?) -> String {
@@ -208,7 +220,8 @@ public enum Wording {
                              nothingNotFinishedHint, nothingListened, nothingListenedHint, noFavourites, noFavouritesHint, searchPrompt, markListened, markNotListened,
                              markChapterListened, markChapterNotListened, send, otherGenre, genre, newGenre, nameTheGenre,
                              genreName, booksOwnGenre, save, cancel, authors, seeAllAuthors, beingMadeOnMac, fromIPhone,
-                             stoppedOnMac, loadingLibrary, stoppedOnMacSuggestion]
+                             stoppedOnMac, loadingLibrary, stoppedOnMacSuggestion, voice, chooseVoice, listen, madeOnMac,
+                             waitingForMac, macCouldNotMake, macCouldNotMakeSuggestion]
 }
 
 /// What can go wrong with iCloud, in plain words.

@@ -13,6 +13,10 @@ targets:
         excludes: ["**/.omc/**"]
       - path: ../Shared
         excludes: ["**/.omc/**"]
+      # The Mac's own Listen samples, so both apps play the same voices.
+      - path: ../../app/Audiobookify/Resources/Listen
+        type: folder
+        buildPhase: resources
     dependencies: [{ package: AudiobookifyKit }]
     entitlements:
       path: Sources/Audiobookify.entitlements

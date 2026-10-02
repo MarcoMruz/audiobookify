@@ -1195,5 +1195,23 @@ MainActor.assumeIsolated {
     check("and its leftover folder is cleared", !fm.fileExists(atPath: husk.path))
 }
 
+print("=== the Mac's voices, told to the phone ===")
+if case .status(let status)? = decode(#"{"event":"status","installed":[],"ready":{"sk":true},"voices":{"en":[{"voice":"natural","installed":true,"download_mb":353},{"voice":"quick","installed":true,"download_mb":63},{"voice":"expressive","installed":false,"download_mb":3000}],"sk":[{"voice":"natural","installed":false,"download_mb":3000},{"voice":"quick","installed":true,"download_mb":63}]},"paces":{"natural-en":0.012}}"#) {
+    check("the status carries the Mac's paces", status.paces == ["natural-en": 0.012])
+    let report = MacVoicesReport.make(status)
+    check("an installed voice with a pace", report["natural-en"] == MacVoice(installed: true, secondsPerCharacter: 0.012))
+    check("a voice not installed yet", report["expressive-en"] == MacVoice(installed: false, secondsPerCharacter: nil))
+    check("every offered voice is listed", report.count == 5)
+} else { check("status with paces decodes", false) }
+if case .status(let old)? = decode(#"{"event":"status","installed":[],"ready":{"sk":true}}"#) {
+    check("an older converter sends no paces", old.paces.isEmpty)
+} else { check("an older status decodes", false) }
+
+print("=== what follows a status ===")
+check("the first ready status checks for updates", ConversionModel.afterStatus(voicesReady: true, checkedUpdates: false) == .checkForUpdates)
+check("a later status, asked for a new pace, does not reach the network",
+      ConversionModel.afterStatus(voicesReady: true, checkedUpdates: true) == .nothing)
+check("no voice ready yet fetches one", ConversionModel.afterStatus(voicesReady: false, checkedUpdates: false) == .prepareVoices)
+
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
 exit(failures == 0 ? 0 : 1)

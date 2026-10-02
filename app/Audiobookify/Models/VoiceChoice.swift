@@ -35,6 +35,18 @@ struct VoiceOffer: Equatable, Sendable {
     let downloadMB: Int
 }
 
+/// The Mac's voices as the phone reads them: what is installed, and how fast it has measured each.
+enum MacVoicesReport {
+    static func make(_ status: SidecarEvent.Status) -> [String: MacVoice] {
+        Dictionary(uniqueKeysWithValues: status.voices.flatMap { language, offers in
+            offers.map { offer in
+                let key = "\(offer.choice.rawValue)-\(language.rawValue)"
+                return (key, MacVoice(installed: offer.installed, secondsPerCharacter: status.paces[key]))
+            }
+        })
+    }
+}
+
 /// The sidecar's answer for one voice and the book as chosen.
 struct VoiceEstimate: Equatable, Sendable {
     let seconds: Double
@@ -85,26 +97,6 @@ enum VoiceText {
 }
 
 extension Phrasing {
-    /// The kit's estimate wording, without "left": it is a total, not a countdown.
-    static func workTime(_ seconds: Double) -> String {
-        let text = Estimate.humanise(seconds)
-        let total = text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
-        return total.prefix(1).lowercased() + total.dropFirst()
-    }
-
-    static func readyAround(seconds: Double, now: Date, calendar: Calendar) -> String {
-        let done = now.addingTimeInterval(seconds)
-        let parts = calendar.dateComponents([.hour, .minute, .weekday], from: done)
-        let clock = String(format: "%d:%02d", parts.hour ?? 0, parts.minute ?? 0)
-        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
-                                           to: calendar.startOfDay(for: done)).day ?? 0
-        switch days {
-        case ..<1: return "ready around \(clock)"
-        case 1: return "ready tomorrow around \(clock)"
-        default: return "ready on \(calendar.weekdaySymbols[(parts.weekday ?? 1) - 1])"
-        }
-    }
-
     /// A download's size, coarse: tens of megabytes, or gigabytes to a tenth.
     static func size(megabytes: Int) -> String {
         guard megabytes < 1000 else {

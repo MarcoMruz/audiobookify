@@ -553,3 +553,9 @@ def test_a_first_natural_book_with_no_network_says_the_download_failed(tmp_path,
         assert "unexpected" not in job["error"]["message"].lower()
     finally:
         process.close()
+
+
+def test_status_tells_the_phone_the_macs_paces(sidecar):
+    sidecar.send(command="status")
+    payload, _ = sidecar.read_until("status")
+    assert payload["paces"] == {}

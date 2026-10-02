@@ -66,4 +66,24 @@ public enum Phrasing {
         let hourWord = hours == 1 ? "hour" : "hours"
         return rest < 5 ? "\(hours) \(hourWord)" : "\(hours) \(hourWord) \(rest) min"
     }
+
+    /// The kit's estimate wording, without "left": it is a total, not a countdown.
+    public static func workTime(_ seconds: Double) -> String {
+        let text = Estimate.humanise(seconds)
+        let total = text.hasSuffix(" left") ? String(text.dropLast(" left".count)) : text
+        return total.prefix(1).lowercased() + total.dropFirst()
+    }
+
+    public static func readyAround(seconds: Double, now: Date, calendar: Calendar) -> String {
+        let done = now.addingTimeInterval(seconds)
+        let parts = calendar.dateComponents([.hour, .minute, .weekday], from: done)
+        let clock = String(format: "%d:%02d", parts.hour ?? 0, parts.minute ?? 0)
+        let days = calendar.dateComponents([.day], from: calendar.startOfDay(for: now),
+                                           to: calendar.startOfDay(for: done)).day ?? 0
+        switch days {
+        case ..<1: return "ready around \(clock)"
+        case 1: return "ready tomorrow around \(clock)"
+        default: return "ready on \(calendar.weekdaySymbols[(parts.weekday ?? 1) - 1])"
+        }
+    }
 }

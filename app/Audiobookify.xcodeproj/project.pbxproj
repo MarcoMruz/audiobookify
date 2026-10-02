@@ -223,7 +223,7 @@
 			path = Tests;
 			sourceTree = "<group>";
 		};
-		"TEMP_F086A4CA-1A04-4C8F-BF6D-B0DED93AD99B" /* Resources */ = {
+		"TEMP_5CBCD257-F120-4F09-828D-7DBC3F97B398" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);

@@ -43,7 +43,7 @@ from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library
 from .outputs import remove_tree, slug, unique_folder as _unique_folder, write_outputs  # noqa: F401
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_if_free, gpu_turn, pause_after, speaker_for
-from .timing import Latest, remember_pace, request_estimates
+from .timing import known_paces, Latest, remember_pace, request_estimates
 from .voicechoice import DEFAULT_CHOICE, QUICK, resolve_choice, resolve_steps
 from .voiceprep import (ensure_engine, throttled, voice_installed,
                          voices_status)
@@ -191,6 +191,7 @@ class Sidecar:
             ready={code: is_installed(voice_for_language(code), self._voice_dir)
                    for code in ("sk", "en")},
             voices=voices_status(self._voice_dir),
+            paces=known_paces(resolve_steps(_request.get("natural_steps"))),
         )
 
     def _prepare(self, request: dict) -> None:

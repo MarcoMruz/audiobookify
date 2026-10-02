@@ -9,6 +9,7 @@ struct BookDraft: Equatable {
     var language: String
     var speed: SpeedPreset = .normal
     var output: OutputChoice = .separateChapters
+    var voice: ReadingVoice = .quick
 
     init(source: URL, book: Book) {
         self.source = source
@@ -23,7 +24,7 @@ struct BookDraft: Equatable {
 
     func request(source: URL) -> ConversionRequest {
         ConversionRequest(book: book, chapters: chosen.sorted(), language: language, speed: speed,
-                          singleFile: output.isSingleFile, source: source)
+                          singleFile: output.isSingleFile, source: source, voice: voice)
     }
 }
 

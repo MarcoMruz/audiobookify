@@ -246,4 +246,14 @@ final class ConversionQueueTests: XCTestCase {
         XCTAssertEqual(ended, [.stopped])
         XCTAssertEqual(queue.jobs.first?.state, .stopped)
     }
+
+    func testABookWaitingForTheMacSaysSoAndCarriesOnWhenItIsBack() {
+        let queue = ConversionQueue(run: Gate().run)
+        let id = queue.addOnMac(request("Na Macu"))
+        queue.macWaiting(id)
+        XCTAssertEqual(queue.status(of: queue.jobs[0]), "Waiting for your Mac")
+        XCTAssertFalse(queue.isConverting)
+        queue.macProgress(id, fraction: 0.5)
+        XCTAssertEqual(queue.status(of: queue.jobs[0]), "Being made on your Mac · 50 %")
+    }
 }
