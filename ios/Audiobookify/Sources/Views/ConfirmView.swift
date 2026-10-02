@@ -2,6 +2,7 @@ import AudiobookifyKit
 import SwiftUI
 
 struct ConfirmView: View {
+    @Bindable var model: AppModel
     @Binding var draft: BookDraft
     let isFetchingVoice: (done: Int64, total: Int64?)?
     let onMake: () -> Void
@@ -24,6 +25,11 @@ struct ConfirmView: View {
                 Picker(Wording.bookIsIn, selection: $draft.language) {
                     Text(Wording.language(Language.slovak)).tag(Language.slovak)
                     Text(Wording.language(Language.english)).tag(Language.english)
+                }
+                if model.showsVoiceLine {
+                    NavigationLink { VoiceSheet(model: model) } label: {
+                        LabeledContent(Wording.voice, value: draft.voice.label)
+                    }
                 }
                 Picker(Wording.readingSpeed, selection: $draft.speed) {
                     ForEach(SpeedPreset.allCases, id: \.self) { Text(Wording.speed($0)).tag($0) }
@@ -51,5 +57,6 @@ struct ConfirmView: View {
                 Button(Wording.chooseDifferentBook, role: .cancel, action: onCancel).frame(maxWidth: .infinity)
             }
         }
+        .onChange(of: draft.language) { model.languageChanged() }
     }
 }

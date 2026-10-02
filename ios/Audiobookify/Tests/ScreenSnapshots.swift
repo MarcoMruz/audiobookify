@@ -36,6 +36,22 @@ final class ScreenSnapshots: XCTestCase {
             .padding(20), named: "cover-loading")
     }
 
+    func testTheVoiceSheetDraws() async throws {
+        let library = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let model = AppModel(paths: .temporary(), installer: FakeInstaller(), location: .cloud(library), watcher: FakeWatcher(),
+                             listening: ListeningStore(local: MemoryShelf(), cloud: MemoryShelf()),
+                             defaults: UserDefaults(suiteName: UUID().uuidString)!,
+                             macSeen: { Date().timeIntervalSince1970 - 30 }, requests: FolderRequestWatcher(library: library),
+                             macVoicesData: { MacVoices.encode(["natural-en": MacVoice(installed: true, secondsPerCharacter: 0.02),
+                                                                 "quick-en": MacVoice(installed: true, secondsPerCharacter: 0.0004)]) })
+        await model.open(AppModelBookTests.fixtures.appendingPathComponent("ukazka.md"))
+        model.draft?.language = Language.english
+        model.languageChanged()
+        _ = try snapshot(NavigationStack { VoiceSheet(model: model) }, named: "voices")
+        _ = try snapshot(NavigationStack { ConfirmView(model: model, draft: Binding(get: { model.draft! }, set: { model.draft = $0 }),
+                                                       isFetchingVoice: nil, onMake: {}, onCancel: {}) }, named: "confirm")
+    }
+
     func testTheBookAndPlayerScreensDraw() async throws {
         let paths = AppPaths.temporary()
         let model = AppModel(paths: paths, installer: FakeInstaller())

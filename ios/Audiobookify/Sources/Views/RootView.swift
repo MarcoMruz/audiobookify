@@ -21,7 +21,7 @@ struct RootView: View {
                 .problemAlert(showsPlayer ? .constant(nil) : playerProblem)
                 .sheet(item: Binding(get: { model.draft.map(DraftID.init) }, set: { if $0 == nil { model.discardDraft() } })) { shown in
                     NavigationStack {
-                        ConfirmView(draft: Binding(lasting: $model.draft, last: shown.draft), isFetchingVoice: model.voiceDownload,
+                        ConfirmView(model: model, draft: Binding(lasting: $model.draft, last: shown.draft), isFetchingVoice: model.voiceDownload,
                                     onMake: { Task { await model.make() } }, onCancel: model.discardDraft)
                     }
                     // An alert behind an open sheet may never show; this one is on the sheet.

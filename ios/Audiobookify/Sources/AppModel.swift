@@ -47,18 +47,23 @@ final class AppModel {
     @ObservationIgnored private let macSeen: () -> Double?
     @ObservationIgnored let requests: RequestWatching
     @ObservationIgnored let now: () -> Date
+    @ObservationIgnored private let macVoicesData: () -> Data?
+    @ObservationIgnored private let voiceMemory: VoiceMemory
 
     init(paths: AppPaths, installer: VoiceInstalling, run: ConversionQueue.Run? = nil,
          location: LibraryLocation? = nil, watcher: LibraryWatching? = nil,
          listening: ListeningStore? = nil, scheduler: BackgroundScheduling? = nil,
          noticeCentre: NoticeCentre? = nil, catchUp: CatchUpScheduling? = nil,
          defaults: UserDefaults = .standard, restore: Bool = true,
-         macSeen: (() -> Double?)? = nil, requests: RequestWatching? = nil, now: @escaping () -> Date = Date.init) {
+         macSeen: (() -> Double?)? = nil, requests: RequestWatching? = nil, now: @escaping () -> Date = Date.init,
+         macVoicesData: (() -> Data?)? = nil) {
         self.paths = paths
         self.installer = installer
         let location = location ?? .onDevice(paths.library)
         self.location = location
         self.now = now
+        self.macVoicesData = macVoicesData ?? { NSUbiquitousKeyValueStore.default.data(forKey: MacVoices.key) }
+        voiceMemory = VoiceMemory(defaults: defaults)
         self.macSeen = macSeen ?? (location.isCloud ? {
             let seen = NSUbiquitousKeyValueStore.default.double(forKey: HandOff.presenceKey)
             return seen > 0 ? seen : nil
@@ -307,6 +312,7 @@ final class AppModel {
             do {
                 let book = try await Task.detached { try Reader.read(copy) }.value
                 draft = BookDraft(source: copy, book: book)
+                languageChanged()
             } catch {
                 try? FileManager.default.removeItem(at: copy.deletingLastPathComponent())
                 throw error
@@ -314,6 +320,32 @@ final class AppModel {
         } catch {
             problem = Problem(error)
         }
+    }
+
+    var isMacThere: Bool { location.isCloud && HandOff.isMacThere(seen: macSeen(), now: now()) }
+
+    /// The voices for the book open now: Quick alone, or the Mac's too while it is there.
+    var offeredVoices: [ReadingVoice] {
+        VoiceOffers.onPhone(language: draft?.language ?? Language.slovak, macThere: isMacThere)
+    }
+
+    /// One voice is no choice, so its line is not shown.
+    var showsVoiceLine: Bool { offeredVoices.count > 1 }
+
+    /// What the Mac has of each voice, with its own measured pace.
+    var macVoices: [String: MacVoice] { MacVoices.decode(macVoicesData()) }
+
+    func chooseVoice(_ voice: ReadingVoice) {
+        guard let language = draft?.language else { return }
+        draft?.voice = voice
+        voiceMemory.set(voice, for: language)
+    }
+
+    /// Each language keeps its own pick.
+    func languageChanged() {
+        guard let language = draft?.language else { return }
+        let voice = voiceMemory.choice(for: language, offered: offeredVoices)
+        draft?.voice = voice
     }
 
     func discardDraft() {
