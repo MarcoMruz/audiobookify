@@ -616,13 +616,13 @@ git commit -m "feat(cli): a book is made in the voice she picked"
 
 **Interfaces:**
 - Consumes: Task 4 `speaker_for`, `NATURAL_GPU`; `Book`, `chunk_text`, `speak`.
-- Produces: `test_passage(book, language, limit=400) -> str`; `work_seconds(total_characters, test_characters, test_seconds) -> float`; `fallback_natural_factor(chip: str, steps: int) -> float` (seconds of work per second of audio); sidecar command `estimate{input, chapters?, speed?, natural_steps?}` → one event per voice: `estimate{voice, work_seconds, measured: bool}`.
+- Produces: `passage_for(book, language, limit=400) -> str`; `work_seconds(total_characters, test_characters, test_seconds) -> float`; `fallback_natural_factor(chip: str, steps: int) -> float` (seconds of work per second of audio); sidecar command `estimate{input, chapters?, speed?, natural_steps?}` → one event per voice: `estimate{voice, work_seconds, measured: bool}`.
 
 - [ ] **Step 1: Write the failing tests**
 
 ```python
 from audiobookify.book import Book, Chapter
-from audiobookify.timing import fallback_natural_factor, test_passage, work_seconds
+from audiobookify.timing import fallback_natural_factor, passage_for, work_seconds
 
 
 def test_work_scales_from_the_test_passage_to_the_whole_book():
@@ -632,13 +632,13 @@ def test_work_scales_from_the_test_passage_to_the_whole_book():
 def test_a_book_shorter_than_the_passage_is_timed_whole():
     book = Book(title="T", author="A", language="sk",
                 chapters=[Chapter(title="Jedna", text="Krátky text.")])
-    assert test_passage(book, "sk") == "Krátky text."
+    assert passage_for(book, "sk") == "Krátky text."
 
 
 def test_the_passage_is_whole_sentences_from_the_first_real_chapter():
     text = "Prvá veta je tu. " * 60
     book = Book(title="T", author="A", language="sk", chapters=[Chapter(title="Jedna", text=text)])
-    passage = test_passage(book, "sk", limit=400)
+    passage = passage_for(book, "sk", limit=400)
     assert 0 < len(passage) <= 400 and passage.endswith(".")
 
 
@@ -675,7 +675,7 @@ OLDER_CHIP_SLOWDOWN = 3.0
 CHARACTERS_PER_AUDIO_SECOND = 5.0 * 173.0 / 60.0
 
 
-def test_passage(book: Book, language: str, limit: int = 400) -> str:
+def passage_for(book: Book, language: str, limit: int = 400) -> str:
     for chapter in book.chapters:
         passage = ""
         for chunk in chunk_text(chapter.text, language=language):
@@ -698,8 +698,6 @@ def fallback_natural_factor(chip: str, steps: int) -> float:
     base = M5_NATURAL_FACTOR_16 if "M5" in chip else M5_NATURAL_FACTOR_16 * OLDER_CHIP_SLOWDOWN
     return base * steps / 16
 ```
-
-Name the passage function `passage_for` in code if pytest collects `test_passage` from the import as a test (it will: rename the function to `passage_for` everywhere, test included).
 
 Sidecar `_estimate(request)` runs on a worker (like `_convert`), never on the dispatcher:
 1. `book = self._parse(request["input"])`, `select_chapters(book.chapters, request.get("chapters"))`, total characters = sum of chunk lengths.

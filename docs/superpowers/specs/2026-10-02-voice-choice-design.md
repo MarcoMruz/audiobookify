@@ -51,7 +51,8 @@ Stored per language in UserDefaults on each device; default `quick`.
   from a fixed sentence with `female, middle-aged, low pitch` (fixed seed), keep it in the
   voices folder, and clone from it for every chunk (`create_voice_clone_prompt` once per
   speaker). Every book in that language sounds like the same narrator.
-- Steps: 16 unless Marco's listening says 32 (half the speed). Speed presets map to
+- Steps: 16 (Marco, 2026-10-02); `defaults write com.marcomruz.audiobookify naturalSteps <n>`
+  changes it, sent with every `convert` and `estimate`, never shown to her. Speed presets map to
   OmniVoice's `speed` factor (larger = faster, unlike Piper's length scale).
 - Model load ~2 s; one speaker per worker; Natural runs one book at a time (GPU bound),
   while Quick keeps two workers.
@@ -109,6 +110,5 @@ bundled (~120 KB each). Natural plays before its 3 GB download.
 
 ## Open
 
-- 16 vs 32 steps: Marco listens to `~/Downloads/voice-samples`.
-- Kokoro on the iPhone at ~9× Piper's time: Marco decides after `kokoro-en.wav`.
-- M1 speed: measured on the M1 before the estimate table is final.
+- Kokoro on the iPhone: yes; one voice loaded at a time (release the other on switch).
+- M1: no test run; the live estimate after the download measures it.
