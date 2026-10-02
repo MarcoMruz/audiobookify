@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import threading
 import time
+import urllib.error
 from pathlib import Path
 from typing import Callable
 
@@ -61,12 +62,16 @@ def ensure_engine(choice: str, language: str, voice_dir: Path, allow_download: b
         if voice_installed(choice, language, voice_dir):
             return
         engine = engine_for(choice, language)
-        if engine == OMNIVOICE:
-            install_omni(voice_dir, on_bytes)
-        elif engine == KOKORO:
-            install_kokoro(voice_dir, on_bytes)
-        else:
-            ensure_voice(voice_for_language(language), voice_dir, on_bytes=on_bytes)
+        try:
+            if engine == OMNIVOICE:
+                install_omni(voice_dir, on_bytes)
+            elif engine == KOKORO:
+                install_kokoro(voice_dir, on_bytes)
+            else:
+                ensure_voice(voice_for_language(language), voice_dir, on_bytes=on_bytes)
+        # Offline, out of disk or a bad listing: the same plain message Piper gives.
+        except (urllib.error.URLError, OSError, ValueError) as exc:
+            raise VoiceMissingError() from exc
 
 
 def voices_status(voice_dir: Path, languages=("sk", "en")) -> dict[str, list[dict]]:

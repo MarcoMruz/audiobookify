@@ -20,7 +20,7 @@ TIMEOUT = 60
 class SidecarProcess:
     """Talks to the sidecar over stdin/stdout, one JSON line at a time."""
 
-    def __init__(self, voice_dir: Path):
+    def __init__(self, voice_dir: Path, extra_env: dict | None = None):
         self.process = subprocess.Popen(
             [sys.executable, "-m", "audiobookify.sidecar"],
             cwd=REPO, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
@@ -31,7 +31,7 @@ class SidecarProcess:
             stderr=subprocess.DEVNULL, text=True, bufsize=1,
             env={"PATH": "/usr/bin:/bin:/usr/local/bin:/opt/homebrew/bin",
                  "AUDIOBOOKIFY_VOICE_DIR": str(voice_dir),
-                 "HOME": str(Path.home())},
+                 "HOME": str(Path.home()), **(extra_env or {})},
         )
 
     def send(self, **request):
@@ -519,3 +519,23 @@ def test_estimate_events_echo_the_request_id(sidecar, tmp_path):
     book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n" * 5)
     sidecar.send(command="estimate", input=str(book), language="sk", id="req-7")
     assert [e["id"] for e in _estimates(sidecar, 2).values()] == ["req-7", "req-7"]
+
+
+UNREACHABLE = {"HTTPS_PROXY": "http://127.0.0.1:9", "HTTP_PROXY": "http://127.0.0.1:9"}
+
+
+@pytest.mark.parametrize("language", ["sk", "en"])
+def test_a_first_natural_book_with_no_network_says_the_download_failed(tmp_path, language):
+    process = SidecarProcess(tmp_path / "voices", extra_env=UNREACHABLE)
+    assert process.read_event()["event"] == "ready"
+    try:
+        book = tmp_path / "kniha.md"
+        book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n")
+        process.send(command="convert", input=str(book), output_dir=str(tmp_path / "out"),
+                     language=language, voice="natural", allow_download=True)
+        job = process.wait_for_job()
+        assert job["state"] == "failed"
+        assert "download" in (job["error"]["message"] + job["error"]["suggestion"]).lower()
+        assert "unexpected" not in job["error"]["message"].lower()
+    finally:
+        process.close()

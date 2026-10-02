@@ -74,3 +74,27 @@ def test_throttled_drops_reports_inside_the_interval_but_never_the_last():
     now[0] = 1.3
     report(10, 10)
     assert seen == [1, 3, 10]
+
+
+@pytest.mark.parametrize("problem", [OSError("No space left on device"),
+                                     ValueError("bad listing"),
+                                     __import__("urllib.error").error.URLError("offline")])
+def test_a_first_install_that_cannot_finish_is_the_plain_download_error(monkeypatch, tmp_path, problem):
+    def failing(directory, on_bytes):
+        raise problem
+    monkeypatch.setattr(voiceprep, "install_omni", failing)
+    monkeypatch.setattr(voiceprep, "install_kokoro", failing)
+    for language in ("sk", "en"):
+        with pytest.raises(VoiceMissingError):
+            voiceprep.ensure_engine("natural", language, tmp_path, True)
+
+
+def test_stopping_a_download_is_not_turned_into_a_download_error(monkeypatch, tmp_path):
+    class Stop(Exception):
+        pass
+
+    def stopped(directory, on_bytes):
+        raise Stop()
+    monkeypatch.setattr(voiceprep, "install_omni", stopped)
+    with pytest.raises(Stop):
+        voiceprep.ensure_engine("natural", "sk", tmp_path, True)
