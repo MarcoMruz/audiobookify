@@ -260,7 +260,14 @@ final class ConversionModel {
     var activeJobs: [ConversionJob] { jobs.filter { $0.state.isRunning } }
     /// Books queued behind them, in the order they will be made.
     var waitingJobs: [ConversionJob] {
-        jobs.filter(\.isWaiting).sorted { $0.queuePosition < $1.queuePosition }
+        jobs.filter(\.isWaiting).sorted { ($0.queuePosition, $0.lane) < ($1.queuePosition, $1.lane) }
+    }
+
+    /// Each book's place within its own line, in the order the list is drawn.
+    nonisolated static func placesInLine(_ waiting: [ConversionJob]) -> [Int] {
+        waiting.indices.map { index in
+            waiting[...index].filter { $0.lane == waiting[index].lane }.count
+        }
     }
     var finishedJobs: [ConversionJob] { jobs.filter { $0.state.isSettled } }
 

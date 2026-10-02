@@ -279,3 +279,64 @@ def test_the_queue_position_travels_to_the_app():
     add(board)
     second = add(board)
     assert board.get(second.id).as_dict()["queue_position"] == 2
+
+
+# --- Natural books on the GPU have a line of their own -------------------------
+
+def _sidecar_holding_every_book(monkeypatch):
+    import io
+
+    from audiobookify.sidecar import Sidecar
+
+    release, started = threading.Event(), []
+
+    def hold(self, job):
+        started.append(job.voice)
+        self._board.update(job.id, state=CONVERTING)
+        release.wait(5)
+        self._board.update(job.id, state=DONE)
+
+    monkeypatch.setattr(Sidecar, "_run_job", hold)
+    return Sidecar(out=io.StringIO()), release, started
+
+
+def _queue(sidecar, voice, count):
+    for n in range(count):
+        sidecar._convert({"input": f"/b/{voice}-{n}.md", "language": "sk", "voice": voice})
+
+
+def _wait_for(condition, timeout=2.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline and not condition():
+        time.sleep(0.02)
+    return condition()
+
+
+def test_two_natural_books_never_hold_up_a_quick_one(monkeypatch):
+    sidecar, release, started = _sidecar_holding_every_book(monkeypatch)
+    try:
+        _queue(sidecar, "natural", 2)
+        _queue(sidecar, "quick", 1)
+        assert _wait_for(lambda: "quick" in started), "the Quick book waited behind Natural ones"
+        assert started.count("natural") == 1, "Natural books are made one at a time"
+    finally:
+        release.set()
+
+
+def test_each_line_numbers_its_own_waiting_books(monkeypatch):
+    sidecar, release, started = _sidecar_holding_every_book(monkeypatch)
+    try:
+        _queue(sidecar, "natural", 3)
+        _queue(sidecar, "quick", 3)
+        assert _wait_for(lambda: len(started) == 3)
+        waiting = {(job.voice, job.queue_position) for job in sidecar._board.all()
+                   if job.state == QUEUED}
+        assert waiting == {("natural", 1), ("natural", 2), ("quick", 1)}
+    finally:
+        release.set()
+
+
+def test_the_app_is_told_which_line_a_book_waits_in():
+    board, _ = board_with_log()
+    assert add(board, lane="gpu").as_dict()["lane"] == "gpu"
+    assert add(board).as_dict()["lane"] == "cpu"

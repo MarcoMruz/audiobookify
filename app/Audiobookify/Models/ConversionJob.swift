@@ -22,6 +22,9 @@ struct ConversionJob: Decodable, Sendable, Equatable, Identifiable, Hashable {
     /// 1 for the next book in line, 2 for the one after it. 0 once a worker has
     /// picked it up or it has finished.
     let queuePosition: Int
+    /// "gpu" for Natural books made one at a time, "cpu" for the rest. Each
+    /// line is numbered on its own.
+    let lane: String
 
     enum State: String, Decodable, Sendable {
         case queued, reading, converting, saving, done, failed, cancelled
@@ -50,6 +53,7 @@ struct ConversionJob: Decodable, Sendable, Equatable, Identifiable, Hashable {
         case audioSeconds = "audio_seconds"
         case singleFile = "single_file"
         case queuePosition = "queue_position"
+        case lane
     }
 
     init(from decoder: Decoder) throws {
@@ -70,6 +74,7 @@ struct ConversionJob: Decodable, Sendable, Equatable, Identifiable, Hashable {
         singleFile = try container.decodeIfPresent(Bool.self, forKey: .singleFile) ?? false
         error = try container.decodeIfPresent(PlainError.self, forKey: .error)
         queuePosition = try container.decodeIfPresent(Int.self, forKey: .queuePosition) ?? 0
+        lane = try container.decodeIfPresent(String.self, forKey: .lane) ?? "cpu"
     }
 }
 

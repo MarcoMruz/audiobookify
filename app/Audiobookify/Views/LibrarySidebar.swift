@@ -63,9 +63,10 @@ struct LibrarySidebar: View {
 
             if !model.waitingJobs.isEmpty {
                 Section("Waiting") {
+                    let places = ConversionModel.placesInLine(model.waitingJobs)
                     ForEach(Array(model.waitingJobs.enumerated()),
                             id: \.element.id) { index, job in
-                        JobRow(job: job, placeInLine: index + 1) {
+                        JobRow(job: job, placeInLine: places[index]) {
                             model.stop(job)
                         }
                     }

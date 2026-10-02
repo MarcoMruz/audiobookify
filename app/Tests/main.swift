@@ -368,6 +368,14 @@ if let j = job(#"{"id":"j","state":"queued","title":"K","fraction":0,"queue_posi
     check("queue_position maps", j.queuePosition == 2)
 } else { check("queued job decodes", false) }
 
+let lanes = [#"{"id":"n1","state":"queued","title":"A","queue_position":1,"lane":"gpu"}"#,
+             #"{"id":"q1","state":"queued","title":"B","queue_position":1,"lane":"cpu"}"#,
+             #"{"id":"n2","state":"queued","title":"C","queue_position":2,"lane":"gpu"}"#].compactMap(job)
+check("each line numbers its own waiting books",
+      ConversionModel.placesInLine(lanes) == [1, 1, 2])
+check("an older converter's job waits in the shared line",
+      job(#"{"id":"j","state":"queued","title":"K"}"#)?.lane == "cpu")
+
 // The complaint this guards against: a waiting book presented as converting.
 check("first in line is named, not numbered",
       JobPhrasing.placeInLine(1) == "Next to be made")

@@ -1,6 +1,7 @@
 """Several books converting at once, and the state the app shows for each.
 
-Up to `MAX_CONCURRENT` run at a time and the rest wait their turn. A waiting
+Up to `MAX_CONCURRENT` Quick books and one Natural (GPU) book run at a time;
+the rest wait their turn in their own line. A waiting
 book reports itself as waiting, with its place in the line — never as
 converting. Showing a queued book as "converting" is a lie the reader notices
 within seconds, because its progress bar never moves.
@@ -18,6 +19,8 @@ import threading
 from dataclasses import dataclass, field
 from typing import Callable
 
+from .voicechoice import OMNIVOICE, engine_for
+
 #: How many books convert at once. The rest wait in the queue.
 #:
 #: Two, because two is measurably the fastest. On this ten-core machine, with
@@ -30,6 +33,16 @@ from typing import Callable
 #: Raising this does not convert a stack of books sooner -- it converts them
 #: later, and uses more memory doing it. Re-measure before changing it.
 MAX_CONCURRENT = 2
+
+#: Natural (OmniVoice) books fill the GPU, so they get one worker of their own
+#: and a waiting one never sits on a Quick book's worker.
+CPU_LANE, GPU_LANE = "cpu", "gpu"
+
+
+def lane_for(voice: str | None, language: str | None) -> str:
+    """Which line a book waits in. Without a language yet, English is assumed;
+    a Slovak Natural book found on opening still takes the GPU turn in turn."""
+    return GPU_LANE if engine_for(voice or "", language or "") == OMNIVOICE else CPU_LANE
 
 QUEUED = "queued"
 READING = "reading"
@@ -55,6 +68,7 @@ class Job:
     allow_download: bool = True
     voice: str = "natural"
     natural_steps: int = 16
+    lane: str = CPU_LANE
 
     state: str = QUEUED
     title: str = ""
@@ -99,6 +113,7 @@ class Job:
             "voice": self.voice,
             "error": self.error,
             "queue_position": self.queue_position,
+            "lane": self.lane,
         }
 
 
@@ -152,15 +167,14 @@ class JobBoard:
         announced too, not just the job that triggered the change.
         """
         moved: list[Job] = []
-        position = 0
+        positions: dict[str, int] = {}
         for job_id in self._order:
             job = self._jobs.get(job_id)
             if job is None:
                 continue
             wanted = 0
             if job.state == QUEUED:
-                position += 1
-                wanted = position
+                positions[job.lane] = wanted = positions.get(job.lane, 0) + 1
             if job.queue_position != wanted:
                 job.queue_position = wanted
                 moved.append(job)
@@ -210,30 +224,33 @@ class JobBoard:
 
 
 class JobRunner:
-    """A small pool of workers pulling jobs off a queue."""
+    """A small pool of workers per lane, each lane pulling off its own queue."""
 
     def __init__(self, board: JobBoard, convert: Callable[[Job], None],
-                 workers: int = MAX_CONCURRENT) -> None:
+                 workers: int = MAX_CONCURRENT, gpu_workers: int = 1) -> None:
         self._board = board
         self._convert = convert
-        self._queue: queue.Queue[str | None] = queue.Queue()
+        self._queues: dict[str, queue.Queue[str | None]] = {
+            CPU_LANE: queue.Queue(), GPU_LANE: queue.Queue()}
+        counts = {CPU_LANE: max(1, workers), GPU_LANE: max(1, gpu_workers)}
         self._workers = [
-            threading.Thread(target=self._work, daemon=True, name=f"convert-{n}")
-            for n in range(max(1, workers))
+            (lane, threading.Thread(target=self._work, args=(self._queues[lane],),
+                                    daemon=True, name=f"convert-{lane}-{n}"))
+            for lane, count in counts.items() for n in range(count)
         ]
-        for worker in self._workers:
+        for _lane, worker in self._workers:
             worker.start()
 
     def submit(self, job: Job) -> None:
-        self._queue.put(job.id)
+        self._queues.get(job.lane, self._queues[CPU_LANE]).put(job.id)
 
     def stop(self) -> None:
-        for _ in self._workers:
-            self._queue.put(None)
+        for lane, _worker in self._workers:
+            self._queues[lane].put(None)
 
-    def _work(self) -> None:
+    def _work(self, jobs: "queue.Queue[str | None]") -> None:
         while True:
-            job_id = self._queue.get()
+            job_id = jobs.get()
             if job_id is None:
                 return
             job = self._board.get(job_id)

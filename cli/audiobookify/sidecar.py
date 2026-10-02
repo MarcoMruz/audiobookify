@@ -37,7 +37,7 @@ from .chunking import Chunk, chunk_text
 from .errors import AudiobookError, UnsupportedFileError
 from .estimate import Progress
 from .jobs import (CANCELLED, CONVERTING, DONE, FAILED, MAX_CONCURRENT,
-                   READING, SAVING, Job, JobBoard, JobRunner)
+                   READING, SAVING, Job, JobBoard, JobRunner, lane_for)
 from .language import normalise_code
 from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library
 from .outputs import remove_tree, slug, unique_folder as _unique_folder, write_outputs  # noqa: F401
@@ -284,6 +284,7 @@ class Sidecar:
             allow_download=bool(request.get("allow_download", True)),
             voice=request.get("voice") or DEFAULT_CHOICE,
             natural_steps=resolve_steps(request.get("natural_steps")),
+            lane=lane_for(request.get("voice") or DEFAULT_CHOICE, request.get("language")),
         )
         self._runner.submit(job)
 
