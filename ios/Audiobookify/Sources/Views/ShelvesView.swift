@@ -14,7 +14,7 @@ struct ShelvesView: View {
             VStack(alignment: .leading, spacing: 32) {
                 MakingPanel(model: model, isChoosing: $isChoosing)
                 if model.isWaitingForLibrary {
-                    LibraryLoadingView()
+                    ShelvesSkeleton()
                 } else if shelves.isEmpty {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(Wording.nothingYet)

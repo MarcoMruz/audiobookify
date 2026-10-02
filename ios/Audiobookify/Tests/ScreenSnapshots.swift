@@ -26,6 +26,11 @@ final class ScreenSnapshots: XCTestCase {
         return url
     }
 
+    func testTheLoadingSkeletonsDraw() throws {
+        _ = try snapshot(NavigationStack { ScrollView { ShelvesSkeleton() } }, named: "shelves-loading")
+        _ = try snapshot(NavigationStack { ScrollView { SearchSkeleton() } }, named: "search-loading")
+    }
+
     func testTheBookAndPlayerScreensDraw() async throws {
         let paths = AppPaths.temporary()
         let model = AppModel(paths: paths, installer: FakeInstaller())
