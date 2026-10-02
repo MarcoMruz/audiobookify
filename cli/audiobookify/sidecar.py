@@ -29,8 +29,7 @@ import traceback
 from pathlib import Path
 from typing import Any
 
-from .audio import ChapterAudio, build_m4b, encode_mp3, write_wav
-from .audio import FfmpegError, zip_files
+from .audio import ChapterAudio, FfmpegError, write_wav, zip_files
 from .book import Book, select_chapters
 from .bookinfo import describe_book
 from .chunking import Chunk, chunk_text
@@ -40,8 +39,9 @@ from .estimate import Progress
 from .jobs import (CANCELLED, CONVERTING, DONE, FAILED, MAX_CONCURRENT,
                    READING, SAVING, Job, JobBoard, JobRunner)
 from .language import normalise_code
-from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library, write_manifest
+from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library
 from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
+from .outputs import remove_tree, slug, unique_folder as _unique_folder, write_outputs  # noqa: F401
 from .pdf import extract_pdf
 from .speech import speak
 from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
@@ -336,7 +336,7 @@ class Sidecar:
 
             output_dir = Path(job.output_dir)
             output_dir.mkdir(parents=True, exist_ok=True)
-            work_dir = output_dir / f".{_slug(book.title)}-{job.id}-working"
+            work_dir = output_dir / f".{slug(book.title)}-{job.id}-working"
             work_dir.mkdir(parents=True, exist_ok=True)
 
             def waiting() -> None:
@@ -351,7 +351,7 @@ class Sidecar:
 
             self._board.update(job.id, state=SAVING, fraction=1.0,
                                message="Saving the audiobook")
-            outputs = self._write_outputs(book, rendered, output_dir,
+            outputs = write_outputs(book, rendered, output_dir,
                                           speaker.sample_rate,
                                           single_file=job.single_file)
 
@@ -360,7 +360,7 @@ class Sidecar:
             # to listen to" while it is still there means the app can refresh
             # the library and find a folder that is about to vanish. It also
             # left an orphan behind for good if the app quit in that window.
-            _remove_tree(work_dir)
+            remove_tree(work_dir)
             work_dir = None
 
             self._board.update(
@@ -383,7 +383,7 @@ class Sidecar:
                            "different book.", detail=traceback.format_exc(limit=4))
         finally:
             if work_dir is not None:
-                _remove_tree(work_dir)
+                remove_tree(work_dir)
 
     def _fail_job(self, job: Job, message: str, suggestion: str,
                   detail: str = "") -> None:
@@ -486,68 +486,6 @@ class Sidecar:
         self._board.update(job.id, fraction=progress.fraction,
                            seconds_remaining=progress.seconds_remaining,
                            message=f"Reading {chapter}" if chapter else "Reading")
-
-    def _write_outputs(self, book: Book, rendered: list[ChapterAudio],
-                       output_dir: Path, sample_rate: int,
-                       single_file: bool) -> list[Path]:
-        """Every audiobook becomes one folder, whichever shape it is inside.
-
-        Chapters get numbered MP3s; a single-file book gets one M4B. Keeping
-        both in a folder of their own means the library is simply "the folders
-        in here", and the reader sees one tidy item per book rather than a
-        folder for some books and a loose file for others.
-        """
-        folder = _unique_folder(output_dir, _slug(book.title))
-        folder.mkdir(parents=True, exist_ok=True)
-
-        if single_file:
-            m4b_path = folder / f"{_slug(book.title)}.m4b"
-            build_m4b(rendered, str(m4b_path), book_title=book.title,
-                      author=book.author, cover=book.cover,
-                      cover_mime=book.cover_mime, sample_rate=sample_rate)
-            written = [m4b_path]
-        else:
-            written = []
-            for index, chapter in enumerate(rendered, start=1):
-                mp3_path = folder / f"{index:02d} {_slug(chapter.title)}.mp3"
-                encode_mp3(chapter.wav_path, str(mp3_path), title=chapter.title,
-                           book_title=book.title, author=book.author,
-                           track=index, total=len(rendered),
-                           sample_rate=sample_rate)
-                written.append(mp3_path)
-
-        write_manifest(
-            folder, title=book.title, author=book.author, language=book.language,
-            kind="single" if single_file else "chapters",
-            chapters=[{"title": item.title, "seconds": round(item.duration_seconds, 2)}
-                      for item in rendered],
-            total_seconds=sum(item.duration_seconds for item in rendered), genre=book.genre)
-
-        return [folder, *written]
-
-def _unique_folder(parent: Path, name: str) -> Path:
-    """Never overwrite an audiobook that is already there."""
-    candidate = parent / name
-    if not candidate.exists():
-        return candidate
-    for suffix in range(2, 100):
-        candidate = parent / f"{name} ({suffix})"
-        if not candidate.exists():
-            return candidate
-    return parent / name
-
-
-def _slug(value: str) -> str:
-    import re
-
-    value = re.sub(r"[^\w\s-]", "", value, flags=re.UNICODE).strip()
-    return re.sub(r"\s+", " ", value)[:60] or "Audiobook"
-
-
-def _remove_tree(path: Path) -> None:
-    import shutil
-
-    shutil.rmtree(path, ignore_errors=True)
 
 
 def main() -> int:
