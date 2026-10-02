@@ -1207,5 +1207,11 @@ if case .status(let old)? = decode(#"{"event":"status","installed":[],"ready":{"
     check("an older converter sends no paces", old.paces.isEmpty)
 } else { check("an older status decodes", false) }
 
+print("=== what follows a status ===")
+check("the first ready status checks for updates", ConversionModel.afterStatus(voicesReady: true, checkedUpdates: false) == .checkForUpdates)
+check("a later status, asked for a new pace, does not reach the network",
+      ConversionModel.afterStatus(voicesReady: true, checkedUpdates: true) == .nothing)
+check("no voice ready yet fetches one", ConversionModel.afterStatus(voicesReady: false, checkedUpdates: false) == .prepareVoices)
+
 print("\n\(failures == 0 ? "ALL PASSED" : "\(failures) FAILURES")")
 exit(failures == 0 ? 0 : 1)

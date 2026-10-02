@@ -335,6 +335,15 @@ final class ConversionModel {
     @ObservationIgnored private var presence: MacPresence?
     /// The latest status's voices, for the phone; kept for a presence that starts after it.
     @ObservationIgnored private var macVoices: [String: MacVoice] = [:]
+    /// Once a run: later statuses only bring new paces, and the update check goes to the network.
+    @ObservationIgnored private var checkedUpdates = false
+
+    enum StatusFollowUp: Equatable { case checkForUpdates, prepareVoices, nothing }
+
+    nonisolated static func afterStatus(voicesReady: Bool, checkedUpdates: Bool) -> StatusFollowUp {
+        guard voicesReady else { return .prepareVoices }
+        return checkedUpdates ? .nothing : .checkForUpdates
+    }
     @ObservationIgnored private var phoneRequests: PhoneRequests?
 
     /// Shown under the job's title on the job board.
@@ -579,11 +588,13 @@ final class ConversionModel {
             macVoices = MacVoicesReport.make(status)
             presence?.voices = macVoices
             reloadVoice()
-            if voicesReady {
-                if case .settingUp = screen { screen = .waitingForBook }
+            if voicesReady, case .settingUp = screen { screen = .waitingForBook }
+            switch Self.afterStatus(voicesReady: voicesReady, checkedUpdates: checkedUpdates) {
+            case .checkForUpdates:
+                checkedUpdates = true
                 perform { try await $0.checkForUpdates() }
-            } else {
-                prepareVoices()
+            case .prepareVoices: prepareVoices()
+            case .nothing: break
             }
 
         case .preparing(let preparing):

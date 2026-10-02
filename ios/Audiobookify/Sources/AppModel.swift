@@ -360,8 +360,9 @@ final class AppModel {
         guard let draft, draft.canMake else { return }
         await notices.askOnce()
         guard self.draft?.source == draft.source else { return }
-        // The Mac has every voice; the phone fetches none for a book it hands over.
-        if location.isCloud, HandOff.isMacThere(seen: macSeen(), now: now()) {
+        // The Mac has every voice; the phone fetches none for a book it hands over. A voice only
+        // the Mac has goes to it even if it has gone quiet since she picked it: the book waits for it.
+        if location.isCloud, draft.voice.isMacOnly || HandOff.isMacThere(seen: macSeen(), now: now()) {
             handOver(draft)
             return
         }

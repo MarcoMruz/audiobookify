@@ -335,6 +335,21 @@ final class AppModelHandOffTests: XCTestCase {
         XCTAssertEqual(s.model.queue.jobs.first?.state,
                        .failed(message: Wording.macCouldNotMake, suggestion: Wording.macCouldNotMakeSuggestion))
     }
+
+    func testAMacVoicePickedWhileTheMacWasThereIsHandedOverEvenIfItWentQuiet() async throws {
+        // Review: she picked Natural, the Mac slept before she tapped Make.
+        let s = rig()
+        macSeen = 1_000_000 - 30
+        await s.model.open(markdown)
+        s.model.chooseVoice(.natural)
+        macSeen = nil
+        await s.model.make()
+        await settle()
+        XCTAssertEqual(s.recorder.requests.count, 0, "never made in Quick on the phone")
+        let following = try XCTUnwrap(s.model.handOffs.values.first)
+        let folder = HandOff.folder(for: following.id, in: s.library)
+        XCTAssertEqual(HandOff.read(HandOffRequest.self, named: HandOff.requestFile, in: folder)?.voice, "natural")
+    }
 }
 
 extension Sequence {
