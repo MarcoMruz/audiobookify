@@ -70,15 +70,19 @@ Stored per language in UserDefaults on each device; default `quick`.
 - Parity: a fixture from Python `kokoro-onnx` (phonemes, token ids, sample count) pins it.
 - Download 353 MB on her first English Natural book, through the existing voice fetch.
 
-### 4. Time for this book
+### 4. Time for this book, worked out live on her device
 
-On the Mac the sidecar works it out (the app never picks or measures a voice): `parsed`
-gains `work_seconds{quick, natural}`. On the iPhone the kit does the same.
-`work = characters ÷ (characters per second of audio) × measured speed`.
-- Measured speed per engine per device: every finished chunk updates a running average
-  (stored with the voice). Before any run: Mac by chip (M5 table above; M1 = M5 × 3 until
-  measured), iPhone by a table for her model.
-- Worded with the existing `humanise` ("about 4½ hours", "about 10 minutes").
+- When the Voice screen opens, the sidecar (Mac) or kit (iPhone) speaks one test passage
+  from her book with each installed voice, silently, and times it: `work = characters ÷
+  test characters × test seconds`. Each card shows "This book: about 4½ hours · ready around
+  18:40"; until the test ends, "Working out how long…". The Mac app never measures: the
+  sidecar answers a `estimate{input, chapters, speed}` request with `estimate{quick, natural}`.
+- Natural before its download: a cautious figure from the chip (marked "about") and
+  "Exact time after the download"; replaced by a live test once installed.
+- While making: the existing time-left line, from real progress, gains the clock time
+  ("About 3 hours left · ready around 18:40"), so a hot, unplugged or busy Mac shows up.
+- iPhone background: the speed it last reached in the background, kept per voice.
+- The table below is what was measured on 2026-10-02; the app never shows it.
 
 Expected for a 9-hour audiobook (2026-10-02):
 
