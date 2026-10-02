@@ -43,7 +43,9 @@ from .library import AUDIO_SUFFIXES, LIBRARY_DIR, list_library, write_manifest
 from .markdown import SUFFIXES as MARKDOWN_SUFFIXES, extract_markdown
 from .pdf import extract_pdf
 from .speech import speak
-from .synth import DEFAULT_SPEED, Speaker, pause_after, resolve_speed
+from .synth import DEFAULT_SPEED, gpu_turn, pause_after, speaker_for
+from .voicechoice import DEFAULT_CHOICE, resolve_choice, resolve_steps
+from .voiceprep import ensure_engine, voice_installed, voices_status
 from .voices import (VOICE_DIR, check_for_updates, ensure_voice, is_installed,
                      list_installed, voice_for_language)
 
@@ -185,10 +187,17 @@ class Sidecar:
             installed=list_installed(self._voice_dir),
             ready={code: is_installed(voice_for_language(code), self._voice_dir)
                    for code in ("sk", "en")},
+            voices=voices_status(self._voice_dir),
         )
 
     def _prepare(self, request: dict) -> None:
-        languages = request.get("languages") or ["sk", "en"]
+        for wanted in request.get("voices") or []:
+            language = normalise_code(wanted.get("language") or "") or "en"
+            choice = resolve_choice(wanted.get("voice"), language)
+            if not voice_installed(choice, language, self._voice_dir):
+                self._prepare_voice(language, choice)
+        languages = (request.get("languages")
+                     or ([] if request.get("voices") else ["sk", "en"]))
         for language in languages:
             code = normalise_code(language) or language
             name = voice_for_language(code)
@@ -212,6 +221,22 @@ class Sidecar:
             ensure_voice(name, self._voice_dir, on_bytes=report)
             self.emit("prepared", language=code)
         self._status(request)
+
+    def _prepare_voice(self, language: str, choice: str) -> None:
+        last = [0.0]
+
+        def report(downloaded: int, total: int | None) -> None:
+            now = time.monotonic()
+            if now - last[0] < PROGRESS_INTERVAL and downloaded != total:
+                return
+            last[0] = now
+            self.emit("preparing", language=language, voice=choice,
+                      downloaded_bytes=downloaded, total_bytes=total,
+                      fraction=round(downloaded / total, 4) if total else None)
+
+        self.emit("preparing", language=language, voice=choice)
+        ensure_engine(choice, language, self._voice_dir, True, report)
+        self.emit("prepared", language=language, voice=choice)
 
     def _check_updates(self, _request: dict) -> None:
         status = check_for_updates(self._voice_dir)
@@ -279,6 +304,8 @@ class Sidecar:
             language=request.get("language") or None,
             chapters=request.get("chapters"),
             allow_download=bool(request.get("allow_download", True)),
+            voice=request.get("voice") or DEFAULT_CHOICE,
+            natural_steps=resolve_steps(request.get("natural_steps")),
         )
         self._runner.submit(job)
 
@@ -300,10 +327,10 @@ class Sidecar:
             book.chapters = select_chapters(book.chapters, job.chapters)
             self._raise_if_cancelled(job)
 
-            self._board.update(job.id, state=CONVERTING,
+            choice = resolve_choice(job.voice, book.language)
+            self._board.update(job.id, state=CONVERTING, voice=choice,
                                message="Getting the voice ready")
-            speaker = self._speaker(book.language, job.allow_download)
-            length_scale = resolve_speed(job.speed)
+            self._ensure_voice(job, choice, book.language)
 
             chapters = [(chapter.title, chunk_text(chapter.text, language=book.language))
                         for chapter in book.chapters]
@@ -315,9 +342,14 @@ class Sidecar:
             work_dir = output_dir / f".{_slug(book.title)}-{job.id}-working"
             work_dir.mkdir(parents=True, exist_ok=True)
 
-            rendered = self._synthesise(job, chapters, speaker, length_scale,
-                                        total_characters, started, work_dir,
-                                        book.language)
+            def waiting() -> None:
+                self._board.update(job.id, message="Waiting for the other book to finish")
+
+            with gpu_turn(choice, book.language, on_wait=waiting):
+                speaker = self._speaker(book.language, choice, job.natural_steps)
+                rendered = self._synthesise(job, chapters, speaker, job.speed,
+                                            total_characters, started, work_dir,
+                                            book.language)
 
             self._board.update(job.id, state=SAVING, fraction=1.0,
                                message="Saving the audiobook")
@@ -388,17 +420,30 @@ class Sidecar:
 
         return extract_pdf(str(path), on_ocr_page=on_ocr_page)
 
-    def _speaker(self, language: str, allow_download: bool) -> Speaker:
+    def _ensure_voice(self, job: Job, choice: str, language: str) -> None:
+        last = [0.0]
+
+        def report(downloaded: int, total: int | None) -> None:
+            now = time.monotonic()
+            if now - last[0] < PROGRESS_INTERVAL and downloaded != total:
+                return
+            last[0] = now
+            percent = f", {int(downloaded / total * 100)}%" if total else ""
+            self._board.update(job.id, message=f"Getting the voice ready{percent}")
+
+        ensure_engine(choice, language, self._voice_dir, job.allow_download, report)
+
+    def _speaker(self, language: str, choice: str, steps: int):
         """One voice per worker thread, cached for the life of that thread."""
         cache = getattr(self._local, "speakers", None)
         if cache is None:
             cache = self._local.speakers = {}
-        if language not in cache:
-            cache[language] = Speaker.for_language(
-                language, self._voice_dir, allow_download=allow_download)
-        return cache[language]
+        key = (language, choice, steps)
+        if key not in cache:
+            cache[key] = speaker_for(language, choice, self._voice_dir, True, steps)
+        return cache[key]
 
-    def _synthesise(self, job, chapters, speaker, length_scale, total_characters,
+    def _synthesise(self, job, chapters, speaker, preset, total_characters,
                     started, work_dir, language: str) -> list[ChapterAudio]:
         import numpy as np
 
@@ -417,7 +462,7 @@ class Sidecar:
                 if not text:
                     continue
 
-                segments.append(speaker.say(text, length_scale))
+                segments.append(speaker.say_preset(text, preset))
                 pause = pause_after(chunk, is_title=position == 1)
                 segments.append(np.zeros(int(speaker.sample_rate * pause),
                                          dtype=np.float32))

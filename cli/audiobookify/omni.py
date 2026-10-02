@@ -123,6 +123,9 @@ class OmniSpeaker:
                                      speed=omni_speed(speed_preset), pad_duration=0.0)[0]
         return _flat(audio)
 
+    def say_preset(self, text: str, preset: str) -> np.ndarray:
+        return self.say(text, preset)
+
 
 def _flat(audio) -> np.ndarray:
     if hasattr(audio, "detach"):  # a torch tensor

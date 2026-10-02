@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import os
 import shutil
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable
@@ -23,6 +25,7 @@ from .book import Book
 from .chunking import Chunk, chunk_text
 from .language import DEFAULT_LANGUAGE
 from .speech import speak
+from .voicechoice import KOKORO, OMNIVOICE, engine_for
 from .voices import VOICE_DIR, Voice, ensure_voice, voice_for_language
 
 #: Piper's `length_scale` is a duration multiplier: larger is slower. The
@@ -177,6 +180,9 @@ class Speaker:
         return cls(ensure_voice(name, directory, on_progress=on_progress,
                                 allow_download=allow_download))
 
+    def say_preset(self, text: str, preset: str) -> np.ndarray:
+        return self.say(text, resolve_speed(preset))
+
     def say(self, text: str, length_scale: float) -> np.ndarray:
         """Synthesise one chunk and return its samples as float32."""
         from piper import SynthesisConfig
@@ -189,6 +195,49 @@ class Speaker:
         if not pieces:
             return np.zeros(0, dtype=np.float32)
         return np.concatenate(pieces)
+
+
+#: OmniVoice fills the GPU; two books at once would only make both slower.
+GPU = threading.Lock()
+
+
+def _kokoro_speaker(directory: Path):
+    from .kokoro import KokoroSpeaker
+    return KokoroSpeaker(directory)
+
+
+def _omni_speaker(language: str, directory: Path, steps: int):
+    from .omni import OmniSpeaker
+    return OmniSpeaker(language, directory, steps=steps)
+
+
+def uses_gpu(choice: str, language: str) -> bool:
+    return engine_for(choice, language) == OMNIVOICE
+
+
+def speaker_for(language: str, choice: str, directory: Path, allow_download: bool, steps: int):
+    engine = engine_for(choice, language)
+    if engine == OMNIVOICE:
+        return _omni_speaker(language, directory, steps)
+    if engine == KOKORO:
+        return _kokoro_speaker(directory)
+    return Speaker.for_language(language, directory, allow_download=allow_download)
+
+
+@contextmanager
+def gpu_turn(choice: str, language: str, on_wait: Callable[[], None] | None = None):
+    """Hold the GPU for a book that needs it; other books pass straight through."""
+    if not uses_gpu(choice, language):
+        yield
+        return
+    if not GPU.acquire(blocking=False):
+        if on_wait:
+            on_wait()
+        GPU.acquire()
+    try:
+        yield
+    finally:
+        GPU.release()
 
 
 def synthesise_book(book: Book, speaker: Speaker, *, speed: str = DEFAULT_SPEED,

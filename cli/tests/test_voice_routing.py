@@ -1,0 +1,130 @@
+import io
+import json
+import threading
+
+import numpy as np
+import pytest
+
+from audiobookify import synth
+from audiobookify.errors import VoiceMissingError
+from audiobookify.sidecar import Sidecar
+from audiobookify.voicechoice import EXPRESSIVE, NATURAL, QUICK
+
+
+def builders(monkeypatch, made):
+    monkeypatch.setattr(synth.Speaker, "for_language", classmethod(
+        lambda cls, lang, d, allow_download=True, on_progress=None: made.append(("piper", lang)) or "piper"))
+    monkeypatch.setattr(synth, "_kokoro_speaker", lambda d: made.append(("kokoro",)) or "kokoro")
+    monkeypatch.setattr(synth, "_omni_speaker", lambda lang, d, steps: made.append(("omni", lang, steps)) or "omni")
+
+
+def test_each_choice_is_built_from_its_engine(monkeypatch, tmp_path):
+    made = []
+    builders(monkeypatch, made)
+    assert synth.speaker_for("sk", NATURAL, tmp_path, True, 16) == "omni"
+    assert synth.speaker_for("en", NATURAL, tmp_path, True, 16) == "kokoro"
+    assert synth.speaker_for("en", EXPRESSIVE, tmp_path, True, 32) == "omni"
+    assert synth.speaker_for("sk", QUICK, tmp_path, True, 16) == "piper"
+    assert made == [("omni", "sk", 16), ("kokoro",), ("omni", "en", 32), ("piper", "sk")]
+
+
+def test_only_omnivoice_waits_for_the_gpu():
+    assert isinstance(synth.GPU, type(threading.Lock()))
+    assert synth.uses_gpu(NATURAL, "sk") and synth.uses_gpu(EXPRESSIVE, "en")
+    assert not synth.uses_gpu(NATURAL, "en") and not synth.uses_gpu(QUICK, "sk")
+
+
+def test_a_quick_book_never_touches_the_gpu_lock():
+    with synth.GPU:
+        with synth.gpu_turn(QUICK, "sk"):
+            pass
+
+
+def test_an_omnivoice_book_says_it_is_waiting_only_when_the_gpu_is_busy():
+    waited = []
+    with synth.gpu_turn(NATURAL, "sk", on_wait=lambda: waited.append(1)):
+        pass
+    assert waited == []
+
+    synth.GPU.acquire()
+    started = threading.Event()
+
+    def other_book():
+        with synth.gpu_turn(NATURAL, "sk", on_wait=lambda: (waited.append(1), started.set())):
+            pass
+
+    thread = threading.Thread(target=other_book)
+    thread.start()
+    assert started.wait(5)
+    synth.GPU.release()
+    thread.join(5)
+    assert waited == [1]
+    assert synth.GPU.acquire(blocking=False)
+    synth.GPU.release()
+
+
+def test_the_gpu_is_released_when_the_book_inside_fails():
+    with pytest.raises(RuntimeError):
+        with synth.gpu_turn(NATURAL, "sk"):
+            raise RuntimeError("stopped")
+    assert synth.GPU.acquire(blocking=False)
+    synth.GPU.release()
+
+
+class StoppingSpeaker:
+    """Asks the board to cancel its own job the first time it is asked to speak."""
+    sample_rate = 24000
+    name = "fake"
+
+    def __init__(self, cancel):
+        self._cancel = cancel
+
+    def say_preset(self, text, preset):
+        self._cancel()
+        return np.zeros(100, dtype=np.float32)
+
+
+def test_a_cancelled_natural_slovak_book_lets_go_of_the_gpu(monkeypatch, tmp_path):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta, ktorá sa číta nahlas.\n")
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path / "voices", workers=1)
+    job = sidecar._board.add(source=str(book), output_dir=str(tmp_path / "out"),
+                             language="sk", voice="natural")
+    monkeypatch.setattr(Sidecar, "_speaker",
+                        lambda self, *args, **kwargs: StoppingSpeaker(lambda: self._board.cancel(job.id)))
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", lambda *args, **kwargs: None)
+
+    sidecar._run_job(job)
+
+    assert job.state == "cancelled"
+    assert job.voice == "natural"
+    assert synth.GPU.acquire(blocking=False)
+    synth.GPU.release()
+
+
+def test_a_job_carries_the_voice_she_chose(tmp_path):
+    sidecar = Sidecar(out=io.StringIO(), voice_dir=tmp_path, workers=1)
+    sidecar._convert({"input": "x.epub", "voice": "quick", "natural_steps": 8})
+    sidecar._convert({"input": "y.epub"})
+    jobs = {job.source: job for job in sidecar._board.all()}
+    assert (jobs["x.epub"].voice, jobs["x.epub"].natural_steps) == ("quick", 8)
+    assert (jobs["y.epub"].voice, jobs["y.epub"].natural_steps) == ("natural", 16)
+
+
+def test_prepare_fetches_the_chosen_voices_and_says_which(monkeypatch, tmp_path):
+    out = io.StringIO()
+    sidecar = Sidecar(out=out, voice_dir=tmp_path, workers=1)
+
+    def fake_ensure(choice, language, voice_dir, allow_download, on_bytes=None):
+        on_bytes(50, 100)
+        on_bytes(100, 100)
+
+    monkeypatch.setattr("audiobookify.sidecar.ensure_engine", fake_ensure)
+    sidecar._prepare({"voices": [{"language": "sk", "voice": "natural"}]})
+    events = [json.loads(line) for line in out.getvalue().splitlines()]
+    kinds = [(e["event"], e.get("voice"), e.get("fraction")) for e in events
+             if e["event"] in ("preparing", "prepared")]
+    assert kinds[0] == ("preparing", "natural", None)
+    assert ("preparing", "natural", 1.0) in kinds
+    assert kinds[-1] == ("prepared", "natural", None)
+    assert [e for e in events if e["event"] == "status"][0]["voices"]["sk"][0]["voice"] == "natural"

@@ -226,7 +226,7 @@ def test_a_missing_voice_while_offline_is_explained_not_crashed(sidecar):
 
     sidecar.send(command="convert", input=str(epub),
                  output_dir=str(REPO / "out" / "should-not-appear"),
-                 allow_download=False)
+                 allow_download=False, voice="quick")
     job = sidecar.wait_for_job()
     assert job["state"] == "failed"
     assert "voice" in job["error"]["message"].lower()
@@ -292,7 +292,7 @@ def test_a_converted_book_appears_in_the_library(sidecar_with_voices, tmp_path):
 
     library = tmp_path / "library"
     sidecar.send(command="convert", input=str(epub), output_dir=str(library),
-                 speed="normal", single_file=False)
+                 voice="quick", speed="normal", single_file=False)
     done = sidecar.wait_for_job(timeout=300)
     assert done["state"] == "done", done.get("error")
 
@@ -401,7 +401,7 @@ def test_only_the_chosen_chapters_are_converted(sidecar_with_voices, tmp_path):
 
     library = tmp_path / "library"
     sidecar.send(command="convert", input=str(epub), output_dir=str(library),
-                 speed="normal", single_file=False, chapters=[1])
+                 voice="quick", speed="normal", single_file=False, chapters=[1])
     done = sidecar.wait_for_job(timeout=300)
     assert done["state"] == "done", done.get("error")
 
@@ -419,7 +419,7 @@ def test_chosen_chapters_can_be_joined_into_one_file(sidecar_with_voices, tmp_pa
 
     library = tmp_path / "library"
     sidecar.send(command="convert", input=str(epub), output_dir=str(library),
-                 speed="normal", single_file=True, chapters=[0, 1])
+                 voice="quick", speed="normal", single_file=True, chapters=[0, 1])
     done = sidecar.wait_for_job(timeout=300)
     assert done["state"] == "done", done.get("error")
 
@@ -435,7 +435,8 @@ def test_choosing_no_chapters_is_a_plain_language_error(sidecar_with_voices, tmp
     sidecar = sidecar_with_voices
 
     sidecar.send(command="convert", input=str(epub),
-                 output_dir=str(tmp_path / "library"), chapters=[])
+                 output_dir=str(tmp_path / "library"), chapters=[],
+                 voice="quick")
     job = sidecar.wait_for_job()
     assert job["state"] == "failed"
     assert "chapter" in job["error"]["message"].lower()
@@ -476,3 +477,14 @@ def test_books_beyond_the_worker_count_report_themselves_as_waiting(tmp_path):
         assert max(waiting_positions) >= 2, "later books should be further back"
     finally:
         process.close()
+
+
+def test_a_natural_book_without_its_download_offline_says_so_plainly(sidecar, tmp_path):
+    book = tmp_path / "kniha.md"
+    book.write_text("# Kapitola\n\nDobrý deň. Toto je veta.\n")
+    sidecar.send(command="convert", input=str(book), output_dir=str(tmp_path / "out"),
+                 language="sk", voice="natural", allow_download=False)
+    job = sidecar.wait_for_job()
+    assert job["state"] == "failed"
+    assert job["voice"] == "natural"
+    assert "download" in (job["error"]["message"] + job["error"]["suggestion"]).lower()

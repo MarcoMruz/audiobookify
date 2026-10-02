@@ -53,6 +53,8 @@ class Job:
     language: str | None = None
     chapters: list[int] | None = None
     allow_download: bool = True
+    voice: str = "natural"
+    natural_steps: int = 16
 
     state: str = QUEUED
     title: str = ""
@@ -94,6 +96,7 @@ class Job:
             "outputs": list(self.outputs),
             "audio_seconds": round(self.audio_seconds, 2),
             "single_file": self.single_file,
+            "voice": self.voice,
             "error": self.error,
             "queue_position": self.queue_position,
         }
