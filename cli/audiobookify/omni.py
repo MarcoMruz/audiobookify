@@ -59,10 +59,17 @@ def install_omni(voice_dir: Path, on_bytes: Callable[[int, int], None] | None = 
                 on_bytes(before + file_done, total)
 
         destination = target / path
+        done = before + size
+        # A retry after a cut 3 GB download keeps the files it already has.
+        if destination.is_file() and destination.stat().st_size == size:
+            continue
         # _download_file does not create folders, and weights live in subfolders.
         destination.parent.mkdir(parents=True, exist_ok=True)
-        download(url, destination, report)
-        done = before + size
+        try:
+            download(url, destination, report)
+        except BaseException:
+            Path(str(destination) + ".part").unlink(missing_ok=True)
+            raise
     (target / COMPLETE_MARK).write_text(OMNI_REVISION)
     return target
 
