@@ -1,19 +1,34 @@
-# A Natural voice next to the Quick one
+# Voices she can pick: Quick, Natural, Expressive
 
-Status: design, 2026-10-02. Chosen by Marco: Mac adds OmniVoice, iPhone adds Kokoro for
-English, she picks per book on the confirm screen; **Quick** is the first-time choice;
-Natural is a female, middle-aged, low voice. Macs to support: M1 and M5.
+Status: design, 2026-10-02 (revised the same day). Chosen by Marco. Macs to support: M1 and M5.
+
+## Which voice, where
+
+| | Slovak | English |
+|---|---|---|
+| MacBook | Quick = Piper, **Natural = OmniVoice (default)** | Quick = Piper, **Natural = Kokoro (default)**, Expressive = OmniVoice |
+| iPhone alone | **Quick = Piper (default)** | **Quick = Piper (default)**, Natural = Kokoro on the phone |
+| iPhone, Mac there | + Natural, made on the Mac | Natural made on the Mac (faster), + Expressive |
+
+- "Mac there": the Mac app reported to iCloud in the last 3 minutes (make-on-Mac spec §1).
+  Voices only the Mac has are shown then, and hidden otherwise.
+- The Mac leaves while making a phone's book: the book waits ("Waiting for your Mac") and
+  carries on when the Mac is back; the voice never changes mid-book.
+- OmniVoice's narrator: female, middle-aged, low pitch (English adds an American accent).
+  Kokoro's: a female American voice (`af_heart`).
 
 ## What she gets
 
-- The confirm screen gains one line, **Voice: Quick ›**, beside Reading speed.
-- Tapping it shows two cards, each with a **Listen** button (a 10 s sample in the book's
-  language) and what the choice costs her for *this* book on *this* device:
-  - **Natural** — "Sounds like a person reading. This book: about 4½ hours on this Mac.
-    Leave the Mac on and plugged in. First time: a 3 GB download."
+- The confirm screen gains one line, **Voice: Natural ›**, beside Reading speed.
+- Tapping it shows one card per voice offered there, each with a **Listen** button (a 10 s
+  sample in the book's language) and what it costs her for *this* book on *this* device:
+  - **Natural** — "Sounds like a person reading. This book: about 4½ hours on this Mac ·
+    ready around 18:40. Leave the Mac on and plugged in. First time: a 3 GB download."
   - **Quick** — "Clear, a little machine-like. This book: about 10 minutes."
-- Her pick is remembered per language. Slovak on the iPhone has only Quick, so no line shows.
-- No model names anywhere (the no-jargon test gains `omnivoice`, `torch`).
+  - **Expressive** (English, Mac) — "The most lively reading, and the slowest."
+  - On the iPhone, a Mac voice adds "Made on your Mac".
+- Her pick is remembered per language and device. A line with one voice offered is hidden.
+- No model names anywhere (the no-jargon test gains `omnivoice`, `kokoro`, `torch`).
 
 ## Facts this rests on (measured 2026-10-02, M5, 32 GB)
 
@@ -37,13 +52,23 @@ Natural is a female, middle-aged, low voice. Macs to support: M1 and M5.
 
 ## Design
 
-### 1. One voice choice, two names
+### 1. Choices and engines
 
-`VoiceChoice` = `quick | natural`, in Python and Swift, travelling in the convert request
-(`voice`), in iPhone `ConversionRequest`, and in `PendingJob` (old jobs read as `quick`).
-Stored per language in UserDefaults on each device; default `quick`.
+Choices `quick | natural | expressive` travel in the convert request (`voice`), the
+iPhone `ConversionRequest`, `PendingJob` and the make-on-Mac `request.json` (old jobs read
+as `quick`). The engine behind a choice depends on the language and is decided in Python
+(Mac) and the kit (iPhone), never in the app's views:
 
-### 2. Mac: OmniVoice behind the same Speaker shape
+| choice | sk | en |
+|---|---|---|
+| quick | piper | piper |
+| natural | omnivoice | kokoro |
+| expressive | — | omnivoice |
+
+Remembered per language in UserDefaults; first-time default `natural` on the Mac,
+`quick` on the iPhone.
+
+### 2. Mac: OmniVoice and Kokoro behind the same Speaker shape
 
 - `synth.py`: `Speaker` becomes the Piper speaker; `NaturalSpeaker` has the same `say`,
   `sample_rate` (24000) and `name`. `speaker_for(language, voice)` picks one.
@@ -54,6 +79,8 @@ Stored per language in UserDefaults on each device; default `quick`.
 - Steps: 16 (Marco, 2026-10-02); `defaults write com.marcomruz.audiobookify naturalSteps <n>`
   changes it, sent with every `convert` and `estimate`, never shown to her. Speed presets map to
   OmniVoice's `speed` factor (larger = faster, unlike Piper's length scale).
+- Kokoro on the Mac: `kokoro-onnx` (fp32 model, 325 MB + 28 MB voices, downloaded on first
+  use), espeak `en-us` through the existing short-path espeak data; 24000 Hz; two workers.
 - Model load ~2 s; one speaker per worker; Natural runs one book at a time (GPU bound),
   while Quick keeps two workers.
 - Pauses, chunking, loudness (ffmpeg loudnorm, then `aresample` to the speaker's rate) stay.
@@ -62,14 +89,18 @@ Stored per language in UserDefaults on each device; default `quick`.
   Natural book through the existing `prepare` → `preparing` progress, into the voices folder.
 - Pins in `cli/pyproject.toml` as an optional `natural` extra with exact versions.
 
-### 3. iPhone: Kokoro for English Natural
+### 3. iPhone
 
-- `KokoroModel` (ONNX via the existing onnxruntime) + `KokoroVoice` (style vector picked by
-  token count from `voices-v1.0.bin`), conforming to `Narrator`; 24000 Hz; espeak `en-us`
-  IPA from the existing `Phonemizer`, mapped to Kokoro's vocabulary; long chunks split at
-  510 tokens. Voice: a female American voice (`af_heart`, confirm by ear).
-- Parity: a fixture from Python `kokoro-onnx` (phonemes, token ids, sample count) pins it.
-- Download 353 MB on her first English Natural book, through the existing voice fetch.
+- Kokoro on the phone for English Natural when the Mac isn't there: `KokoroModel` (ONNX via
+  the existing onnxruntime) + style vector from `voices-v1.0.bin`, conforming to `Narrator`;
+  24000 Hz; espeak `en-us` IPA from the existing `Phonemizer` mapped to Kokoro's vocabulary;
+  chunks split at 510 tokens; one voice loaded at a time (release the other on switch).
+  Parity fixture from Python `kokoro-onnx`. 353 MB on her first English Natural book.
+- With the Mac there, a Mac voice hands the book over (make-on-Mac spec) with `voice` in
+  `request.json`; English Natural goes to the Mac too, as it is faster there.
+- The Mac's report gains `macVoices{natural_sk, natural_en, expressive_en: {installed,
+  seconds_per_audio_second}}` beside `macSeen`, so the phone shows the Mac's own measured
+  time ("Made on your Mac · about 4½ hours · ready around 18:40").
 
 ### 4. Time for this book, worked out live on her device
 
@@ -99,14 +130,12 @@ Expected for a 9-hour audiobook (2026-10-02):
 Two 10 s AAC clips per engine per language, made once from the reference voices and
 bundled (~120 KB each). Natural plays before its 3 GB download.
 
-## Order of work
+## Order of work (three plans)
 
-1. Python: `VoiceChoice`, `NaturalSpeaker`, reference voice, `voice` in the convert request,
-   install + progress, estimate. Tests first; real-model tests skip without the weights.
-2. Mac app: Voice line + sheet in `BookReadyView`, remembered choice, Listen, no-jargon.
-3. Packaging: bundle and sign the natural extra; DMG size measured.
-4. M1 run: measure, fix the M1 factor.
-5. Kit: Kokoro narrator + parity fixture; iPhone Voice line for English.
+1. Mac voices: Piper, Kokoro, OmniVoice; Voice sheet; live times; packaging
+   (`docs/superpowers/plans/2026-10-02-mac-natural-voice.md`).
+2. Make it on the Mac, with `voice` in the request and `macVoices` in the report.
+3. iPhone: Voice line, Kokoro on the phone, Mac voices shown only while the Mac is there.
 
 ## Open
 
