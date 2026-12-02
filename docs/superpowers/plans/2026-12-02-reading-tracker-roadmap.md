@@ -137,5 +137,5 @@ wanted first. Stage 4 needs passages (3). Stage 5 needs both.
 
 ## Size, roughly
 
-34 pull requests: 16 logic, 14 screens, 4 measurements and notes. Not estimated in
+41 pull requests: 18 logic, 16 screens, 7 measurements and results notes. Not estimated in
 days; the first stage will show the pace.
