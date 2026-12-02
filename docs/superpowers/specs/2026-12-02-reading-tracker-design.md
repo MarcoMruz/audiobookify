@@ -1,8 +1,7 @@
 # Reading tracker: every book in one place, a streak, and what I took from it
 
 Status: **proposal, 2026-12-02. Not approved. Nothing is implemented.**
-Asked for by Marco. Screen proposals: see the mock-ups linked from the session
-(`reading-tracker-mockups.html`).
+Asked for by Marco. Screen proposals (iPhone and Mac): https://claude.ai/artifact/5hfH7d2jhTVrdmYsFV3dkq
 
 ## How far to trust this document
 
@@ -226,7 +225,22 @@ sets when it returns. It counts toward nothing and never nags.
 | M3 | **Saving a thought** | photo → text → passage; typed and dictated passages; notes | 8 |
 | M4 | **Topics** | topics on books and passages; topic pages; suggestions | 5 |
 | M5 | **What I took from it** | the book's summary page; daily look-back; Markdown export | 4 |
-| M6 | Later | drafted summary; year in review; Goodreads import; Mac screens | 4 |
+| M6 | Later | drafted summary; year in review; Goodreads import | 4 |
+
+**Mac (decided by Marco, 2026-12-02): a Mac app is part of this, in the same
+repository.** Each milestone's logic lives in the kit and is shared; the Mac's screens
+follow the iPhone's inside the same milestone. What the Mac is for [I]:
+
+- Three columns: statuses and topics, the list, the book.
+- Writing: the summary on the left, my passages on the right, drag one into the notes.
+- Search across books and passages; select several passages and give them a topic.
+- The run in the menu bar, with "I read" (to which page, or how many minutes) without
+  opening the window.
+- Capture is secondary: a page photographed with the iPhone straight into the Mac, or an
+  image file. The phone remains where pages are photographed.
+- A book whose e-book is a file can be handed to Audiobookify to be made into an
+  audiobook; the result joins the same book as another form.
+- Reminders arrive on one device at a time, never twice.
 
 Each milestone is usable alone and ends with its own results note, as the iPhone
 milestones did.
@@ -258,7 +272,9 @@ book's own text.
 3. **May anything leave the phone?** On-device only is assumed. Allowing a cloud model
    as an opt-in "fix this text" or "draft it" step would improve Slovak recognition and
    drafts, at the cost of sending the page or the notes out.
-4. **iPhone only at first?** Assumed yes; the Mac gets screens in M6.
+4. ~~iPhone only at first?~~ **Decided: the Mac app is in scope, same repository.**
+   Decision 1 applies to it equally: a new window in the Mac Audiobookify, or an app
+   beside it.
 
 ## Sources
 
