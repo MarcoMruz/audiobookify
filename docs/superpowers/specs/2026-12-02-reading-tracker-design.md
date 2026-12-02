@@ -1,7 +1,8 @@
 # Reading tracker: every book in one place, a streak, and what I took from it
 
 Status: **proposal, 2026-12-02. Not approved. Nothing is implemented.**
-Asked for by Marco. Screen proposals (iPhone and Mac): https://claude.ai/artifact/5hfH7d2jhTVrdmYsFV3dkq
+Asked for by Marco. Screen proposals (iPhone and Mac): `docs/superpowers/designs/2026-12-02-reading-tracker-mockups.html`
+(also https://claude.ai/artifact/5hfH7d2jhTVrdmYsFV3dkq). Handover: `docs/superpowers/2026-12-02-reading-tracker-handover.md`.
 
 ## How far to trust this document
 

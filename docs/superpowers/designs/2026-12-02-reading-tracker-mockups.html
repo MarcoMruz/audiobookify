@@ -1,0 +1,338 @@
+<!doctype html>
+<html lang="sk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Čitateľský denník – návrhy</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Layout: a reading column of notes, broken by rows of phone frames that wrap; each phone has a caption saying which request it answers. */
+:root{
+  --bg:#eef1f5; --surface:#ffffff; --ink:#15202c; --muted:#5b6876; --line:#d5dbe3;
+  --accent:#1d5f8a; --accent-soft:#dbe9f3; --run:#c97a00; --run-soft:#fbeed3; --ok:#2c7a4b;
+  --phone:#f6f7f9; --phone-card:#ffffff; --bezel:#1b2530; --mark:#ffe58a;
+  --display:"Space Grotesk",system-ui,sans-serif; --body:"Inter",system-ui,sans-serif;
+  --ui:-apple-system,"SF Pro Text","Inter",system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#10161d; --surface:#18212b; --ink:#e7ecf2; --muted:#98a5b3; --line:#2a3644;
+  --accent:#7db9e0; --accent-soft:#1d3447; --run:#f0a93a; --run-soft:#3a2c12; --ok:#6cc48d;
+  --phone:#0e1319; --phone-card:#1a232e; --bezel:#05080b; --mark:#6b5a12; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161d; --surface:#18212b; --ink:#e7ecf2; --muted:#98a5b3; --line:#2a3644;
+  --accent:#7db9e0; --accent-soft:#1d3447; --run:#f0a93a; --run-soft:#3a2c12; --ok:#6cc48d;
+  --phone:#0e1319; --phone-card:#1a232e; --bezel:#05080b; --mark:#6b5a12; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.55 var(--body);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 56px}
+.wrap{max-width:1120px;margin:0 auto;display:flex;flex-direction:column;gap:40px}
+h1{font:600 30px/1.15 var(--display);margin:0;text-wrap:balance}
+h2{font:600 20px/1.2 var(--display);margin:0 0 4px;text-wrap:balance}
+p{margin:0;max-width:66ch}
+.lede{color:var(--muted);margin-top:10px}
+.note{background:var(--run-soft);border-left:3px solid var(--run);padding:10px 14px;border-radius:4px;max-width:70ch}
+.eyebrow{font:600 11px/1 var(--body);letter-spacing:.09em;text-transform:uppercase;color:var(--accent)}
+section{display:flex;flex-direction:column;gap:16px}
+.phones{display:flex;flex-wrap:wrap;gap:28px 24px}
+figure{margin:0;width:268px;max-width:100%;display:flex;flex-direction:column;gap:12px}
+figcaption{font-size:13.5px;color:var(--muted)}
+figcaption b{color:var(--ink);font-weight:600;display:block;font-family:var(--display);font-size:15px}
+.phone{background:var(--phone);border:7px solid var(--bezel);border-radius:34px;height:540px;overflow:hidden;
+  font:12.5px/1.4 var(--ui);display:flex;flex-direction:column}
+.scr{padding:18px 14px 10px;display:flex;flex-direction:column;gap:10px;flex:1;min-height:0;overflow:hidden}
+.big{font:700 22px/1.1 var(--ui)}
+.sub{color:var(--muted);font-size:11.5px}
+.card{background:var(--phone-card);border-radius:14px;padding:11px 12px;display:flex;flex-direction:column;gap:7px}
+.row{display:flex;align-items:center;gap:9px}.row>.grow{flex:1;min-width:0}
+.cover{width:34px;height:50px;border-radius:4px;flex:none;background:var(--c,#476)}
+.cover.lg{width:62px;height:92px;border-radius:6px}
+.bar{height:5px;border-radius:3px;background:var(--line);overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.btn{background:var(--accent);color:var(--phone-card);border-radius:11px;padding:9px 10px;text-align:center;font-weight:600}
+.btn.ghost{background:var(--accent-soft);color:var(--accent)}
+.chip{display:inline-block;background:var(--accent-soft);color:var(--accent);border-radius:20px;padding:2px 9px;font-size:11px;font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:5px}
+.run{background:var(--run-soft);border-radius:14px;padding:12px}
+.run .n{font:700 30px/1 var(--ui);color:var(--run);font-variant-numeric:tabular-nums}
+.days{display:flex;justify-content:space-between;margin-top:8px}
+.d{width:26px;text-align:center;font-size:10px;color:var(--muted)}
+.d i{display:block;width:22px;height:22px;border-radius:50%;margin:0 auto 3px;border:1.5px solid var(--line)}
+.d.on i{background:var(--run);border-color:var(--run)}.d.spare i{border-style:dashed;border-color:var(--run)}.d.today i{border-color:var(--ink)}
+.seg{display:flex;background:var(--line);border-radius:9px;padding:2px;font-size:10.5px}.seg span{flex:1;text-align:center;padding:4px 0;border-radius:7px}
+.seg .on{background:var(--phone-card);font-weight:600}
+.tabs{display:flex;border-top:1px solid var(--line);background:var(--phone-card);font-size:10px;color:var(--muted)}
+.tabs span{flex:1;text-align:center;padding:8px 0 10px}.tabs .on{color:var(--accent);font-weight:600}
+.form{font-size:10px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted)}
+.photo{background:#cfc8b8;color:#3a362e;border-radius:10px;padding:10px;font:10.5px/1.5 Georgia,serif}
+.photo mark{background:var(--mark);color:inherit}
+.field{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--phone-card)}
+.label{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.q{border-left:2px solid var(--accent);padding-left:8px}
+.notif{background:var(--phone-card);border-radius:14px;padding:10px 12px}
+.widget{background:var(--run-soft);border-radius:18px;padding:12px;width:120px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font:600 11px/1.2 var(--body);letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.tablebox{overflow-x:auto;background:var(--surface);border-radius:10px;padding:4px 8px}
+.macs{display:flex;flex-direction:column;gap:32px}
+.macfig{width:100%;max-width:860px}
+.macscroll{overflow-x:auto;padding-bottom:4px}
+.mac{min-width:700px;background:var(--phone);border:1px solid var(--line);border-radius:12px;overflow:hidden;font:12.5px/1.4 var(--ui);box-shadow:0 10px 30px -18px var(--bezel)}
+.bar-top{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--phone-card);border-bottom:1px solid var(--line)}
+.lights{display:flex;gap:6px}.lights i{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.search{margin-left:auto;border:1px solid var(--line);border-radius:7px;padding:2px 10px;color:var(--muted);font-size:11.5px;width:150px}
+.panes{display:flex;height:400px}
+.side{width:160px;flex:none;padding:10px 8px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:2px}
+.side .label{padding:8px 8px 3px}
+.side span{padding:4px 8px;border-radius:6px;display:flex;justify-content:space-between}
+.side span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.side em{font-style:normal;color:var(--muted);font-variant-numeric:tabular-nums}
+.list{width:210px;flex:none;border-right:1px solid var(--line);padding:8px;display:flex;flex-direction:column;gap:4px;overflow:hidden}
+.list .row{padding:6px;border-radius:8px}.list .row.on{background:var(--accent-soft)}
+.detail{flex:1;min-width:0;padding:16px 18px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.cols{display:flex;gap:14px}.cols>div{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.menubar{display:flex;justify-content:flex-end;gap:14px;padding:4px 12px;background:var(--bezel);color:#e7ecf2;font-size:11.5px}
+.pop{align-self:flex-end;width:230px;margin:0 12px 12px;background:var(--phone-card);border:1px solid var(--line);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px}
+ol.dec{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:10px;max-width:70ch}
+</style>
+
+<div class="wrap">
+<header>
+  <div class="eyebrow">Návrh na schválenie · 2. 12. 2026</div>
+  <h1>Čitateľský denník: každá kniha na jednom mieste, séria dní a čo som si odniesol</h1>
+  <p class="lede">Osem obrazoviek pre iPhone, tri okná pre Mac, zoznam funkcií v poradí stavby a štyri rozhodnutia, ktoré potrebujem od teba. Úplná špecifikácia so zdrojmi je v repozitári: <code>docs/superpowers/specs/2026-12-02-reading-tracker-design.md</code>. Knihy a pasáže na obrazovkách sú vymyslené ukážky.</p>
+</header>
+
+<p class="note">Väčšinu zdrojov sa nepodarilo otvoriť priamo, sieť tejto session ich blokuje. Fakty pochádzajú z výňatkov vyhľadávania a v špecifikácii sú tak označené. Nič z toho sme zatiaľ sami nemerali.</p>
+
+<section>
+  <div><div class="eyebrow">Každý deň</div><h2>Dnes, séria a pripomienky</h2></div>
+  <div class="phones">
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="big">Dnes</div>
+        <div class="run">
+          <div class="row"><span class="n">12</span><div class="grow"><b>dní po sebe</b><div class="sub">najdlhšie 31 · spolu 148 dní</div></div></div>
+          <div class="days">
+            <div class="d on"><i></i>Po</div><div class="d on"><i></i>Ut</div><div class="d spare"><i></i>St</div><div class="d on"><i></i>Št</div><div class="d on"><i></i>Pi</div><div class="d on"><i></i>So</div><div class="d today"><i></i>Ne</div>
+          </div>
+          <div class="sub" style="margin-top:6px">V stredu sa použil náhradný deň. Zostáva 1 z 2.</div>
+        </div>
+        <div class="card">
+          <div class="row"><div class="cover" style="--c:#3d6b5c"></div><div class="grow"><b>Tiché návyky</b><div class="sub">strana 142 z 310 · ešte asi 4 h</div><div class="bar" style="margin-top:5px"><i style="width:46%"></i></div></div></div>
+          <div class="row"><div class="btn grow">Začať čítať</div><div class="btn ghost grow">Uložiť myšlienku</div></div>
+        </div>
+        <div class="card"><div class="label">Spomienka dňa</div><b>Čo si pamätáš z knihy Mapa a krajina?</b><div class="sub">Najprv skús sám, potom ukážem 3 pasáže.</div></div>
+      </div><div class="tabs"><span class="on">Dnes</span><span>Knihy</span><span>Témy</span><span>Prehľad</span></div></div>
+      <figcaption><b>Dnes</b>Séria, kniha, v ktorej som, a dve tlačidlá. Deň sa počíta od 5 minút čítania alebo počúvania. Vynechaný deň pokryje náhradný a sériu nezruší.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="sub" style="text-align:center">nedeľa 20:00</div>
+        <div class="notif"><b>Po večeri, 5 minút</b><div>Tiché návyky čakajú na strane 142.</div></div>
+        <div class="sub" style="text-align:center;margin-top:4px">nedeľa 21:00, len ak deň ešte nie je hotový</div>
+        <div class="notif"><b>12 dní po sebe</b><div>Stačí 5 minút a pokračuješ.</div></div>
+        <div class="label" style="margin-top:8px">Plocha telefónu</div>
+        <div class="row" style="align-items:flex-start"><div class="widget"><div class="run" style="padding:0"><span class="n">12</span></div><b>dní po sebe</b><div class="sub">dnes ešte nie</div></div>
+        <div class="grow sub">Najviac dve správy denne. Po splnení dňa žiadna. Po prerušení série jedna láskavá a potom ticho.</div></div>
+        <div class="card" style="margin-top:auto"><div class="label">Nastavenie jednou vetou</div><div>Po <span class="chip">večeri</span> čítam 5 minút, okolo <span class="chip">20:00</span></div></div>
+      </div></div>
+      <figcaption><b>Pripomienky a widget</b>Pripomienky sú miestne, bez servera a účtu. Veta „po čom čítam" určí čas. O povolenie žiada appka až po prvom zapísanom čítaní.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="big">Prehľad</div>
+        <div class="seg"><span>Týždeň</span><span class="on">Rok</span></div>
+        <div class="card"><div class="row"><div class="grow"><div class="label">Dočítané</div><span class="big">14</span> kníh</div><div class="grow"><div class="label">Čas</div><span class="big">96</span> h</div></div>
+          <div class="sub">8 papierových · 2 e-knihy · 4 audioknihy</div></div>
+        <div class="card"><div class="label">Dni s čítaním</div>
+          <div style="display:grid;grid-template-columns:repeat(18,1fr);gap:2px">
+            <script>document.write(Array.from({length:126},(_,i)=>'<i style="aspect-ratio:1;border-radius:2px;background:var('+((i*7+i%5)%4?'--run':'--line')+');opacity:'+(0.45+((i*13)%5)/9)+'"></i>').join(''))</script>
+          </div></div>
+        <div class="card"><div class="label">Tempo</div><div>Papier: 38 strán za hodinu</div><div class="sub">Tiché návyky dočítaš asi 9. decembra.</div></div>
+      </div><div class="tabs"><span>Dnes</span><span>Knihy</span><span>Témy</span><span class="on">Prehľad</span></div></div>
+      <figcaption><b>Prehľad</b>Papier, e-knihy a audioknihy sa počítajú spolu. Minulé dni sa dajú opraviť, keď som čítal a zabudol zapísať.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div><div class="eyebrow">Knižnica</div><h2>Jedna kniha, viac podôb, a kde každá je</h2></div>
+  <div class="phones">
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="row"><div class="big grow">Knihy</div><div class="chip">+ Pridať</div></div>
+        <div class="seg"><span>Chcem</span><span class="on">Čítam</span><span>Dočítané</span><span>Odložené</span></div>
+        <div class="card"><div class="row"><div class="cover" style="--c:#3d6b5c"></div><div class="grow"><b>Tiché návyky</b><div class="sub">Jana Kováčová</div><div class="row" style="gap:4px;margin-top:3px"><span class="form">papier</span><span class="form">audio</span></div></div><span class="sub">46 %</span></div></div>
+        <div class="card"><div class="row"><div class="cover" style="--c:#7a4b6e"></div><div class="grow"><b>Mapa a krajina</b><div class="sub">Peter Hronec</div><div class="row" style="gap:4px;margin-top:3px"><span class="form">audio</span></div></div><span class="sub">71 %</span></div></div>
+        <div class="card"><div class="row"><div class="cover" style="--c:#a06a2c"></div><div class="grow"><b>The Slow Reader</b><div class="sub">M. Ellison</div><div class="row" style="gap:4px;margin-top:3px"><span class="form">e-kniha</span></div></div><span class="sub">12 %</span></div></div>
+        <div class="sub" style="margin-top:auto;text-align:center">Pridať: čiarový kód · hľadať · napísať ručne</div>
+      </div><div class="tabs"><span>Dnes</span><span class="on">Knihy</span><span>Témy</span><span>Prehľad</span></div></div>
+      <figcaption><b>Knihy</b>Štyri stavy vrátane „Odložené", ktoré Goodreads roky nemal. Audioknihy vyrobené v Audiobookify sa tu objavia samy.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="row" style="align-items:flex-start"><div class="cover lg" style="--c:#3d6b5c"></div><div class="grow"><div class="big" style="font-size:18px">Tiché návyky</div><div class="sub">Jana Kováčová</div><div class="chips" style="margin-top:6px"><span class="chip">Návyky</span><span class="chip">Psychológia</span></div></div></div>
+        <div class="bar"><i style="width:46%"></i></div><div class="sub">strana 142 z 310 · v audioknihe kapitola 6</div>
+        <div class="label">Kde ju mám</div>
+        <div class="card">
+          <div class="row"><div class="grow"><b>Audiokniha</b><div class="sub">vyrobená tu · 7 h 40 min</div></div><span class="chip">Prehrať</span></div>
+          <div class="row"><div class="grow"><b>Papierová</b><div class="sub">polica v obývačke</div></div></div>
+          <div class="row"><div class="grow"><b>E-kniha</b><div class="sub">odkaz, ktorý som vložil</div></div><span class="chip">Otvoriť</span></div>
+          <div class="sub">+ Pridať ďalšiu podobu</div>
+        </div>
+        <div class="seg"><span class="on">Pasáže 9</span><span>Čo som si odniesol</span></div>
+        <div class="card"><div class="q">Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš.</div><div class="sub">s. 88 · Návyky</div></div>
+      </div></div>
+      <figcaption><b>Kniha</b>Jeden riadok pokroku pre všetky podoby, vedie tá najďalej. Odkaz na Audible, Spotify či e-knihu vkladáš sám, lebo schémy cudzích appiek nie sú spoľahlivé.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div><div class="eyebrow">Čo som sa dozvedel</div><h2>Fotka strany, zhrnutie a témy</h2></div>
+  <div class="phones">
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="row"><span class="sub">Zrušiť</span><b class="grow" style="text-align:center">Uložiť myšlienku</b><b style="color:var(--accent)">Uložiť</b></div>
+        <div class="photo">…a preto sa oplatí začať menším krokom, než sa zdá rozumné. <mark>Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš. Kto si pripraví kreslo a lampu, číta častejšie než ten, kto si pripraví plán.</mark> V ďalšej kapitole sa pozrieme na to, prečo…</div>
+        <div class="sub">Prejdi prstom po riadkoch, ktoré chceš.</div>
+        <div class="field">Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš. Kto si pripraví kreslo a lampu, číta častejšie než ten, kto si pripraví plán.</div>
+        <div class="row"><div class="field grow"><span class="label">Kniha</span><br>Tiché návyky</div><div class="field" style="width:64px"><span class="label">Strana</span><br>88</div></div>
+        <div class="field"><span class="label">Moja poznámka</span><br><span class="sub">Kreslo pri okne, telefón v druhej izbe.</span></div>
+        <div class="chips"><span class="chip">Návyky</span><span class="chip">+ téma</span></div>
+      </div></div>
+      <figcaption><b>Uloženie myšlienky</b>Odfotím, označím riadky, opravím, uložím. Text sa rozpozná v telefóne a fotka zostane pri pasáži. Slovenčinu Apple nepozná, preto sa číta ako čeština s opravou ľ, ť, ď. Presnosť treba najprv zmerať na skutočných stranách.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="sub">Tiché návyky</div><div class="big" style="font-size:19px">Čo som si odniesol</div>
+        <div class="card"><div class="label">V troch vetách</div><div>Návyk drží prostredie, nie vôľa. Začať treba smiešne malým krokom. Vynechaný deň nič nepokazí, dva po sebe áno.</div></div>
+        <div class="card"><div class="label">Čo sa pre mňa zmenilo</div><div>Čítam ráno pri káve namiesto večer v posteli.</div></div>
+        <div class="btn ghost">Navrhnúť z mojich pasáží</div>
+        <div class="sub">Návrh vzniká len z toho, čo som si sám uložil, a každá veta ukazuje, z ktorých pasáží je.</div>
+        <div class="label">Pasáže</div>
+        <div class="card"><div class="q">Kto si pripraví kreslo a lampu, číta častejšie…</div><div class="sub">s. 88</div></div>
+        <div class="sub" style="margin-top:auto;text-align:center">Exportovať ako Markdown</div>
+      </div></div>
+      <figcaption><b>Zhrnutie knihy</b>Moje tri vety, nie cudzí výťah. Generované zhrnutia z textu kníh priniesli Fable a Kindle problémy, preto sa tu navrhuje iba z vlastných poznámok.</figcaption>
+    </figure>
+
+    <figure>
+      <div class="phone"><div class="scr">
+        <div class="sub">Témy</div><div class="big">Návyky</div>
+        <div class="sub">3 knihy · 14 pasáží</div>
+        <div class="row"><div class="cover" style="--c:#3d6b5c"></div><div class="cover" style="--c:#a06a2c"></div><div class="cover" style="--c:#4a5f8f"></div></div>
+        <div class="label">Pasáže naprieč knihami</div>
+        <div class="card"><div class="q">Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš.</div><div class="sub">Tiché návyky · s. 88</div></div>
+        <div class="card"><div class="q">A page a day is still a book a year.</div><div class="sub">The Slow Reader · s. 14</div></div>
+        <div class="card"><div class="q">Čo opakuješ bez premýšľania, to ťa tvaruje najviac.</div><div class="sub">Malé kroky · s. 203</div></div>
+        <div class="label">Ďalšie témy</div>
+        <div class="chips"><span class="chip">Psychológia</span><span class="chip">História</span><span class="chip">Písanie</span><span class="chip">Peniaze</span></div>
+      </div><div class="tabs"><span>Dnes</span><span>Knihy</span><span class="on">Témy</span><span>Prehľad</span></div></div>
+      <figcaption><b>Téma</b>Plochý zoznam, kniha aj pasáž môže mať viac tém. Stránka témy odpovedá na „čo o tomto viem" naprieč knihami.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section>
+  <div><div class="eyebrow">Mac</div><h2>Tá istá knižnica pri stole: miesto na písanie a triedenie</h2></div>
+  <p>Telefón je na zápis dňa a fotku strany. Mac je na to, čo sa lepšie robí s klávesnicou a veľkou obrazovkou: písať zhrnutia, triediť pasáže do tém, prechádzať všetko naraz. Dáta sú tie isté, cez iCloud.</p>
+  <div class="macs">
+
+    <figure class="macfig"><div class="macscroll"><div class="mac">
+      <div class="bar-top"><div class="lights"><i></i><i></i><i></i></div><b>Knihy</b><span class="chip">+ Pridať knihu</span><div class="search">Hľadať knihy a pasáže</div></div>
+      <div class="panes">
+        <div class="side">
+          <span>Dnes</span><span>Prehľad</span>
+          <div class="label">Knihy</div>
+          <span class="on">Čítam <em>3</em></span><span>Chcem <em>11</em></span><span>Dočítané <em>14</em></span><span>Odložené <em>2</em></span>
+          <div class="label">Témy</div>
+          <span>Návyky <em>14</em></span><span>Psychológia <em>9</em></span><span>História <em>6</em></span><span>Písanie <em>4</em></span>
+          <div class="run" style="margin-top:auto;padding:8px 10px"><b style="color:var(--run)">12 dní po sebe</b><div class="sub">dnes ešte nie</div></div>
+        </div>
+        <div class="list">
+          <div class="row on"><div class="cover" style="--c:#3d6b5c"></div><div class="grow"><b>Tiché návyky</b><div class="sub">Jana Kováčová · 46 %</div></div></div>
+          <div class="row"><div class="cover" style="--c:#7a4b6e"></div><div class="grow"><b>Mapa a krajina</b><div class="sub">Peter Hronec · 71 %</div></div></div>
+          <div class="row"><div class="cover" style="--c:#a06a2c"></div><div class="grow"><b>The Slow Reader</b><div class="sub">M. Ellison · 12 %</div></div></div>
+        </div>
+        <div class="detail">
+          <div class="row" style="align-items:flex-start"><div class="cover lg" style="--c:#3d6b5c"></div><div class="grow"><div class="big" style="font-size:19px">Tiché návyky</div><div class="sub">Jana Kováčová · strana 142 z 310</div><div class="bar" style="margin:7px 0"><i style="width:46%"></i></div><div class="chips"><span class="chip">Návyky</span><span class="chip">Psychológia</span><span class="chip">+ téma</span></div></div></div>
+          <div class="cols">
+            <div><div class="label">Kde ju mám</div><div class="card"><div class="row"><div class="grow"><b>Audiokniha</b><div class="sub">vyrobená tu · 7 h 40 min</div></div><span class="chip">Prehrať</span></div><div class="row"><div class="grow"><b>Papierová</b><div class="sub">polica v obývačke</div></div></div><div class="row"><div class="grow"><b>E-kniha</b><div class="sub">súbor v tomto Macu</div></div><span class="chip">Otvoriť</span></div></div>
+              <div class="row"><div class="btn ghost grow">Zapísať čítanie</div><div class="btn ghost grow">Vyrobiť audioknihu</div></div></div>
+            <div><div class="label">Pasáže 9</div><div class="card"><div class="q">Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš.</div><div class="sub">s. 88 · Návyky</div></div><div class="card"><div class="q">Vynechaný deň nič nepokazí, dva po sebe áno.</div><div class="sub">s. 131</div></div></div>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption><b>Knihy na Macu</b>Tri stĺpce ako v Mail alebo Poznámkach: stavy a témy vľavo, zoznam, kniha. Hľadanie prechádza knihy aj uložené pasáže. Ak má kniha e-knihu ako súbor, „Vyrobiť audioknihu" ju pošle do Audiobookify a hotová audiokniha sa pripojí k tej istej knihe.</figcaption></figure>
+
+    <figure class="macfig"><div class="macscroll"><div class="mac">
+      <div class="bar-top"><div class="lights"><i></i><i></i><i></i></div><b>Tiché návyky · Čo som si odniesol</b><span class="sub" style="margin-left:auto">Exportovať ako Markdown</span></div>
+      <div class="panes">
+        <div class="detail" style="border-right:1px solid var(--line)">
+          <div class="label">V troch vetách</div>
+          <div class="field">Návyk drží prostredie, nie vôľa. Začať treba smiešne malým krokom. Vynechaný deň nič nepokazí, dva po sebe áno.</div>
+          <div class="label">Čo sa pre mňa zmenilo</div>
+          <div class="field">Čítam ráno pri káve namiesto večer v posteli.</div>
+          <div class="label">Moje poznámky</div>
+          <div class="field" style="flex:1">Kapitola 4 je najsilnejšia. Vrátiť sa k časti o prostredí, keď budem meniť rozloženie pracovne.<br><span class="sub">Sem sa dá pasáž pretiahnuť sprava.</span></div>
+          <div class="row"><div class="btn ghost">Navrhnúť z mojich pasáží</div><span class="sub">návrh, kým ho neprijmem</span></div>
+        </div>
+        <div class="detail" style="flex:none;width:290px">
+          <div class="row"><div class="label grow">Pasáže podľa strán</div><span class="chip">+ Pridať z fotky</span></div>
+          <div class="card"><div class="q">Návyk sa nezačína rozhodnutím, ale miestom, kde ho robíš.</div><div class="row"><span class="sub grow">s. 88 · fotka</span><span class="chip">Návyky</span></div></div>
+          <div class="card"><div class="q">Kto si pripraví kreslo a lampu, číta častejšie než ten, kto si pripraví plán.</div><div class="row"><span class="sub grow">s. 88 · fotka</span><span class="chip">+ téma</span></div></div>
+          <div class="card"><div class="q">Vynechaný deň nič nepokazí, dva po sebe áno.</div><div class="row"><span class="sub grow">s. 131 · napísané</span><span class="chip">Návyky</span></div></div>
+          <div class="sub">Viac pasáží naraz sa dá označiť a priradiť k téme.</div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption><b>Písanie zhrnutia</b>Vľavo píšem, vpravo mám svoje pasáže. Toto je hlavný dôvod pre Mac. „Pridať z fotky" odfotí stranu iPhonom priamo do Macu, alebo vezme obrázok zo súboru. Mac nemá kameru na knihu, preto zachytávanie zostáva hlavne v telefóne.</figcaption></figure>
+
+    <figure class="macfig"><div class="macscroll"><div class="mac">
+      <div class="menubar"><span>12 dní</span><span>Ne 20:00</span></div>
+      <div class="pop">
+        <div class="row"><span class="big" style="color:var(--run)">12</span><div class="grow"><b>dní po sebe</b><div class="sub">dnes ešte nie · náhradné dni 1 z 2</div></div></div>
+        <div class="row"><div class="cover" style="--c:#3d6b5c"></div><div class="grow"><b>Tiché návyky</b><div class="sub">strana 142</div></div></div>
+        <div class="row"><div class="btn grow">Čítal som</div><div class="btn ghost grow">Pokračovať v počúvaní</div></div>
+        <div class="sub">Čítal som: do ktorej strany, alebo koľko minút.</div>
+      </div>
+      <div class="panes" style="height:auto;border-top:1px solid var(--line)">
+        <div class="detail"><div class="label">Prehľad · rok</div>
+          <div class="cols"><div class="card"><div class="label">Dočítané</div><div><span class="big">14</span> kníh</div><div class="sub">8 papierových · 2 e-knihy · 4 audioknihy</div></div><div class="card"><div class="label">Čas</div><div><span class="big">96</span> h</div><div class="sub">38 strán za hodinu na papieri</div></div><div class="card"><div class="label">Séria</div><div><span class="big">31</span> najdlhšia</div><div class="sub">spolu 148 dní s čítaním</div></div></div>
+        </div>
+      </div>
+    </div></div>
+    <figcaption><b>Lišta, zápis a prehľad</b>Séria je viditeľná v lište Macu a čítanie sa dá zapísať bez otvorenia okna. Pripomienky prichádzajú len na jedno zariadenie naraz, aby neprišli dvakrát. Čítanie zapísané v telefóne sa tu objaví samo.</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <div><div class="eyebrow">Zoznam funkcií</div><h2>V poradí, v akom by sa stavali</h2></div>
+  <div class="tablebox"><table>
+    <tr><th>Míľnik</th><th>Čo obsahuje</th><th>Ktorú požiadavku plní</th></tr>
+    <tr><td><b>M1 Knihy a kde sú</b></td><td>Knihy s podobami a odkazmi, štyri stavy, pokrok po stranách, pridanie čiarovým kódom, hľadaním alebo ručne. Existujúce audioknihy sa objavia samy.</td><td>Tracking kníh, odkazy kde sú uložené, odkazy na audioknihy, klasické knihy popri audio</td></tr>
+    <tr><td><b>M2 Dni s čítaním</b></td><td>Stopky a rýchly zápis, počúvanie sa počíta, séria s náhradnými dňami a opravou, pripomienky, widget, týždeň a rok.</td><td>Streak ako Duolingo, zostať pri čítaní</td></tr>
+    <tr><td><b>M3 Uloženie myšlienky</b></td><td>Fotka → text → pasáž, písané a diktované pasáže, vlastná poznámka.</td><td>Odfotím stranu a uloží sa ako text</td></tr>
+    <tr><td><b>M4 Témy</b></td><td>Témy na knihách aj pasážach, stránka témy, návrhy tém.</td><td>Čo kam patrí pod aký topic</td></tr>
+    <tr><td><b>M5 Čo som si odniesol</b></td><td>Stránka zhrnutia knihy, spomienka dňa, export do Markdownu.</td><td>Čo som sa dozvedel, TL;DR</td></tr>
+    <tr><td><b>M6 Neskôr</b></td><td>Navrhnuté zhrnutie, rok v prehľade, import z Goodreads.</td><td></td></tr>
+  </table></div>
+  <p><b>Mac:</b> logika každého míľnika je spoločná pre obe appky, obrazovky pre Mac sa stavajú hneď po iPhone v tom istom míľniku. Mac navyše dostane hľadanie cez všetko, hromadné triedenie pasáží a séria v lište.</p>
+  <p><b>Zámerne mimo:</b> priatelia, zdieľanie, recenzie, odporúčania, obchod, čítanie e-kníh priamo v appke, body a ligy, zhrnutia generované z textu knihy.</p>
+</section>
+
+<section>
+  <div><div class="eyebrow">Potrebujem od teba</div><h2>Tri otvorené rozhodnutia</h2></div>
+  <ol class="dec">
+    <li><b>V Audiobookify, alebo druhá appka vedľa?</b> Audiobookify je robená pre jednu netechnickú čitateľku, so štyrmi voľbami a bez nastavení. Toto je iný používateľ a veľa ovládacích prvkov. Odporúčam druhú iPhone appku v tom istom repozitári, ktorá číta tú istú knižnicu audiokníh. Audiobookify zostane jednoduchá.</li>
+    <li><b>„Rešerš / TL;DR" o mojich poznámkach, alebo o knihe?</b> Návrh počíta so zhrnutím z vlastných pasáží. Rešerš o knihe pred čítaním je iná funkcia a potrebuje sieť.</li>
+    <li><b>Smie niečo opustiť telefón?</b> Návrh počíta s tým, že nie. Cloudový model ako voliteľný krok by zlepšil slovenské rozpoznávanie aj návrhy zhrnutí, ale strana alebo poznámky by odišli von.</li>
+    <li><b>Mac: rozhodnuté.</b> Mac appka je súčasťou návrhu, v tom istom repozitári. Otázka č. 1 platí rovnako pre ňu: nové okno v Audiobookify pre Mac, alebo samostatná appka vedľa.</li>
+  </ol>
+</section>
+</div>
+
+</html>
