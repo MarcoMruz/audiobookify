@@ -6,97 +6,116 @@
    "C01": {
     "name": "All — front page",
     "file": "01-all.png",
-    "screen": "projects/6110453214360779561/screens/35d79d468d244cf0a878b640f76ea6fa"
+    "screen": "projects/6110453214360779561/screens/35d79d468d244cf0a878b640f76ea6fa",
+    "editable": "projects/6110453214360779561/screens/92925976cf8748608d95a2e704352d34"
    },
    "C02": {
     "name": "Shelf",
     "file": "02-shelf.png",
-    "screen": "projects/6110453214360779561/screens/b0db8a5187aa4771bc03e94c3ec145d0"
+    "screen": "projects/6110453214360779561/screens/b0db8a5187aa4771bc03e94c3ec145d0",
+    "editable": "projects/6110453214360779561/screens/4690c291782a4a7789571aacab6bd82c"
    },
    "C03": {
     "name": "Book page",
     "file": "03-book.png",
-    "screen": "projects/6110453214360779561/screens/85f62a7472374933a5c8b6d9000aa916"
+    "screen": "projects/6110453214360779561/screens/85f62a7472374933a5c8b6d9000aa916",
+    "editable": "projects/6110453214360779561/screens/27d9ce168bfb49718f84c7ec4aa1daa9"
    },
    "C04": {
     "name": "Book page — playing",
     "file": "04-book-playing.png",
-    "screen": "projects/6110453214360779561/screens/9cf65f8ec11f41aeb0740e637ff40290"
+    "screen": "projects/6110453214360779561/screens/9cf65f8ec11f41aeb0740e637ff40290",
+    "editable": "projects/6110453214360779561/screens/06868cca63414d39a820828ab7b841e3"
    },
    "C05": {
     "name": "Book page — chapters",
     "file": "05-book-scrolled.png",
-    "screen": "projects/6110453214360779561/screens/9bc60353d56147a6ac1db4f52967a612"
+    "screen": "projects/6110453214360779561/screens/9bc60353d56147a6ac1db4f52967a612",
+    "editable": "projects/6110453214360779561/screens/20c274b9bbb346e497ed293db369e30e"
    },
    "C06": {
     "name": "Player",
     "file": "06-player.png",
-    "screen": "projects/6110453214360779561/screens/aa6f623953434a4cab642aa14082db9c"
+    "screen": "projects/6110453214360779561/screens/aa6f623953434a4cab642aa14082db9c",
+    "editable": "projects/6110453214360779561/screens/cb04826bec0340559d80cd217982fe40"
    },
    "C07": {
     "name": "Player — chapters menu",
     "file": "06b-player-chapters.png",
-    "screen": "projects/6110453214360779561/screens/6a627ad3af774c5eb92001529865ad06"
+    "screen": "projects/6110453214360779561/screens/6a627ad3af774c5eb92001529865ad06",
+    "editable": "projects/6110453214360779561/screens/434860aecf1d4e0190d30e649ffeecca"
    },
    "C08": {
     "name": "All — while playing",
     "file": "07-all-playing.png",
-    "screen": "projects/6110453214360779561/screens/556312e1368349c3a52d6433da3d7893"
+    "screen": "projects/6110453214360779561/screens/556312e1368349c3a52d6433da3d7893",
+    "editable": "projects/6110453214360779561/screens/865bd9561ae84c5484255e81ac796e31"
    },
    "C09": {
     "name": "Not finished tab",
     "file": "08-tab-not-finished.png",
-    "screen": "projects/6110453214360779561/screens/0306f61881e3440ba24b704c2acf3255"
+    "screen": "projects/6110453214360779561/screens/0306f61881e3440ba24b704c2acf3255",
+    "editable": "projects/6110453214360779561/screens/9e39e48668864cf6a54a68fcd6a11799"
    },
    "C10": {
     "name": "Listened to tab",
     "file": "08-tab-listened-to.png",
-    "screen": "projects/6110453214360779561/screens/cd234c9228404a12b486d744a88eb309"
+    "screen": "projects/6110453214360779561/screens/cd234c9228404a12b486d744a88eb309",
+    "editable": "projects/6110453214360779561/screens/7c5eb46bd36e44978d399929ae817209"
    },
    "C11": {
     "name": "Favourites tab",
     "file": "08-tab-favourites.png",
-    "screen": "projects/6110453214360779561/screens/4046128c9acb41e2ba72f1f82d76aed8"
+    "screen": "projects/6110453214360779561/screens/4046128c9acb41e2ba72f1f82d76aed8",
+    "editable": "projects/6110453214360779561/screens/6a905622ab1746b8bea4a05387bb9613"
    },
    "C12": {
     "name": "Book context menu",
     "file": "09-book-menu.png",
-    "screen": "projects/6110453214360779561/screens/cd1bbdaf9545459b9f8e07fe9354e435"
+    "screen": "projects/6110453214360779561/screens/cd1bbdaf9545459b9f8e07fe9354e435",
+    "editable": "projects/6110453214360779561/screens/0220e59bdb8d4301bfa841f933c475de"
    },
    "C13": {
     "name": "Genre menu",
     "file": "09b-genre-menu.png",
-    "screen": "projects/6110453214360779561/screens/60e1efb5b46c4d34a00cd3cf567b2fcf"
+    "screen": "projects/6110453214360779561/screens/60e1efb5b46c4d34a00cd3cf567b2fcf",
+    "editable": "projects/6110453214360779561/screens/7f2e2885076a420098e28133f59559b6"
    },
    "C14": {
     "name": "Search",
     "file": "10-search-empty.png",
-    "screen": "projects/6110453214360779561/screens/8783dcf0d9864f939f97b0e21a78202a"
+    "screen": "projects/6110453214360779561/screens/8783dcf0d9864f939f97b0e21a78202a",
+    "editable": "projects/6110453214360779561/screens/2198db356752435aa9687870d68ad2f1"
    },
    "C15": {
     "name": "Search results",
     "file": "11-search-results.png",
-    "screen": "projects/6110453214360779561/screens/91ecf40d60e74d909c9ac3a0c9975387"
+    "screen": "projects/6110453214360779561/screens/91ecf40d60e74d909c9ac3a0c9975387",
+    "editable": "projects/6110453214360779561/screens/77018c78a0d14a659f2060bc258e722e"
    },
    "C16": {
     "name": "Make — confirm",
     "file": "12-confirm.png",
-    "screen": "projects/6110453214360779561/screens/d33e1b45667441779c990796444eaadb"
+    "screen": "projects/6110453214360779561/screens/d33e1b45667441779c990796444eaadb",
+    "editable": "projects/6110453214360779561/screens/15798b6909a94d3c853892b20664b917"
    },
    "C17": {
     "name": "Make — choose a voice",
     "file": "14-voices.png",
-    "screen": "projects/6110453214360779561/screens/ed515a10403f4d9a958ef6c6bd775af1"
+    "screen": "projects/6110453214360779561/screens/ed515a10403f4d9a958ef6c6bd775af1",
+    "editable": "projects/6110453214360779561/screens/cd7430a3b6104c39b9c771d411d6996e"
    },
    "C18": {
     "name": "Setup",
     "file": "00-setup.png",
-    "screen": "projects/6110453214360779561/screens/02b05f93b7ea488b8ee548ef235d0670"
+    "screen": "projects/6110453214360779561/screens/02b05f93b7ea488b8ee548ef235d0670",
+    "editable": "projects/6110453214360779561/screens/1bc8657de713483a8a3929a4be6ed147"
    },
    "C19": {
     "name": "Loading",
     "file": "16-loading.png",
-    "screen": "projects/6110453214360779561/screens/2e921eebdfa34b2fb14411dd5e40f87b"
+    "screen": "projects/6110453214360779561/screens/2e921eebdfa34b2fb14411dd5e40f87b",
+    "editable": "projects/6110453214360779561/screens/7c105e3f88b54817843eac53a796fd2b"
    }
   }
  },
@@ -198,27 +217,32 @@
    "MC01": {
     "name": "Library and drop zone",
     "file": "m01-drop.png",
-    "screen": "projects/15877329651509232843/screens/d435b65f842e47489b9c193e49075fb3"
+    "screen": "projects/15877329651509232843/screens/d435b65f842e47489b9c193e49075fb3",
+    "editable": "projects/15877329651509232843/screens/d3eeb7783253406585b6e2b04d94cdf6"
    },
    "MC02": {
     "name": "Audiobook page",
     "file": "m02-book.png",
-    "screen": "projects/15877329651509232843/screens/f26265a16a8747e8b1c5b30efbef050e"
+    "screen": "projects/15877329651509232843/screens/f26265a16a8747e8b1c5b30efbef050e",
+    "editable": "projects/15877329651509232843/screens/4d0f1adca9d94093b9f1d41f23a709a7"
    },
    "MC03": {
     "name": "Chapter page",
     "file": "m03-chapter.png",
-    "screen": "projects/15877329651509232843/screens/3c9a697eb433402fa094c4333a0e7a89"
+    "screen": "projects/15877329651509232843/screens/3c9a697eb433402fa094c4333a0e7a89",
+    "editable": "projects/15877329651509232843/screens/17ff885d71e74404a6ff4926b76e5290"
    },
    "MC04": {
     "name": "Playing",
     "file": "m04-playing.png",
-    "screen": "projects/15877329651509232843/screens/90dec75e72f6469da1b4a89a0d43df2f"
+    "screen": "projects/15877329651509232843/screens/90dec75e72f6469da1b4a89a0d43df2f",
+    "editable": "projects/15877329651509232843/screens/39792c34169b445ebbf5d016f46ac955"
    },
    "MC05": {
     "name": "Book ready to make",
     "file": "m05-book-ready.png",
-    "screen": "projects/15877329651509232843/screens/099068ce020841179a3f9ec8939e9bd1"
+    "screen": "projects/15877329651509232843/screens/099068ce020841179a3f9ec8939e9bd1",
+    "editable": "projects/15877329651509232843/screens/a58b42612ec14dfdaa6e45bb71429f00"
    }
   }
  },
