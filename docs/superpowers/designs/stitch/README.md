@@ -6,7 +6,8 @@
 - Current = what the code draws today. If code and screen disagree, recapture.
 - New = proposal until Marco approves; then binding. To change a new screen: edit the prototype source, rerun, re-upload (`tools/capture.md`).
 - English UI, like `Wording.swift`. Slovak is the books' language.
-- **Current screens also exist as editable designs** (`<id>e …(editable)`, next to each screenshot): real HTML/CSS rebuilt from the screenshot and checked side by side (≤2pt). Source: `../editable/`. The screenshot stays the reference; edit the `e` screen.
+- **Every screen also exists as an editable design** (`<id>e …(editable)`, next to its screenshot), built from one component library: `../library/` (tokens, components, screens; checked side by side against the screenshot). The screenshot stays the reference.
+- **Change designs in the library, not in Stitch**: edit a token or component, then `python build.py && python sync.py`; every screen using it updates in place (same Stitch ids). Edits made in Stitch are overwritten by the next sync. Component gallery: https://stitch.withgoogle.com/projects/13861125570273559284
 - Earlier Stitch projects (v2 drawn without the code, v3 AI-drawn from the code) are superseded; do not build from them.
 
 ## Audiobookify iPhone — current (simulator screenshots)
@@ -45,23 +46,23 @@ SwiftUI prototype built from the app's own components (`CoverArt`, `CoverBackdro
 
 | Id | Screen | Stitch screen | Capture | Editable design |
 |---|---|---|---|---|
-| N01 | Reading tab — today | `d5a12e1c04b64691a2202bcd5b5e6cec` | `proto-R01.png` | — |
-| N02 | Streak | `933b0916cafe43d191bcdc25a5f09a77` | `proto-R02.png` | — |
-| N03 | Log reading | `a00469e6c91d49bd9c91fb9196091a0e` | `proto-R03.png` | — |
-| N04 | Reminder set-up | `7e2a8aeb143b4e5185a1016b999ce9bc` | `proto-R04.png` | — |
-| N05 | Reminder notification | `8b53abe92ebb4baca0a465e03e6d05bd` | `proto-R05.png` | — |
-| N06 | All — books in every form | `a0d00b30a8ee47d590ad5f956a975973` | `proto-R06.png` | — |
-| N07 | Paper book page | `c4487c5542ec40febdc7c4c57d3679ef` | `proto-R07.png` | — |
-| N08 | Paper book — passages and topics | `99d1b876186042ab9ef6e254dbb3e615` | `proto-R07b.png` | — |
-| N09 | Add a book | `5cfde8d5f3d44aa58bc199aec9ca8ff5` | `proto-R08.png` | — |
-| N10 | Photograph a page | `fd4fa838d11348188f48d2c87d7b93f3` | `proto-R09.png` | — |
-| N11 | Choose the lines | `9fd6310030e44533bf908f3b74f99123` | `proto-R10.png` | — |
-| N12 | Save the passage | `c4593a48af5144cfa27b8a69b8914446` | `proto-R11.png` | — |
-| N13 | Topics | `19810368870f43b5b87c2ac877517657` | `proto-R12.png` | — |
-| N14 | Topic page | `c9ef053091514b31b5e00a250609504b` | `proto-R13.png` | — |
-| N15 | What I took from it | `a118dc8d9aaa4e4cb730d2967f1527f8` | `proto-R14.png` | — |
-| N16 | Look back | `9ab5eb8e99cf4d708eae9218dfd75e90` | `proto-R15.png` | — |
-| N17 | Your year | `e1ea30b5eaf2467781744ec4370481b2` | `proto-R16.png` | — |
+| N01 | Reading tab — today | `d5a12e1c04b64691a2202bcd5b5e6cec` | `proto-R01.png` | `674922fa0d8b4ec1a13266639c6f1f7a` |
+| N02 | Streak | `933b0916cafe43d191bcdc25a5f09a77` | `proto-R02.png` | `dd47efea9e2140eea31e367fef62fbd3` |
+| N03 | Log reading | `a00469e6c91d49bd9c91fb9196091a0e` | `proto-R03.png` | `7fbc88b9d9fc4aa2ae49097fdc1e3760` |
+| N04 | Reminder set-up | `7e2a8aeb143b4e5185a1016b999ce9bc` | `proto-R04.png` | `a8cac4c4db874e329e1513cd79d2699e` |
+| N05 | Reminder notification | `8b53abe92ebb4baca0a465e03e6d05bd` | `proto-R05.png` | `93ab08e5545244f4a29b3bb417a54552` |
+| N06 | All — books in every form | `a0d00b30a8ee47d590ad5f956a975973` | `proto-R06.png` | `96da1e2d530e4506a0caa8ca99223acf` |
+| N07 | Paper book page | `c4487c5542ec40febdc7c4c57d3679ef` | `proto-R07.png` | `d22fa553f063471399f7863e17e14bb7` |
+| N08 | Paper book — passages and topics | `99d1b876186042ab9ef6e254dbb3e615` | `proto-R07b.png` | `d4df55cab5ce4ae2895525e3c5929d83` |
+| N09 | Add a book | `5cfde8d5f3d44aa58bc199aec9ca8ff5` | `proto-R08.png` | `30e85789692344959cf14e09c3da7510` |
+| N10 | Photograph a page | `fd4fa838d11348188f48d2c87d7b93f3` | `proto-R09.png` | `4e1049818fe7456bb3212d26bcb775d6` |
+| N11 | Choose the lines | `9fd6310030e44533bf908f3b74f99123` | `proto-R10.png` | `7e90fc76ac414c8483dd0569c2a9fb54` |
+| N12 | Save the passage | `c4593a48af5144cfa27b8a69b8914446` | `proto-R11.png` | `db6f5d0202d24ed18dc6712a369771af` |
+| N13 | Topics | `19810368870f43b5b87c2ac877517657` | `proto-R12.png` | `845f398dab614346bd921f996553a600` |
+| N14 | Topic page | `c9ef053091514b31b5e00a250609504b` | `proto-R13.png` | `ab90be319c4e42d2a26e5a9af57d48b9` |
+| N15 | What I took from it | `a118dc8d9aaa4e4cb730d2967f1527f8` | `proto-R14.png` | `9474ebf1b92d4ee5864ba34647c5a909` |
+| N16 | Look back | `9ab5eb8e99cf4d708eae9218dfd75e90` | `proto-R15.png` | `edd3904765e64434801ccc8f341e5fc9` |
+| N17 | Your year | `e1ea30b5eaf2467781744ec4370481b2` | `proto-R16.png` | `000baf17ac234487b3257869d4f998ca` |
 
 ## Audiobookify Mac — current (app screenshots)
 
@@ -85,8 +86,8 @@ SwiftUI prototype inside the real Mac app window (real sidebar style, real `NowP
 
 | Id | Screen | Stitch screen | Capture | Editable design |
 |---|---|---|---|---|
-| MN01 | Today | `0a278e2cb58049e49be80e0f52cdea46` | `proto-M01.png` | — |
-| MN02 | Paper book | `4b085006d65d4405a586c9fc26a5b101` | `proto-M02.png` | — |
-| MN03 | What I took from it | `8866f62bf99f4ff39fd3e609cd6c5e8d` | `proto-M03.png` | — |
-| MN04 | Menu bar panel | `a5ecec97198545578aae69df8c334487` | `proto-M04.png` | — |
-| MN05 | Topic | `90dfc25348a84f98bfdf72704c00a00a` | `proto-M05.png` | — |
+| MN01 | Today | `0a278e2cb58049e49be80e0f52cdea46` | `proto-M01.png` | `f39a71dfe3d84ab9b69aae3335cdc856` |
+| MN02 | Paper book | `4b085006d65d4405a586c9fc26a5b101` | `proto-M02.png` | `d3a576737cd848b4a1853ef899ab65d1` |
+| MN03 | What I took from it | `8866f62bf99f4ff39fd3e609cd6c5e8d` | `proto-M03.png` | `aab449b5414442b6a2de844a55d959cb` |
+| MN04 | Menu bar panel | `a5ecec97198545578aae69df8c334487` | `proto-M04.png` | `472a1ab67d1a46bf9990f280513f2bd5` |
+| MN05 | Topic | `90dfc25348a84f98bfdf72704c00a00a` | `proto-M05.png` | `903f0100b2364143b0a72c50656d3fd2` |

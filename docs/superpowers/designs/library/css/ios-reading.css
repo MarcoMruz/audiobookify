@@ -1,0 +1,207 @@
+/* Reading tracker components (prototype/ReadingPrototype-iOS.swift.txt). One block per SwiftUI view.
+   Values missing from tokens.py are proposed here as --ios-* until they move there. */
+
+/* ui-serif in Chrome is New York at its display size; the file gives the text size SwiftUI's .serif body uses. */
+@font-face{font-family:"New York Text";src:url(file:///System/Library/Fonts/NewYork.ttf)}
+body.page-black{background:var(--ios-black)}
+
+/* ToolbarButton (glass circle or capsule in the navigation bar) */
+.toolbar-btn{position:absolute;z-index:50;height:44px;border-radius:22px;display:flex;align-items:center;justify-content:center;gap:4px;
+  background:var(--backdrop,var(--ios-glass));box-shadow:var(--ios-shadow-glass);color:var(--ios-label);font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);letter-spacing:-.01em}
+.toolbar-btn .flame{color:var(--ios-orange)}
+.toolbar-btn .num{font-weight:var(--weight-semibold);font-variant-numeric:tabular-nums}
+.toolbar-btn.dark{background:var(--ios-glass-dark);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12);color:var(--ios-white)}
+
+/* NavigationTitle (.inline) */
+.inline-title{position:absolute;left:0;right:0;text-align:center;font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px;z-index:50}
+
+/* Sheet (presented over the dimmed app) */
+.sheet{position:absolute;left:0;right:0;top:62px;bottom:0;border-radius:38px 38px 62px 62px;background:var(--ios-white)}
+.sheet.grouped{background:var(--ios-bg-grouped);border-radius:38px 38px 0 0}
+.sheet .grabber{position:absolute;left:183px;top:5px;width:36px;height:5px;border-radius:3px;background:var(--ios-separator)}
+
+/* RoundedCard (secondarySystemBackground, radius 16 continuous) */
+.card{position:absolute;background:var(--ios-bg-grouped);border-radius:20px;overflow:hidden;letter-spacing:0}
+.page-grouped .card{background:var(--ios-white)}
+
+/* CurrentBookRow (TodayView.currentRow) */
+.current-row{position:relative;display:flex;align-items:center;gap:14px;padding:12px 16px;height:90.6px}
+.current-row+.current-row:before{content:"";position:absolute;top:0;left:92px;right:0;height:.5px;background:var(--ios-separator)}
+.current-row .info{flex:1}
+.current-row .t{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.current-row .form{display:flex;align-items:center;gap:6px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);margin-top:2.8px}
+.current-row .progress{height:4px;border-radius:2px;background:var(--ios-progress-track);margin-top:2.2px;overflow:hidden}
+.current-row .progress div{height:4px;border-radius:2px;background:var(--ios-green)}
+.current-row .line{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);margin-top:2.4px;font-variant-numeric:tabular-nums}
+
+/* WeekStrip (TodayView.week) */
+.week-strip{display:flex;gap:8px;padding:12.8px 0}
+.week-strip .day{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:var(--ios-caption-weight);font-size:var(--ios-caption-size);line-height:16px;color:var(--ios-secondary)}
+.week-strip .dot{width:34px;height:34px;border-radius:50%;background:var(--ios-fill-tertiary);display:flex;align-items:center;
+  justify-content:center;color:var(--ios-white)}
+.week-strip .done .dot{background:var(--ios-orange)}
+.week-strip .today .dot{box-shadow:inset 0 0 0 2px var(--ios-orange)}
+.week-strip .today{color:var(--ios-label)}
+
+/* LabeledContent / NavigationLink row (Form, List and TodayView.row) */
+.value-row{position:relative;height:var(--ios-form-row-height);padding:0 16px;display:flex;align-items:center;gap:14px;letter-spacing:-.01em}
+.value-row+.value-row:before{content:"";position:absolute;top:0;left:16px;right:0;height:.5px;background:var(--ios-separator)}
+.value-row.has-icon+.value-row.has-icon:before{left:52px}
+.group .value-row+.value-row:before{right:16px;height:1px;background:var(--ios-separator-inset)}
+.group .value-row{gap:17px}
+.group .value-row .icon{width:24px}
+.group .value-row.has-icon+.value-row.has-icon:before{left:57px}
+.group .value-row.inline{gap:8px}
+.group .value-row.inline .icon{width:auto}
+.group .value-row.inline+.value-row.inline:before{left:39px}
+.group .value-row.inline .chev{margin-left:2.4px}
+.group .value-row .chev{margin-right:1.5px}
+.value-row .icon{width:22px;display:flex;justify-content:center;color:var(--ios-accent)}
+.value-row .text{flex:1}
+.value-row .t{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px}
+.value-row .s{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary)}
+.value-row.placeholder .t{color:var(--ios-chevron)}
+.value-row .v{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);color:var(--ios-secondary);font-variant-numeric:tabular-nums}
+.value-row .chev{display:flex;color:var(--ios-chevron)}
+.value-row.entry .v{color:var(--ios-label)}
+.group .value-row .chev{margin-left:-4px}
+
+/* SectionHeader (Section("…") in a grouped List/Form) */
+.section-header{position:absolute;left:33px;font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px;color:var(--ios-secondary);letter-spacing:-.01em}
+
+/* SegmentedPicker (.pickerStyle(.segmented)) */
+.segmented{position:absolute;left:16px;right:16px;height:32px;border-radius:16px;background:var(--ios-fill-tertiary);display:flex;padding:2px}
+.segmented .seg{flex:1;display:flex;align-items:center;justify-content:center;font-size:var(--ios-footnote-medium-size);font-weight:var(--ios-footnote-medium-weight);border-radius:14px}
+.segmented .seg.on{background:var(--ios-white);font-weight:var(--weight-semibold);box-shadow:0 2px 6px rgba(0,0,0,.08)}
+
+/* BannerHeader (StreakView.header, TopicPage header) */
+.banner{position:absolute;left:0;right:0;top:0;color:var(--ios-white);text-align:center}
+.banner.streak{background:var(--ios-streak)}
+.banner.topic{background:var(--ios-topic)}
+.banner .h1{position:absolute;left:0;right:0;font-size:var(--ios-large-title-size);font-weight:var(--ios-large-title-weight);line-height:41px;letter-spacing:.01em}
+.banner .sub{position:absolute;left:0;right:0;font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;opacity:.85;letter-spacing:0}
+
+/* MonthCalendar (StreakView.month) */
+.month{padding:16px}
+.month .head{display:flex;align-items:center;font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.month .head .title{flex:1}
+.month .blank{grid-column:1/-1;height:13.7px}
+.month .prev{color:var(--ios-accent)}
+.month .next{color:var(--ios-chevron);margin-left:20px}
+.month .grid{display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px;margin-top:9.3px;justify-items:center}
+.month .h{font-weight:var(--ios-caption-weight);font-size:var(--ios-caption-size);line-height:16px;color:var(--ios-secondary)}
+.month .d{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);
+  color:var(--ios-secondary);font-variant-numeric:tabular-nums}
+.month .d.past,.month .d.today,.month .d.spare{color:var(--ios-label)}
+.month .d.read{background:var(--ios-orange);color:var(--ios-white);font-weight:var(--weight-semibold)}
+.month .d.today{box-shadow:inset 0 0 0 2px var(--ios-orange)}
+.month .d.spare{border:2px dashed var(--ios-orange);font-weight:var(--weight-semibold)}
+
+/* BookHeader (paper book: tabular meta, status menu reuses .genre-link) and CountTitle ("Passages 12") */
+.book-header .meta.digits{font-variant-numeric:tabular-nums}
+.count-title{position:absolute;font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px;letter-spacing:-.01em}
+.count-title span{font-weight:var(--weight-regular);color:var(--ios-secondary);margin-left:8px}
+
+/* PassageRow and PassageList (serif passage + source) */
+.passage-list{position:absolute;left:20px;right:20px}
+.passage{padding:12px 0;white-space:normal}
+.passage+.passage{border-top:.5px solid var(--ios-separator)}
+.passage .q{font-family:var(--ios-serif);font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;letter-spacing:-.003em}
+.passage .src{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);margin-top:3px;letter-spacing:0}
+.card .passage{padding:16px}
+.passage-list.loose .src{margin-top:7.6px}
+.group .passage.field{padding:13.7px 16px}
+
+/* TopicChips (.bordered capsules + circle) and BorderedButton */
+.chips{position:absolute;display:flex;gap:8px}
+.chip,.btn-bordered{height:34px;padding:0 12px;border-radius:17px;background:var(--ios-bordered-fill);color:var(--ios-accent);
+  font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);display:flex;align-items:center;letter-spacing:-.01em}
+.chip.add{width:34px;padding:0;justify-content:center}
+.btn-bordered{position:absolute;gap:8px}
+.track-row .btn-bordered{position:static;margin-left:auto}
+.btn-bordered.large{height:50px;border-radius:25px;padding:0 20px}
+
+/* BookSummaryRow (LogReadingSheet) and TrackRow (AddBookSheet) */
+.summary-row,.track-row{position:relative;display:flex;align-items:center;gap:12px;padding:0 16px;letter-spacing:-.01em}
+.summary-row{height:74px}
+.summary-row .t{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.summary-row .s{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;color:var(--ios-secondary)}
+.track-row{height:73px}
+.track-row+.track-row:before{content:"";position:absolute;top:0;left:72px;right:16px;height:.5px;background:var(--ios-separator)}
+.track-row .t{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px}
+.track-row .s{display:flex;align-items:center;gap:9.7px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary)}
+
+/* TookHeader and TookCard (TookView) */
+.took-header{position:absolute;left:20px;right:20px;display:flex;align-items:center;gap:14px}
+.took-header .t{font-size:var(--ios-title2-size);font-weight:var(--ios-title2-weight);line-height:28px;letter-spacing:0}
+.took-header .a{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;letter-spacing:0}
+.text-card{position:absolute;left:20px;right:20px}
+.text-card .h{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.text-card .body{margin-top:8px;padding:16px;border-radius:20px;background:var(--ios-bg-grouped);font-family:var(--ios-serif);
+  font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;letter-spacing:-.003em;white-space:normal}
+
+/* TextField (.vertical, in a rounded box) */
+.text-area{position:absolute;left:24px;right:24px;padding:14px;border-radius:20px;background:var(--ios-bg-grouped);font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);
+  line-height:22px;color:var(--ios-chevron)}
+
+/* Chart (BarMark per month) */
+.bar-chart{position:absolute;display:flex;align-items:flex-end;gap:0}
+.bar-chart .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.bar-chart .bar{width:70%;background:var(--ios-accent)}
+.bar-chart span{font-weight:var(--ios-caption2-weight);font-size:var(--ios-caption2-size);line-height:13px;color:var(--ios-secondary);margin-top:3.6px}
+
+/* CapturePage, ScanCorners, GlassLabel, ShutterButton, SelectionBar (CaptureView) */
+.capture-page{position:absolute;background:var(--ios-paper);padding:24px;box-shadow:0 0 20px rgba(0,0,0,.35);
+  font-family:var(--ios-serif);color:rgba(0,0,0,.85);letter-spacing:0}
+.capture-page .no{font-weight:var(--ios-caption2-weight);font-size:var(--ios-caption2-size);line-height:13px;color:rgba(0,0,0,.5);text-align:right;margin:-1.6px 0 7.6px}
+.capture-page .l.blank{height:14px}
+.capture-page .l{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:18px;padding:0 2px;margin-bottom:6px;position:relative;white-space:nowrap;width:fit-content}
+.capture-page .l:last-child{margin-bottom:0}
+.capture-page .l.sel{background:var(--ios-highlight);box-shadow:0 0 14px rgba(0,0,0,.15)}
+.capture-page .l.first:before,.capture-page .l.last:after{content:"";position:absolute;top:3px;width:12px;height:12px;border-radius:50%;background:var(--ios-accent)}
+.capture-page .l.first:before{left:-6px}
+.capture-page .l.last:after{right:6px}
+.scan-corners{position:absolute}
+.scan-corners i{position:absolute;width:28px;height:28px;border:4px solid var(--ios-white);border-radius:2px}
+.scan-corners i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+.scan-corners i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+.scan-corners i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+.scan-corners i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+.glass-label{position:absolute;height:40px;font-weight:var(--ios-subheadline-weight);padding:0 16px;border-radius:20px;background:var(--ios-glass-dark);color:var(--ios-white);
+  display:flex;align-items:center;justify-content:center;font-size:var(--ios-subheadline-size);line-height:20px;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)}
+.glass-label.title{height:38px;font-weight:var(--weight-semibold)}
+.shutter{position:absolute;width:76px;height:76px;border-radius:50%;background:var(--ios-white);
+  box-shadow:inset 0 0 0 4px var(--ios-white),inset 0 0 0 7px rgba(0,0,0,.2)}
+.selection-bar{position:absolute;left:20px;right:20px;height:49.7px;border-radius:25px;background:var(--ios-glass-dark);
+  display:flex;align-items:center;padding:0 8px 0 16px;color:var(--ios-white);font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight)}
+.selection-bar .next{margin-left:auto;height:36px;padding:0 12px;border-radius:18px;background:var(--ios-accent);font-weight:var(--weight-regular);
+  display:flex;align-items:center}
+
+/* HomeScreen and NotificationBanner (system surfaces the reminder appears on) */
+.home-screen img{position:absolute;left:0;top:0;width:100%;height:100%}
+.notification{position:absolute;left:8px;right:8px;height:77px;border-radius:24px;background:rgba(246,246,250,.62);
+  backdrop-filter:blur(20px);box-shadow:0 4px 20px rgba(0,0,0,.1);padding:11px 16px 0 64px;letter-spacing:-.01em}
+.notification .app{position:absolute;left:14px;top:20px;width:38px;height:38px;border-radius:9px}
+.notification .t{font-size:var(--ios-subheadline-bold-size);font-weight:var(--ios-subheadline-bold-weight);line-height:18px}
+.notification .b{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:18px;white-space:normal;padding-right:20px}
+.notification .when{position:absolute;right:16px;top:12px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);color:var(--ios-secondary)}
+
+/* Tappable words inside copy (ReminderSheet) */
+.tint{color:var(--ios-accent)}
+
+/* NavigationLink row (PaperBookView → TookView) */
+.nav-link{position:absolute;left:20px;right:20px;height:46px;display:flex;align-items:center;gap:12px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);letter-spacing:-.01em}
+.nav-link .chev{margin-left:auto;display:flex;color:var(--ios-chevron)}
+
+/* SheetPrompt */
+.prompt{position:absolute;left:24px;right:24px;text-align:center;white-space:normal}
+.prompt.title{font-size:var(--ios-title2-semibold-size);font-weight:var(--ios-title2-semibold-weight);line-height:28px;letter-spacing:0}
+.prompt.note{font-weight:var(--ios-callout-weight);font-size:var(--ios-callout-size);line-height:21px;color:var(--ios-secondary);letter-spacing:0}
+
+/* BookTile with its form (FrontPage.shelf) and CoverRow (TopicPage) */
+.book-tile .form{display:flex;align-items:center;gap:4px}
+.book-tile .done{font-size:var(--ios-footnote-bold-size);font-weight:var(--ios-footnote-bold-weight);line-height:18px;color:var(--ios-green);margin-top:4.3px;letter-spacing:0}
+.cover-row{position:absolute;display:flex;gap:14px}
+
+/* ScrollEdge over dark content (the bottom bar edge darkens with the covers under it) */
+.edge-dim{position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(rgba(0,0,0,0),rgba(0,0,0,.08) 50%,rgba(0,0,0,.3))}

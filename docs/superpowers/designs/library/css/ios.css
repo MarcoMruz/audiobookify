@@ -1,0 +1,214 @@
+/* iOS 26 components. Each block is one component (data-component name = SwiftUI view or system control).
+   Edit a value here and every screen that uses the component changes. */
+body.ios{background:var(--ios-bg)}
+body.page-grouped{background:var(--ios-bg-grouped)}
+body.page-scrim{background:var(--ios-scrim)}
+
+/* StatusBar */
+.status{position:absolute;top:0;left:0;right:0;height:54px;z-index:50;display:flex;align-items:center;justify-content:space-between;padding:10px 34px 0 52px}
+.status .time{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);letter-spacing:-.02em}
+.status .right{display:flex;gap:6px;align-items:center}
+.status.light{color:var(--ios-white)}
+.status .battery{color:var(--ios-green)}
+
+/* LargeTitle (navigationTitle, .large) */
+.large-title{position:absolute;left:16px;font-size:var(--ios-large-title-size);font-weight:var(--ios-large-title-weight);letter-spacing:.01em;line-height:41px}
+
+/* SearchField (.searchable) */
+.search{position:absolute;left:16px;right:16px;top:169px;height:var(--ios-search-height);border-radius:22px;background:var(--ios-search-fill);
+  display:flex;align-items:center;gap:7px;padding:0 13px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);color:var(--ios-secondary)}
+.search .sf{color:var(--ios-label)}
+.page-grouped .search{background:var(--ios-search-fill-grouped);color:var(--ios-search-text-grouped)}
+
+/* SearchDock (search tab: field + close at the keyboard edge) */
+.search-dock{position:absolute;left:0;right:0;top:462px;bottom:0}
+.search-dock .fade{position:absolute;left:0;right:0;top:0;height:69px;background:linear-gradient(rgba(255,255,255,0),rgba(247,247,247,.7) 30%,rgba(247,247,247,.6))}
+.search-dock .field{position:absolute;left:8px;width:331px;top:21px;height:48px;border-radius:24px;background:var(--ios-white);display:flex;
+  align-items:center;gap:8px;padding:0 14px 0 15px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);box-shadow:var(--ios-shadow-field)}
+.search-dock .field .query{flex:1}
+.search-dock .field .placeholder{color:var(--ios-secondary)}
+.search-dock .close{position:absolute;left:347px;top:21px;width:48px;height:48px;border-radius:50%;background:var(--ios-white);display:flex;
+  align-items:center;justify-content:center;box-shadow:var(--ios-shadow-field)}
+.search-dock .keyboard{position:absolute;left:0;right:0;top:69px;bottom:0;background:var(--ios-white)}
+
+/* ProminentButton (.buttonStyle(.glassProminent) / .borderedProminent) */
+.btn-prominent{position:absolute;background:var(--ios-accent);color:var(--ios-white);border-radius:999px;display:flex;align-items:center;
+  justify-content:center;gap:8px;font-size:var(--ios-title3-semibold-size);font-weight:var(--ios-title3-semibold-weight);height:74px}
+.btn-prominent.form{background:var(--ios-accent-form);font-size:var(--ios-headline-size);height:50.3px;font-weight:var(--ios-headline-weight)}
+.btn-plain{position:absolute;text-align:center;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;color:var(--ios-accent-form)}
+
+/* ShelfHeader */
+.shelf-head{position:absolute;display:flex;align-items:center;gap:6px;font-size:var(--ios-title2-size);font-weight:var(--ios-title2-weight);letter-spacing:-.01em}
+.shelf-head .sf{color:var(--ios-secondary)}
+
+/* ShelfRow of BookTile (140pt) */
+.shelf-row{position:absolute;display:flex;gap:14px;overflow:hidden}
+.book-tile{width:140px;flex:none}
+.book-tile .t{font-size:var(--ios-subheadline-bold-size);font-weight:var(--ios-subheadline-bold-weight);line-height:20px;margin-top:6px;letter-spacing:0}
+.book-tile .a{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);white-space:nowrap;overflow:hidden;margin-top:2px}
+
+/* ShelfBookCard (shelf grid) */
+.shelf-card{position:absolute;width:174px;height:209px;border-radius:var(--ios-radius-card);background:var(--ios-white);box-shadow:var(--ios-shadow-card)}
+.shelf-card .cover{position:absolute;left:10px;top:10px}
+.shelf-card .pct{position:absolute;left:10px;top:174.3px;font-size:var(--ios-footnote-bold-size);font-weight:var(--ios-footnote-bold-weight);line-height:20px;color:var(--ios-green);letter-spacing:0}
+.shelf-card .more{position:absolute;right:23.6px;top:181.6px;line-height:0;color:var(--ios-glyph-tertiary)}
+.shelf-card .badge{position:absolute;left:18px;top:18px;height:20px;padding:0 6px;border-radius:6px;background:var(--ios-white);font-size:var(--ios-caption-bold-size);
+  font-weight:var(--ios-caption-bold-weight);line-height:20px;letter-spacing:.04em}
+
+/* CoverBackdrop header of a shelf */
+.shelf-banner{position:absolute;left:0;top:0;width:402px;height:259px}
+.shelf-banner .h1{position:absolute;left:0;right:0;top:155px;text-align:center;color:var(--ios-white);font-size:var(--ios-large-title-size);font-weight:var(--ios-large-title-weight);line-height:41px;letter-spacing:.01em}
+.shelf-banner .sub{position:absolute;left:0;right:0;top:203.2px;text-align:center;color:rgba(255,255,255,.88);font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;letter-spacing:0}
+
+/* BackButton (glass circle) */
+.back{position:absolute;z-index:50;left:16px;top:62px;width:var(--ios-back-circle);height:var(--ios-back-circle);border-radius:50%;display:flex;
+  align-items:center;justify-content:center;color:var(--ios-label-strong);background:var(--backdrop,rgba(255,251,246,.92));
+  box-shadow:var(--ios-shadow-back)}
+.back .sf{margin-left:-.6px}
+
+/* ScrollEdge (soft fade under floating chrome) */
+.edge-top{position:absolute;left:0;right:0;top:0;height:120px;z-index:40;
+  background:linear-gradient(rgba(var(--edge),.88) 0,rgba(var(--edge),.75) 75px,rgba(var(--edge),0) 120px)}
+.edge-bottom{position:absolute;left:0;right:0;bottom:0;height:120px;background:linear-gradient(transparent,color-mix(in srgb,var(--ios-bg-grouped) 80%,transparent))}
+
+/* BookHeader (book page) */
+.book-backdrop{position:absolute;left:0;right:0;top:0;height:437px}
+.book-header .title{position:absolute;left:20px;font-size:var(--ios-title2-size);font-weight:var(--ios-title2-weight);line-height:27px;letter-spacing:0}
+.book-header .author{position:absolute;left:20px;font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;letter-spacing:0}
+.book-header .meta{position:absolute;left:20px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);letter-spacing:0}
+.genre-link{position:absolute;display:flex;align-items:center;gap:7.4px;color:var(--ios-accent);font-size:var(--ios-footnote-medium-size);font-weight:var(--ios-footnote-medium-weight);line-height:20px;letter-spacing:0}
+
+/* ActionCircle (36pt glass) and PlayCircle (58pt glassProminent) */
+.action-circle{position:absolute;width:var(--ios-action-circle);height:var(--ios-action-circle);border-radius:50%;background:var(--ios-action-fill);display:flex;
+  align-items:center;justify-content:center;color:var(--ios-label);box-shadow:var(--ios-shadow-action)}
+.play-circle{position:absolute;width:var(--ios-play-circle);height:var(--ios-play-circle);border-radius:50%;background:var(--ios-accent);display:flex;
+  align-items:center;justify-content:center;color:var(--ios-white);box-shadow:0 4px 14px color-mix(in srgb,var(--ios-accent) 35%,transparent),inset 0 0 0 1px rgba(255,255,255,.35)}
+
+/* SectionTitle */
+.section-title{position:absolute;font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px;letter-spacing:-.01em}
+.section-title.large{font-size:var(--ios-title3-size);font-weight:var(--ios-title3-weight);line-height:28px;letter-spacing:0}
+
+/* ChapterList */
+.chapter-list{position:absolute;left:20px;right:20px}
+.chapter-row{position:relative;height:44.6px;display:flex;align-items:center;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);letter-spacing:-.01em}
+.chapter-row+.chapter-row{border-top:.33px solid var(--ios-separator)}
+.chapter-row .n{width:20px;margin-right:14px;text-align:right;color:var(--ios-secondary)}
+.chapter-row .d{margin-left:auto;color:var(--ios-secondary);font-weight:var(--ios-callout-weight);font-size:var(--ios-callout-size);letter-spacing:-.02em;display:flex;align-items:center;gap:13.8px}
+.chapter-row .d .sf{color:var(--ios-accent)}
+
+/* TabBar (4 tabs) + search tab */
+.tabbar{position:absolute;left:var(--ios-tabbar-inset);bottom:var(--ios-tabbar-bottom);width:var(--ios-tabbar-width);height:var(--ios-tabbar-height);
+  border-radius:31px;background:var(--ios-glass);box-shadow:var(--ios-shadow-glass);display:flex;align-items:center;padding:0 4px;
+  backdrop-filter:blur(20px);color:var(--glyph,var(--ios-label))}
+.tab{flex:1;height:54px;border-radius:27px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-size:var(--ios-tab-size);font-weight:var(--ios-tab-weight);letter-spacing:0;position:relative}
+.tab.on{color:var(--ios-accent)}
+.tab.on:before{content:"";position:absolute;top:0;bottom:0;left:-10px;right:-10px;border-radius:27px;background:rgba(0,0,0,.07);z-index:-1}
+.tab.on:first-child:before{left:-2px}
+.tab.on:last-child:before{right:-2px}
+.tab-search{position:absolute;right:22px;bottom:var(--ios-tabbar-bottom);width:var(--ios-tabbar-height);height:var(--ios-tabbar-height);border-radius:50%;
+  background:var(--ios-glass);box-shadow:var(--ios-shadow-glass);display:flex;align-items:center;justify-content:center;
+  color:var(--glyph,var(--ios-label))}
+.tabbar.muted,.tabbar.muted+.tab-search{--glyph:var(--ios-glyph-muted)}
+.tabbar.dimmed,.tabbar.dimmed+.tab-search{--glyph:var(--ios-glyph-dimmed)}
+
+/* MiniPlayer (tabViewBottomAccessory) */
+.accessory{position:absolute;left:var(--ios-tabbar-inset);right:var(--ios-tabbar-inset);bottom:var(--ios-accessory-bottom);height:var(--ios-accessory-height);
+  border-radius:24px;background:var(--ios-glass-strong);box-shadow:var(--ios-shadow-accessory);display:flex;
+  align-items:center;padding:0 28.9px 0 16px;backdrop-filter:blur(20px)}
+.accessory .t{font-size:var(--ios-subheadline-bold-size);font-weight:var(--ios-subheadline-bold-weight);line-height:18px}
+.accessory .s{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:16px;letter-spacing:-.02em;margin-top:1.5px;color:var(--ios-secondary)}
+.accessory .control{margin-left:auto;color:var(--ios-accent)}
+
+/* InsetGroup (grouped list section) */
+.group{position:absolute;left:16px;right:16px;background:var(--ios-white);border-radius:var(--ios-radius-group);overflow:hidden;letter-spacing:0}
+
+/* ListRow: title + subtitle + chevron (NavigationLink row) */
+.list-row{position:relative;height:var(--ios-row-height);padding:0 16px}
+.list-row+.list-row:before,.form-row+.form-row:before{content:"";position:absolute;top:0;left:17px;right:16px;height:1px;background:var(--ios-separator-inset)}
+.list-row .title{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px;padding-top:14px}
+.list-row .sub{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;color:var(--ios-secondary)}
+.list-row .chev{position:absolute;right:18px;top:29.7px;display:flex;color:var(--ios-chevron)}
+.empty-row{height:96.7px;padding:14px 16px 0}
+.empty-row .title{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px}
+.empty-row .sub{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;color:var(--ios-secondary);padding-top:2px}
+
+/* FormRow (LabeledContent / Picker / NavigationLink in a Form) */
+.form-row{position:relative;height:var(--ios-form-row-height);padding:0 17px;display:flex;align-items:center}
+.form-row .title{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px}
+.form-row .value{margin-left:auto;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);color:var(--ios-secondary);display:flex;align-items:center;gap:7px}
+.form-row .accessory-glyph{width:13px;display:flex;justify-content:center}
+.form-row .accessory-glyph.kind-link{margin-left:9px;color:var(--ios-chevron)}
+.form-row .accessory-glyph.kind-menu{color:var(--ios-secondary)}
+.form-header{padding:14px 17px 0}
+.form-header .title{font-size:var(--ios-title2-size);font-weight:var(--ios-title2-weight);line-height:28px}
+.form-header .sub{font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;color:var(--ios-secondary);margin-top:2px}
+.form-footer{position:absolute;left:33px;right:30px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:16px;color:var(--ios-secondary);letter-spacing:0}
+.group .divider{position:absolute;right:16px;height:1px;background:var(--ios-separator-inset)}
+
+/* VoiceRow (choice with sample button) */
+.voice-row{position:relative;padding:18px 17px 0}
+.voice-row+.voice-row:before{content:"";position:absolute;top:0;left:17px;right:16px;height:1px;background:var(--ios-separator-inset)}
+.voice-row .t{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.voice-row .s{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;color:var(--ios-secondary);margin-top:2px;padding-right:45px}
+.voice-row .icons{position:absolute;right:17px;top:19.2px;display:flex;gap:9px;align-items:flex-start;color:var(--ios-accent-form)}
+
+/* Alert */
+.alert{position:absolute;left:41.3px;width:318.7px;border-radius:var(--ios-radius-alert);background:var(--ios-alert-bg);
+  box-shadow:var(--ios-shadow-alert)}
+.alert .msg{position:absolute;left:29.7px;width:214px;letter-spacing:0;top:20px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;white-space:normal}
+.alert .ok{position:absolute;left:15.7px;right:15.7px;bottom:15px;height:48px;border-radius:24px;background:var(--ios-alert-button);
+  display:flex;align-items:center;justify-content:center;font-size:var(--ios-body-medium-size);font-weight:var(--ios-body-medium-weight)}
+
+/* Skeleton (loading placeholder) */
+.skeleton{position:absolute;background:linear-gradient(90deg,var(--ios-skeleton),var(--ios-skeleton-highlight) 60%,var(--ios-skeleton));border-radius:4px}
+.skeleton.title{border-radius:5px}
+.skeleton.tile{border-radius:8px}
+
+/* AuthorRow and BookRow (search results) */
+.author-row{position:absolute;left:20px;right:20px;height:66px;display:flex;align-items:center;gap:16px;letter-spacing:0}
+.avatar{width:60px;height:60px;border-radius:50%;flex:none;color:var(--ios-white);font-size:var(--ios-title3-semibold-size);font-weight:var(--ios-title3-semibold-weight);display:flex;align-items:center;
+  justify-content:center;background:linear-gradient(160deg,var(--from),var(--to))}
+.author-row .t,.book-row .t{font-size:var(--ios-headline-size);font-weight:var(--ios-headline-weight);line-height:22px}
+.author-row .s,.book-row .a{font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:20px;color:var(--ios-secondary);margin-top:.5px}
+.book-row{position:absolute;left:20px;right:20px;display:flex;align-items:flex-start;gap:16px;letter-spacing:0}
+.book-row .frame{width:92px;height:92px;border-radius:16px;background:var(--ios-bg-grouped);flex:none;display:flex;align-items:center;justify-content:center}
+.book-row .t{margin-top:5px}
+.book-row .d{font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:18px;color:var(--ios-secondary);margin-top:2px;white-space:normal}
+
+/* PlayerSheet (full-screen player) */
+.player-backdrop{position:absolute;inset:0;background:var(--ios-player-backdrop)}
+.player-sheet{position:absolute;left:0;right:0;top:62px;bottom:0;border-radius:40px 40px 62px 62px;overflow:hidden;color:var(--ios-white);background:
+  var(--ios-player-sheet)}
+.player-sheet .grabber{position:absolute;left:183px;top:5px;width:36px;height:5px;border-radius:3px;background:rgba(60,60,60,.55)}
+.player-button{position:absolute;width:35px;height:35px;border-radius:50%;background:var(--ios-player-control)}
+.player-cover{position:absolute;left:51px;top:106px;box-shadow:0 6px 36px rgba(50,40,35,.16)}
+.player-text{position:absolute;left:25px;color:var(--ios-player-text);white-space:nowrap}
+.player-text.book{top:465px;font-weight:var(--ios-subheadline-weight);font-size:var(--ios-subheadline-size);line-height:18px}
+.player-text.chapter{top:487px;font-size:var(--ios-title2-size);line-height:26px;font-weight:var(--ios-title2-weight);color:var(--ios-white)}
+.player-text.author{top:517px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:20px}
+.scrubber .track{position:absolute;left:24.5px;width:353.5px;top:572px;height:6px;border-radius:3px;background:rgba(255,255,255,.12)}
+.scrubber .fill{position:absolute;left:24.5px;top:572px;height:6px;border-radius:3px;background:var(--ios-white)}
+.scrubber .thumb{position:absolute;top:563.5px;width:38.5px;height:23.5px;border-radius:12px;background:var(--ios-white)}
+.scrubber .time{position:absolute;top:595px;font-weight:var(--ios-footnote-weight);font-size:var(--ios-footnote-size);line-height:16px;color:var(--ios-player-text);font-variant-numeric:tabular-nums}
+.player-play{position:absolute;left:163px;top:632px;width:76px;height:76px;border-radius:50%;background:var(--ios-white)}
+.player-speed{position:absolute;left:25px;top:733.5px;width:41.5px;height:28.5px;border-radius:14.25px;background:var(--ios-player-control);
+  font-size:var(--ios-subheadline-bold-size);font-weight:var(--ios-subheadline-bold-weight);display:flex;align-items:center;justify-content:center}
+
+/* Menu (glass pull-down / context menu) */
+.menu{position:absolute;border-radius:var(--ios-radius-menu);background:var(--ios-menu-glass);box-shadow:var(--ios-shadow-menu);font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);z-index:70}
+.menu .item{position:absolute;left:60px;height:42px;display:flex;align-items:center;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);color:var(--ios-label);white-space:nowrap}
+.menu .label{position:absolute;left:60px;font-weight:var(--ios-body-weight);font-size:var(--ios-body-size);line-height:22px;color:var(--ios-label);white-space:nowrap}
+.menu .label.bold{font-weight:var(--weight-semibold)}
+.menu .sep{position:absolute;left:24px;width:202px;height:1px;background:rgba(120,160,195,.28)}
+.menu.chapters{border-radius:34px;background:rgba(255,252,250,.72);backdrop-filter:blur(9px) saturate(1.8);
+  box-shadow:0 10px 40px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(255,255,255,.7)}
+.menu.tint-book{background:var(--ios-menu-tint-book)}
+.menu.tint-genre{border-radius:36px;background:var(--ios-menu-tint-genre)}
+.dim{position:absolute;inset:0;z-index:60;background:var(--ios-menu-dim)}
+
+/* LiftedTile (the pressed BookTile above a context menu) and the submenu ghost */
+.lifted{position:absolute;width:158px;background:var(--ios-lifted-card);z-index:70}
+.lifted .t{font-size:calc(var(--ios-subheadline-bold-size) * 1.128);font-weight:var(--ios-subheadline-bold-weight);line-height:22.6px;margin-top:6.8px;white-space:normal;text-wrap:balance;padding-right:8px}
+.lifted .a{font-weight:var(--ios-footnote-weight);font-size:calc(var(--ios-footnote-size) * 1.128);line-height:20.3px;color:var(--ios-secondary);margin-top:2.3px;padding-left:3px}
+.menu-ghost{position:absolute;left:81px;width:240px;height:62px;border-radius:30px;background:var(--ios-menu-ghost);box-shadow:0 8px 30px rgba(0,0,0,.10);z-index:70}

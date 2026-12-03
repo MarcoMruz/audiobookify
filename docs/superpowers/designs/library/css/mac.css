@@ -1,0 +1,80 @@
+/* macOS 26 components. Each block is one component (data-component = SwiftUI view or AppKit control). */
+body.mac{background:transparent;letter-spacing:0}
+
+/* Window */
+.win{position:absolute;left:0;top:0;width:1158px;height:712px;border-radius:var(--mac-radius-window);background:var(--mac-window);overflow:hidden}
+.traffic-light{position:absolute;top:19px;width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 .5px rgba(0,0,0,.12)}
+.traffic-light.close{left:19px;background:var(--mac-light-close)}
+.traffic-light.min{left:42px;background:var(--mac-light-min)}
+.traffic-light.zoom{left:65px;background:var(--mac-light-zoom)}
+.toolbar-hairline{position:absolute;left:376px;right:0;top:51px;height:1px;background:var(--mac-hairline)}
+
+/* Sidebar (inset glass panel) */
+.sidebar{position:absolute;left:var(--mac-sidebar-inset);top:var(--mac-sidebar-inset);width:var(--mac-sidebar-width);height:696px;
+  border-radius:var(--mac-radius-sidebar);background:var(--mac-sidebar);overflow:hidden;box-shadow:var(--mac-shadow-sidebar)}
+.sidebar .content{position:absolute;left:-8px;top:-8px;width:1158px;height:712px}
+.sidebar .fade{position:absolute;left:0;right:0;top:0;height:50px;background:linear-gradient(var(--mac-sidebar),color-mix(in srgb,var(--mac-sidebar) 85%,transparent))}
+.scroller .track{position:absolute;left:355px;top:47px;width:11px;height:636px;border-radius:6px;background:var(--mac-scroller-track)}
+.scroller .thumb{position:absolute;left:355px;top:47px;width:11px;height:601px;border-radius:6px;background:var(--mac-scroller-thumb)}
+.sidebar-row .glyph,.chapter-row-mac .glyph{color:var(--mac-caption)}
+.row-selection{position:absolute;border-radius:var(--mac-radius-row)}
+.row-selection.soft{border-radius:0;background:var(--mac-selection-soft)}
+.row-selection.strong{background:var(--mac-selection)}
+.chapter-row-mac.selected{color:var(--mac-white)}
+.chapter-row-mac.selected .tone-mac-caption,.chapter-row-mac.selected .tone-mac-label{color:var(--mac-white)}
+
+/* NowPlayingBar (capsule at the bottom of the detail column) */
+.now-playing{position:absolute;left:457.5px;top:646px;width:620px;height:54.5px;border-radius:28px;background:var(--mac-bar);
+  box-shadow:0 0 0 .5px var(--mac-separator),0 4px 16px rgba(0,0,0,.05)}
+.now-playing-glyphs{color:var(--mac-bar-dim)}
+.now-playing-glyphs.playing{color:var(--mac-secondary)}
+.now-playing-track{position:absolute;left:604px;top:688px;width:370.5px;height:1.5px;background:var(--mac-track)}
+.now-playing-head{position:absolute;left:604px;top:686px;width:1px;height:5px;background:var(--mac-accent)}
+.app-icon{position:absolute;border-radius:5.5px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+
+/* Button (bordered), ProminentButton (borderedProminent), TransportButton */
+.mac-button{position:absolute;height:23.5px;border-radius:var(--mac-radius-control);background:var(--mac-control);display:flex;align-items:center;
+  justify-content:center;font-weight:var(--mac-body-weight);font-size:var(--mac-body-size);color:var(--mac-control-text);white-space:nowrap}
+.mac-button.off{background:var(--mac-control-off);color:var(--mac-control-off-text)}
+.mac-button.capsule{height:28px;border-radius:14px}
+.mac-button.transport{height:25px;border-radius:12.5px;background:var(--mac-transport);color:var(--mac-control-glyph)}
+.mac-prominent{position:absolute;height:28px;border-radius:999px;background:var(--mac-accent);color:var(--mac-white);display:flex;align-items:center;
+  justify-content:center;gap:8px;font-size:var(--mac-body-medium-size);font-weight:var(--mac-body-medium-weight);white-space:nowrap}
+
+/* PopUpButton (Picker, .menu) */
+.mac-popup{position:absolute;height:22.5px;border-radius:var(--mac-radius-control);background:var(--mac-control);display:flex;align-items:center;
+  padding-left:12px;font-weight:var(--mac-body-weight);font-size:var(--mac-body-size);color:var(--mac-control-text);white-space:nowrap}
+.mac-popup .chev{position:absolute;right:9px;top:5.5px;line-height:0;color:var(--mac-popup-glyph)}
+
+/* SegmentedControl */
+.mac-segmented{position:absolute;height:24px;border-radius:var(--mac-radius-control);background:var(--mac-control)}
+.mac-segmented .on{position:absolute;top:0;height:24px;border-radius:var(--mac-radius-control);background:var(--mac-accent)}
+.mac-segmented .seg{position:absolute;top:4.6px;font-weight:var(--mac-body-weight);font-size:var(--mac-body-size);color:var(--mac-control-text)}
+.mac-segmented .seg.selected{color:var(--mac-white)}
+
+/* LinkButton (plain, accent text + symbol) */
+.mac-link{color:var(--mac-link)}
+
+/* ProgressBar and Slider */
+.mac-progress{position:absolute;height:7px;border-radius:4px;background:var(--mac-progress-track);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.07)}
+.mac-progress .fill{height:7px;border-radius:4px;background:var(--mac-accent)}
+.mac-slider .track{position:absolute;height:6px;border-radius:3px;background:var(--mac-track)}
+.mac-slider .fill{position:absolute;height:6px;border-radius:3px 0 0 3px;background:var(--mac-slider-fill)}
+.mac-slider .knob{position:absolute;width:20px;height:14px;border-radius:7px;background:var(--mac-white);
+  box-shadow:0 .5px 2px rgba(0,0,0,.25),0 0 0 .5px rgba(0,0,0,.06)}
+
+/* Divider */
+.mac-divider{position:absolute;height:1px;background:var(--mac-divider)}
+
+/* ChecklistBox (chapter picker) */
+.mac-checklist{position:absolute;height:44px;border-radius:var(--mac-radius-row);background:var(--mac-list-bg);overflow:hidden}
+.mac-checkbox{position:absolute;width:15px;height:15px;border-radius:4px;background:var(--mac-accent);display:flex;align-items:center;
+  justify-content:center;color:var(--mac-white)}
+.mac-checklist .title{position:absolute;left:31px;font-weight:var(--mac-body-weight);font-size:var(--mac-body-size);color:var(--mac-control-glyph)}
+.mac-checklist .detail{position:absolute;right:28px;font-weight:var(--mac-caption-weight);font-size:var(--mac-caption-size);color:var(--mac-secondary)}
+.mac-checklist .sep{position:absolute;left:0;top:28.5px;width:700px;height:1px;background:var(--mac-separator)}
+.mac-checklist .track{position:absolute;left:703px;top:3px;width:11px;height:38px;border-radius:6px;background:var(--mac-scroller-track)}
+.mac-checklist .thumb{position:absolute;left:703px;top:3px;width:11px;height:19px;border-radius:6px;background:var(--mac-scroller-thumb)}
+
+/* DropZone */
+.drop-zone rect{rx:12px;fill:none;stroke:var(--mac-dashed);stroke-width:2;stroke-dasharray:9.5 6.5}

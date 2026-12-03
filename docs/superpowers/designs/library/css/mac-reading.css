@@ -1,0 +1,63 @@
+/* Reading tracker components for macOS (ReadingPrototype-Mac). Each block is one component.
+   Values tokens.py does not have yet are defined here first; they are proposed for tokens.py. */
+
+@font-face{font-family:"NewYorkLocal";src:local("New York"),url("file:///System/Library/Fonts/NewYork.ttf")}
+
+/* Reading text styles (proposed TYPE tokens); margin-top puts y on the ascender like .asc */
+.rt-title2{font-size:var(--mac-title-medium-size);line-height:20.4px;font-weight:var(--mac-title-medium-weight);color:var(--mac-heading);margin-top:-3.23px}
+.rt-serif-body{font-family:var(--mac-serif);font-weight:var(--mac-serif-body-weight);font-size:var(--mac-serif-body-size);line-height:16px;color:var(--mac-label);margin-top:-2.5px;
+  white-space:normal}
+.rt-serif-callout{font-family:var(--mac-serif);font-weight:var(--mac-callout-weight);font-size:var(--mac-callout-size);line-height:15px;color:var(--mac-label);margin-top:-2.3px;
+  white-space:normal}
+.rt-serif-line{font-family:var(--mac-serif);font-weight:var(--mac-serif-body-weight);font-size:var(--mac-serif-body-size);line-height:16px;color:var(--mac-label);margin-top:-2.5px;
+  overflow:hidden;text-overflow:ellipsis}
+
+/* SidebarLabelRow and SidebarBookRow (sidebar rows of the reading sections) */
+.reading-row .sf{color:var(--mac-caption)}
+.reading-row.selected,.reading-row.selected .sf,.reading-row.selected .tone-mac-caption{color:var(--mac-white)}
+.row-selection.inactive{background:var(--mac-selection-inactive)}
+
+/* StreakBadge (flame + day count on the Today row) */
+.reading-row .streak-badge,.reading-row .streak-badge .sf{color:var(--mac-badge)}
+.reading-row.selected .streak-badge,.reading-row.selected .streak-badge .sf{color:var(--mac-badge-selected)}
+.streak-badge .t-mac-caption{font-weight:var(--weight-bold)}
+
+/* HeroSymbol (large light symbol heading a page) */
+.hero-symbol.secondary{color:var(--mac-secondary)}
+.hero-symbol.orange{color:var(--mac-orange)}
+
+/* WeekStreak (day circles) */
+.week-streak{position:absolute}
+.day-circle{position:absolute;top:0;width:28px;height:28px;border-radius:50%;background:var(--mac-control);color:var(--mac-white)}
+.day-circle.done{background:var(--mac-orange)}
+.day-circle.today{box-shadow:inset 0 0 0 2px var(--mac-orange)}
+
+/* GroupBox */
+.mac-groupbox{position:absolute;border-radius:var(--mac-radius-groupbox);background:var(--mac-groupbox)}
+.mac-groupbox .sf{color:var(--mac-caption)}
+
+/* ProgressView tinted green */
+.tint-green .mac-progress .fill{background:var(--mac-green)}
+
+/* Menu (.button style: symbol, label, chevron) */
+.reading-menu{position:absolute;height:24px;border-radius:var(--mac-radius-control);background:var(--mac-control);color:var(--mac-control-text)}
+
+/* TextEditor (bordered, with scroll indicator) */
+.reading-editor{position:absolute;border-radius:var(--mac-radius-editor);background:var(--mac-white);
+  box-shadow:inset 0 0 0 1px var(--mac-editor-border)}
+.reading-editor .indicator{position:absolute;right:11px;top:11px;bottom:11px;width:11px;border-radius:6px;background:var(--mac-list-bg)}
+
+/* MenuBarPanel (popover from the menu bar) */
+.menu-bar-panel{position:absolute;left:10px;top:10px;width:300px;height:232px;background:var(--mac-panel);
+  color:var(--mac-panel-label)}
+.menu-bar-panel .tone-mac-secondary{color:var(--mac-panel-secondary)}
+.menu-bar-panel .mac-divider{background:var(--mac-panel-divider)}
+
+/* TextField */
+.reading-field{position:absolute;height:26px;border-radius:7px;background:var(--mac-white);
+  box-shadow:inset 0 0 0 1px var(--mac-field-border);font-weight:var(--mac-body-weight);font-size:var(--mac-body-size);color:var(--mac-label);padding:4px 0 0 7px}
+.reading-field.focused{box-shadow:0 0 0 2px var(--mac-focus-ring),inset 0 0 0 1.5px var(--mac-focus-ring)}
+.reading-field .selected-text{background:var(--mac-text-selection)}
+
+/* ProminentButton at the regular control size */
+.mac-prominent.regular{height:24px;border-radius:var(--mac-radius-control)}

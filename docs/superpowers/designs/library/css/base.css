@@ -1,0 +1,28 @@
+/* Base: reset, SF Symbol masks, covers, positioning. */
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{overflow:hidden}
+body{font-family:var(--font);color:var(--ios-label);
+  -webkit-font-smoothing:antialiased;position:relative;letter-spacing:-.01em}
+.abs{position:absolute;white-space:nowrap}
+.center{text-align:center}
+.right{text-align:right}
+.sf{display:inline-block;flex:none;background:currentColor;vertical-align:middle;
+  -webkit-mask:var(--mask) center/contain no-repeat;mask:var(--mask) center/contain no-repeat}
+
+/* CoverArt */
+.cover{display:block;object-fit:cover;flex:none;width:var(--size);height:var(--size);border-radius:var(--radius,calc(var(--size) * .05))}
+.cover.shadow{box-shadow:0 calc(var(--size) * .03) calc(var(--size) * .12) var(--cover-shadow)}
+.cover-placeholder{color:var(--ios-white);font-family:var(--font-serif-display);font-weight:var(--weight-bold);display:flex;align-items:center;
+  justify-content:center;text-align:center;line-height:1.15;white-space:normal;
+  font-size:calc(var(--size) * .1);padding:calc(var(--size) * .1);
+  background:linear-gradient(135deg,color-mix(in srgb,var(--tint) 95%,transparent),color-mix(in srgb,var(--tint) 60%,transparent))}
+
+/* Component gallery (L01, L02) */
+.g-head{padding:16px 12px 10px;font-size:var(--ios-title2-size);line-height:28px;font-weight:var(--ios-title2-weight)}
+.g-item{position:relative;overflow:hidden;border-top:1px solid var(--ios-separator-inset)}
+.g-label{position:absolute;left:12px;top:6px;z-index:200;font-size:var(--ios-caption2-size);line-height:14px;font-weight:var(--weight-semibold);
+  color:var(--ios-glyph-dimmed);letter-spacing:0}
+.g-label b{color:var(--ios-label)}
+/* components pinned to the screen bottom (mini player) sit at the cell bottom */
+.g-stage{position:absolute;bottom:0;width:100%;--ios-accessory-bottom:12px}
+.g-stage .back{top:0}
