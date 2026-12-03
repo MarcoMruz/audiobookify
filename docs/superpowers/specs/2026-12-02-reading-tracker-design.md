@@ -1,7 +1,7 @@
 # Reading tracker: every book in one place, a streak, and what I took from it
 
 Status: **proposal, 2026-12-02. Not approved. Nothing is implemented.**
-Asked for by Marco. Screen proposals (iPhone and Mac): `docs/superpowers/designs/2026-12-02-reading-tracker-mockups.html`
+Asked for by Marco. **Screens (source of truth): `docs/superpowers/designs/stitch/README.md`** — Stitch projects for the current iPhone and Mac apps (from code) and the new screens in the same style. Research and reasoning per screen: `docs/superpowers/designs/2026-12-02-reading-tracker-design-v2.md`.
 (also https://claude.ai/artifact/5hfH7d2jhTVrdmYsFV3dkq). Handover: `docs/superpowers/2026-12-02-reading-tracker-handover.md`.
 
 ## How far to trust this document

@@ -1,0 +1,253 @@
+{
+  "shared": {
+    "ios": "iPhone 17 screen, 393x852 pt, iOS 26 with Liquid Glass, light mode. Recreate a native SwiftUI app faithfully, not a web app. System font SF Pro (render with Inter). Tint: default system blue #007AFF. Backgrounds: systemBackground #FFFFFF, systemGroupedBackground #F2F2F7, cards secondarySystemBackground #F2F2F7 or secondarySystemGroupedBackground #FFFFFF with 16pt continuous corners. Liquid Glass: translucent frosted capsules and circles with a soft specular rim and light shadow, floating over the content. Tab bar: one floating glass capsule at the bottom with tabs (SF Symbol above a small label, selected tab tinted blue inside a lighter glass pill), and a separate round glass search button to its right. Navigation bar transparent; large titles left-aligned, bold. Status bar 9:41. SF Symbols line icons. Never add a profile avatar, account, hamburger menu, notification bell, logo or any control not described. UI text in English exactly as quoted. Strict rules: show no navigation title unless one is quoted; never print the screen id or a file name; a book cover is flat square artwork filling its frame, never a photo of a book, a screenshot or a framed card; do not invent tabs, buttons, labels or media controls.",
+    "mac": "macOS 26 app window, 1280x820, light mode, Liquid Glass. Recreate a native SwiftUI NavigationSplitView faithfully: a translucent sidebar (260 pt) with a source list (section headers in small grey, rows with SF Symbol + text, selection as a rounded blue-tinted highlight), traffic lights top-left, a toolbar with the window title, and a detail pane with 28 pt padding on the window background. System font SF Pro (render with Inter). Tint: system blue #007AFF. Standard macOS controls: bordered push buttons, pop-up menus, checkboxes. Never add a profile avatar, account, notification bell, logo or any control not described. UI text in English exactly as quoted. Strict rules: show no navigation title unless one is quoted; never print the screen id or a file name; a book cover is flat square artwork filling its frame, never a photo of a book, a screenshot or a framed card; do not invent tabs, buttons, labels or media controls.",
+    "books": "Example audiobooks (made with the app, covers are generated title tiles in a soft colour when a book has none): \"Soľ nad zlato\" by Pavol Dobšinský (fairy tales, 12 chapters · 2 hours 35 min), \"Alice's Adventures in Wonderland\" by Lewis Carroll (12 chapters · 2 hours 50 min), \"The Adventures of Sherlock Holmes\" by Arthur Conan Doyle, \"Malý princ\" by Antoine de Saint-Exupéry. Paper books for the reading tracker: \"Tiché návyky\" by Jana Kováčová (310 pages, deep green cover), \"Mapa a krajina\" by Marek Horváth (rust red cover), \"Hlboká práca\" by Cal Newport (navy cover)."
+  },
+  "groups": [
+    {
+      "key": "ios-current",
+      "title": "Audiobookify iPhone — current (from code)",
+      "device": "ios",
+      "screens": [
+        {
+          "id": "A01",
+          "name": "Audiobooks — front page",
+          "source": "ShelvesView.swift, MakingPanel, ShelfRow, MiniPlayer",
+          "prompt": "Large title \"Audiobooks\". Under it, a full-width large bordered-prominent blue button with a plus.circle.fill icon: \"Make an audiobook\" (rounded, 50 pt tall). Below, a section headline \"Making now\" and a rounded card (#F2F2F7) holding one row: \"The Adventures of Sherlock Holmes\" in headline weight, a thin blue progress bar at 40%, secondary text \"About 3 minutes left\", and a bordered red \"Stop\" button on the right. Then genre shelves: a bold title2 heading \"Fairy tales\" with a grey chevron.right, then a horizontal row of 140 pt square book covers with soft shadow, each with title (subheadline semibold, 2 lines) and author (footnote, grey) below: \"Soľ nad zlato\", \"Malý princ\", a third cover cut off at the right edge. A second shelf \"Classics\" begins below with \"Alice's Adventures in Wonderland\". Above the tab bar, the iOS 26 tab bar bottom accessory: a glass capsule mini player with \"Chapter 3: A Caucus-Race and a Long Tale\" (subheadline semibold) over \"Alice's Adventures in Wonderland\" (caption, grey), and a pause.fill button at the right. Tab bar tabs: books.vertical \"All\" (selected), clock \"Not finished\", checkmark.circle \"Listened to\", heart \"Favourites\"; round glass magnifyingglass search button to the right."
+        },
+        {
+          "id": "A02",
+          "name": "Shelf page",
+          "source": "ShelfView.swift — BooksPage, ShelfHeader, BookTile",
+          "prompt": "Opened shelf \"Fairy tales\". Top: a header block on a diagonal gradient from a muted teal (top-left) to a deep indigo (bottom-right) that runs up under the status bar; centred white text: \"Fairy tales\" in large title bold and \"4 audiobooks · 9 hours 40 min\" in subheadline at 85% opacity. A round glass back chevron button floats top-left over the gradient. Below on systemGroupedBackground #F2F2F7: a two-column grid of white rounded cards (16 pt corners, 10 pt padding, 16 pt gaps). Each card: a square cover filling the width; under it a row with a green semibold footnote percentage (\"37%\", \"100%\", \"0%\", \"12%\") and a grey ellipsis on the right. The 100% card has a small white rectangular badge \"LISTENED TO\" in black bold caption at the cover's top-left. Tab bar as usual with \"All\" selected."
+        },
+        {
+          "id": "A03",
+          "name": "Not finished tab",
+          "source": "LibraryView.swift — List + BookRow",
+          "prompt": "Large title \"Not finished\". An inset grouped list on #F2F2F7 with one white rounded section. Rows separated by hairlines, each with a disclosure chevron: row 1 \"Alice's Adventures in Wonderland\" (headline) over \"12 chapters · 2 hours 50 min\" (subheadline grey). Row 2 \"Soľ nad zlato\" over \"12 chapters · 2 hours 35 min\" and a footnote grey label with icloud icon \"In iCloud\". Row 3 \"The Adventures of Sherlock Holmes\" over \"12 chapters · 9 hours 30 min\" and a thin blue progress view labelled \"Downloading\" at 60%. Row 4 \"Malý princ\" over \"27 chapters · 1 hour 50 min\". Tab bar with clock \"Not finished\" selected; search button right."
+        },
+        {
+          "id": "A04",
+          "name": "Audiobook page",
+          "source": "BookView.swift — CoverBackdrop, BookActions",
+          "prompt": "Book page for \"Soľ nad zlato\". Background: a vertical gradient from the cover's tint (warm ochre at 85% opacity) at the top fading to white by the middle of the screen. Transparent nav bar with a round glass back chevron top-left and no title. A 250 pt square cover centred with soft shadow. Left-aligned below (20 pt margins): title \"Soľ nad zlato\" (title2 bold), \"Pavol Dobšinský\" (subheadline), \"12 chapters · 2 hours 35 min\" (footnote grey), and a small tinted label with tag icon \"Fairy tales\" (footnote medium, a menu). Then one action row: three 44 pt round Liquid Glass buttons with icons heart, checkmark.circle, square.and.arrow.up, then a fourth round glass ellipsis button; on the far right a larger round blue glass-prominent button with a white play.fill icon (the one primary action). Below: \"Chapters\" headline and a plain list of rows divided by hairlines: a right-aligned grey number, chapter title, and grey duration on the right (\"1  Soľ nad zlato  14 minutes\", \"2  Popolvár  22 minutes\" with a blue speaker.wave.2.fill icon before its duration marking it as playing, \"3  Dlhý, Široký a Bystrozraký  18 minutes\", \"4  O dvanástich mesiačikoch  11 minutes\"). Glass tab bar with the mini player accessory above it."
+        },
+        {
+          "id": "A05",
+          "name": "Full player",
+          "source": "PlayerSheet.swift",
+          "prompt": "A full-height sheet in dark appearance with a grabber at the top. Background: the cover image heavily blurred (radius 60) filling the screen under a 35% black veil, warm ochre tones. Top row: round glass xmark button left, round glass list.bullet button right. A 300 pt square cover centred. Left-aligned titles: \"Soľ nad zlato\" (subheadline, grey), \"Popolvár\" (title2 semibold, white), \"Pavol Dobšinský\" (body, grey). A white slider at 30%, under it \"6:41\" left and \"-15:12\" right in footnote monospaced grey. Controls row centred with 44 pt gaps: gobackward.15 (white), a 76 pt solid white circle with a black pause.fill, goforward.15 (white). Bottom row: a glass capsule chip \"1×\", round glass heart, round glass square.and.arrow.up, spacer, round glass ellipsis."
+        },
+        {
+          "id": "A06",
+          "name": "Search",
+          "source": "SearchView.swift, MainTabs search role",
+          "prompt": "The search tab is active: the tab bar has collapsed into a single glass search field at the bottom with placeholder \"Title or author\" and the keyboard is hidden. Navigation title \"Audiobooks\" (inline). Content on white: a section heading \"Authors\" (title3 bold) with rows: a 44 pt grey circle with initials \"PD\", \"Pavol Dobšinský\" (headline) over \"3 audiobooks · 6 hours 10 min\" (grey); another \"LC\" \"Lewis Carroll\" over \"1 audiobook · 2 hours 50 min\"; a blue link \"See all authors\". Then heading \"Audiobooks\" with rows: a 56 pt cover, title (headline, 2 lines), author (subheadline grey), detail (footnote grey \"12 chapters · 2 hours 35 min\")."
+        },
+        {
+          "id": "A07",
+          "name": "Make the audiobook (confirm)",
+          "source": "ConfirmView.swift — Form",
+          "prompt": "A sheet with an inset grouped Form on #F2F2F7. Section 1: \"Malý princ\" (title2 semibold) over \"Antoine de Saint-Exupéry\" (grey). Section 2 rows: \"What to read\" with grey value \"All 27\" and a chevron; \"This book is in\" with a pop-up value \"Slovak\"; \"Voice\" with value \"Natural\" and a chevron; \"Reading speed\" value \"Normal\"; \"Save as\" value \"One file per chapter\". Section footer in small grey: \"A folder with one file for each chapter.\" Section 3: a full-width large bordered-prominent blue button \"Make the audiobook\" (headline), and under it a plain blue centred \"Choose a different book\"."
+        },
+        {
+          "id": "A08",
+          "name": "Choose a voice",
+          "source": "VoiceSheet.swift",
+          "prompt": "Pushed inside the sheet, inline title \"Choose a voice\" with a back chevron. Inset grouped list with one section of tall rows: row \"Natural\" (headline) with grey lines \"Sounds like a person reading.\" and \"About 40 minutes for this book\", a blue checkmark on the right of the text and a play.circle icon button at the far right; row \"Quick\" with \"Clear and fast to make.\" and \"About 4 minutes for this book\" and a play.circle. Footer grey \"Made on your Mac\"."
+        },
+        {
+          "id": "A09",
+          "name": "First run — getting the voice",
+          "source": "SetupView.swift",
+          "prompt": "Plain white screen, content centred vertically with 24 pt padding: a blue waveform SF Symbol 56 pt, \"Getting the Slovak voice ready\" (title2 semibold, centred), a blue linear progress bar at 38% inset 40 pt from the sides, and grey \"23 MB of 61 MB\". Nothing else: no tab bar, no navigation bar."
+        }
+      ],
+      "chrome": "Tab bar (when present) is exactly: books.vertical \"All\", clock \"Not finished\", checkmark.circle \"Listened to\", heart \"Favourites\", then a separate round glass magnifyingglass button. When something is playing, the tab bar's bottom accessory is a glass capsule above it showing the chapter title (subheadline semibold) over the book title (caption grey) and a single play.fill or pause.fill button on the right — nothing else, no cover, no skip button."
+    },
+    {
+      "key": "ios-new",
+      "title": "Reading tracker iPhone — new (to build)",
+      "device": "ios",
+      "intro": "This is a second app in the same family as Audiobookify and must look like it: same components (large titles, glass tab bar with a separate round search button, the tab bar's bottom-accessory mini bar, CoverBackdrop gradient on a book's page, rows of small round glass buttons with one larger round blue glass-prominent primary on the right, bordered-prominent full-width button for the main action of a list screen, inset grouped forms for entry, ShelfHeader colour gradient for a collection page, 140 pt cover shelves). Tabs: sun.max \"Today\", books.vertical \"Books\", number \"Topics\", chart.bar \"Overview\", plus the round glass search button. The streak colour is system orange #FF9500, used only for the streak. Passages are shown in New York serif (render with Newsreader).",
+      "screens": [
+        {
+          "id": "B01",
+          "name": "Today",
+          "source": "new — ShelvesView + MakingPanel pattern",
+          "prompt": "Large title \"Today\". In the nav bar top-right, a glass capsule with an orange flame.fill and \"12\". Under the title, a full-width large bordered-prominent blue button with book.fill icon: \"Continue reading\". Below it a white-on-#F2F2F7 rounded card (16 pt) for the current book: a 64 pt deep green cover, \"Tiché návyky\" (headline), \"Jana Kováčová\" (subheadline grey), a thin blue progress bar at 46%, \"Page 142 of 310 · about 4 hours left\" (footnote grey). Then a headline \"This week\" and a card with seven day circles labelled M T W T F S S: Mon and Tue filled orange with white checkmarks, Wed with a dashed orange ring (a spare day used), Thu (today) a ring in label colour, Fri–Sun empty grey; under it footnote grey \"Longest 31 · 148 days in all\". Then a plain row card with book.pages icon: \"Look back\" (headline) over \"What do you remember from Mapa a krajina?\" (subheadline grey) and a chevron. Bottom accessory above the tab bar: a glass mini bar \"Tiché návyky\" (subheadline semibold) over \"Page 142\" (caption grey) with a stopwatch button on the right. Tab bar with Today selected."
+        },
+        {
+          "id": "B02",
+          "name": "Streak",
+          "source": "new — ShelfHeader + inset grouped list",
+          "prompt": "Pushed from the flame. A header block on a diagonal gradient from orange #FF9500 to deep red-brown, running under the status bar, centred white text: \"12 days in a row\" (large title bold) and \"Longest 31 · 148 days in all\" (subheadline 85%). Round glass back button top-left. Below on #F2F2F7 an inset grouped list: section with a calendar card \"December 2026\" with small chevrons, a 7-column month grid where read days 1–10 are joined in a continuous orange band, day 9 has a dashed outline (spare day), today 11 has a ring, later days grey. Section: row \"Spare days\" value \"1 of 2\" with footer \"You earn one back for every 7 days read.\"; row \"Next mark\" with a thin orange progress bar and \"14 days\". Section: row \"Fix a past day\" with chevron. Section: toggle row \"Keep a streak\" on (green switch)."
+        },
+        {
+          "id": "B03",
+          "name": "Log reading",
+          "source": "new — ConfirmView Form pattern",
+          "prompt": "A medium-height sheet with grabber, inset grouped Form on #F2F2F7. Nav: \"Cancel\" left, title \"Log reading\", nothing right. Section 1: a row with a 44 pt deep green cover, \"Tiché návyky\" headline, \"Page 142 of 310\" grey. Section 2: a segmented picker \"Timer | Pages or minutes\" with the second selected. Rows: \"Read up to page\" with a right-aligned number field \"156\"; \"Or minutes\" with \"20\"; \"Day\" with value \"Today\" and chevron. Section 3: full-width large bordered-prominent blue button \"Save\"."
+        },
+        {
+          "id": "B04",
+          "name": "Reminder set-up",
+          "source": "new — SetupView centred pattern",
+          "prompt": "Shown once after the first logged reading, as a sheet. Content centred with 24 pt padding: a blue bell.fill SF Symbol 56 pt; a title2 semibold sentence centred over three lines: \"After dinner I read for 5 minutes, around 8:00 PM.\" where \"dinner\" and \"8:00 PM\" are blue tinted tappable tokens with a light blue rounded background; grey callout below: \"At most two messages a day. None once you have read.\" At the bottom: a full-width large bordered-prominent blue button \"Turn on reminders\" and a plain blue \"Not now\" under it."
+        },
+        {
+          "id": "B05",
+          "name": "Lock screen and widgets",
+          "source": "new — WidgetKit + notification",
+          "prompt": "An iOS 26 lock screen over a soft photo wallpaper, a single clean large clock reading \"20:00\" (four digits, drawn once, no overlap) and date \"Thursday 3 December\". Under the clock a small rectangular lock-screen widget: flame.fill \"12\" and \"Not read today\". Lower, a notification in Liquid Glass with a small app icon (an open book on blue) \"Reading\" and \"now\": bold \"After dinner, 5 minutes\" and \"Tiché návyky is waiting on page 142.\" Flashlight and camera glass buttons at the bottom corners."
+        },
+        {
+          "id": "B06",
+          "name": "Books",
+          "source": "new — ShelvesView pattern",
+          "prompt": "Large title \"Books\". A full-width large bordered-prominent blue button with plus.circle.fill \"Add a book\". Then shelves exactly like Audiobookify's front page: bold title2 heading with grey chevron.right, then a horizontal row of 140 pt covers with soft shadow, title (subheadline semibold) and author (footnote grey) under each, plus a green semibold footnote percentage. Shelf \"Reading\": \"Tiché návyky\" 46%, \"Mapa a krajina\" 44% with a tiny headphones glyph after the author (it is also an audiobook), \"Hlboká práca\" 30%. Shelf \"Want to read\": three covers. Shelf \"Finished\" starts at the bottom edge. Glass mini bar accessory and tab bar with Books selected."
+        },
+        {
+          "id": "B07",
+          "name": "A status shelf",
+          "source": "new — BooksPage + ShelfHeader + BookTile",
+          "prompt": "Opened shelf \"Reading\". Header on a diagonal gradient from a soft blue to deep navy, white centred \"Reading\" (large title bold) and \"3 books · 1 audiobook\" (subheadline 85%), round glass back button. Below on #F2F2F7 a two-column grid of white 16 pt cards: square cover, then a row with green semibold \"46%\" and a grey ellipsis. Three cards."
+        },
+        {
+          "id": "B08",
+          "name": "Book page",
+          "source": "new — BookView pattern",
+          "prompt": "Book page for \"Tiché návyky\". Background gradient from deep green at 85% at the top to white by the middle. Round glass back button, no title. A 250 pt cover centred (deep green cloth cover with gold title). Left-aligned: \"Tiché návyky\" (title2 bold), \"Jana Kováčová\" (subheadline), \"Page 142 of 310 · 46%\" (footnote grey), and a small blue label with bookmark icon \"Reading\" (a status menu). Action row: round glass buttons camera (save a passage), number (topics), square.and.arrow.up, ellipsis; on the far right the larger round blue glass-prominent button with white book.fill (continue reading). Then \"Where it is\" headline and hairline rows like the chapter list: headphones icon \"Audiobook\" with grey \"Made in Audiobookify\" and a blue \"Play\" on the right; book icon \"Paper\" with grey \"Study, top shelf\"; ipad icon \"E-book\" with grey \"Link\" and blue \"Open\"; a blue \"Add a form\" row with plus. Then \"Passages\" headline with grey \"7\" and two rows of serif quotes with grey \"p. 48\" and \"p. 112\"."
+        },
+        {
+          "id": "B09",
+          "name": "Add a book",
+          "source": "new — sheet + Form",
+          "prompt": "A large sheet with grabber. Nav: \"Cancel\" left, title \"Add a book\". Top half: live camera view of a book's back cover with a rounded white barcode frame and the caption on a glass capsule \"Point at the barcode on the back\". Below, an inset grouped section with two rows of equal weight: magnifyingglass \"Search by title\" with chevron, square.and.pencil \"Enter it yourself, with a photo of the cover\" with chevron."
+        },
+        {
+          "id": "B10",
+          "name": "Photograph a page",
+          "source": "new — PlayerSheet dark pattern",
+          "prompt": "Full-screen camera in dark appearance showing an open printed book page. Top row: round glass xmark left, a glass capsule centred \"Tiché návyky\" with a small chevron.down. A page-shaped frame with white corner guides over the page; caption on a glass capsule \"Fit the whole page\". Bottom: a 76 pt solid white circle shutter centred (same shape as the player's pause button), on its left a glass capsule \"Type instead\". This is an app screen with its controls drawn over the camera image, not a photograph alone. No system camera-app labels (no PHOTO, PORTRAIT, 1x, zoom dial, time readout)."
+        },
+        {
+          "id": "B11",
+          "name": "Choose the lines",
+          "source": "new",
+          "prompt": "Dark appearance. The photographed page fills the screen (serif printed text, Slovak). Three consecutive lines are highlighted in translucent yellow as if dragged over with a finger, with round blue handles at the start and end. Top: round glass back chevron and a glass capsule hint \"Drag over the lines you want\". Bottom: a glass capsule bar with \"3 lines\" on the left and a blue glass-prominent capsule \"Next\" on the right."
+        },
+        {
+          "id": "B12",
+          "name": "Correct and save",
+          "source": "new — ConfirmView Form pattern",
+          "prompt": "Inset grouped Form on #F2F2F7. Nav: back chevron, inline title \"New passage\", nothing else. Section 1: a 72 pt thumbnail of the photographed page beside a multi-line text field in serif: \"Skutočná zmena nevzniká z veľkých rozhodnutí, ale z drobných krokov, ktoré si takmer nevšimneme.\" Section 2 rows: \"Page\" value \"142\" with small grey caption \"Found on the page\"; \"Book\" value \"Tiché návyky\"; \"My note\" with grey placeholder \"Why it matters to me\"; \"Topics\" with two blue-tinted rounded chips \"Habits\" and \"Psychology\" and a \"+\". Section 3: full-width large bordered-prominent blue button \"Save passage\"."
+        },
+        {
+          "id": "B13",
+          "name": "Topic page",
+          "source": "new — BooksPage + ShelfHeader",
+          "prompt": "Opened topic \"Habits\". Header on a diagonal gradient from sage green to deep teal, white centred \"Habits\" (large title bold) and \"3 books · 18 passages\" (subheadline 85%), round glass back button. Below on #F2F2F7: a horizontal row of three 96 pt covers, then white 16 pt cards each holding a serif passage (2–3 lines) and under it a grey footnote \"Tiché návyky · p. 48\". Tab bar with Topics selected."
+        },
+        {
+          "id": "B14",
+          "name": "What I took from it",
+          "source": "new — BookView + Form",
+          "prompt": "Pushed from the book page. Background gradient from rust red at the top to white. Round glass back button. A row: 64 pt rust red cover, \"Mapa a krajina\" (title2 bold), \"Marek Horváth\" (subheadline). Section heading \"In three sentences\" and a white rounded card with three serif sentences the reader wrote. Heading \"What changed for me\" and a card with one serif paragraph. Heading \"Passages\" with grey \"12\" and two serif quote rows with page numbers. At the bottom a plain bordered button with square.and.arrow.up \"Export as text\"."
+        },
+        {
+          "id": "B15",
+          "name": "Look back",
+          "source": "new — SetupView centred pattern",
+          "prompt": "A sheet with grabber and a round glass xmark at top-left. Content centred: a 140 pt rust red cover with soft shadow, \"What do you remember from Mapa a krajina?\" (title2 semibold, centred, 2 lines), a rounded #F2F2F7 multi-line text field with grey placeholder \"Write what comes to mind\", and a full-width large bordered-prominent blue button \"Show 3 passages\". No score, no counters."
+        },
+        {
+          "id": "B16",
+          "name": "Overview",
+          "source": "new — inset grouped list",
+          "prompt": "Large title \"Overview\". A segmented control \"Week | Year\" with Year selected. Inset grouped sections on #F2F2F7: a card with \"17 books\" (large title bold) and \"finished in 2026\" (grey), under it a 12-bar monthly bar chart in blue with month initials. Section rows: book icon \"Paper\" value \"9\"; ipad icon \"E-book\" value \"3\"; headphones icon \"Audiobook\" value \"5\". Section rows: clock \"Time reading\" value \"212 hours\"; flame.fill (orange) \"Longest streak\" value \"31 days\". Tab bar with Overview selected."
+        }
+      ],
+      "chrome": "Tab bar (when present) is exactly: sun.max \"Today\", books.vertical \"Books\", number \"Topics\", chart.bar \"Overview\", then a separate round glass magnifyingglass button. The bottom accessory, when shown, is a glass capsule above it with the current book's title (subheadline semibold) over \"Page 142\" (caption grey) and a single stopwatch button on the right — nothing else."
+    },
+    {
+      "key": "mac-current",
+      "title": "Audiobookify Mac — current (from code)",
+      "device": "mac",
+      "screens": [
+        {
+          "id": "C01",
+          "name": "Drop a book",
+          "source": "ContentView.swift, LibrarySidebar.swift, DropZoneView.swift, NowPlayingBar.swift",
+          "prompt": "Window title \"Audiobooks\". Sidebar source list: a top row with blue plus.circle.fill \"Make an audiobook\"; section \"Making now\" with one row \"The Adventures of Sherlock Holmes\" and a tiny progress bar with \"About 3 minutes left\"; section \"Favourites\" with \"Malý princ\"; section \"My audiobooks\" with rows \"Alice's Adventures in Wonderland\" and \"Soľ nad zlato\", each with a small disclosure chevron (chapters fold out). Detail pane: a large rounded rectangle (18 pt corners) with a 2 pt grey dashed border filling the pane; centred inside: book.closed symbol 52 pt light grey, \"Drop a book here\" (title2 medium), grey callout \"An ebook, a PDF, or a text file. It will be read aloud and saved so you can listen to it.\", and a large bordered button \"Choose a book…\". Floating at the foot of the detail pane: a quiet regular-material capsule bar showing only the app icon (nothing playing)."
+        },
+        {
+          "id": "C02",
+          "name": "Book ready — choose and make",
+          "source": "BookReadyView.swift",
+          "prompt": "Same sidebar, nothing selected. Detail pane top: \"Malý princ\" (title2 semibold) and \"Antoine de Saint-Exupéry\" (grey). A heading \"What to read\" with small \"All\" and \"None\" link buttons on its right, and below a rounded box (light grey quaternary fill, 8 pt corners) listing chapters with checkboxes, all checked: \"I\", \"II\", \"III\", \"IV\", \"V\"… (scrolls). Under it grey \"27 chapters chosen · roughly 1 hour 50 min of listening\". Then a form column: pop-up \"This book is in: Slovak\" with grey caption \"Change this if it doesn't sound right.\"; pop-up \"Reading speed: Normal\"; \"Voice\" with a link button \"Natural ›\"; pop-up \"Save as: One file per chapter\". Bottom row: a bordered \"Choose a different book\" on the left and a blue default prominent \"Make the audiobook\" on the right. Floating quiet capsule bar at the bottom."
+        },
+        {
+          "id": "C03",
+          "name": "An audiobook",
+          "source": "LibraryDetailView.swift, PlayerControls.swift, ListeningMarks.swift, NowPlayingBar.swift",
+          "prompt": "Sidebar with \"Soľ nad zlato\" selected (rounded blue-tinted highlight). Detail pane centred column: folder symbol 46 pt light grey; \"Soľ nad zlato\" (title2 medium); \"Pavol Dobšinský\" and \"12 chapters · 2 hours 35 min\" (callout grey). Player controls: backward.end.fill, a pause.fill, forward.end.fill as borderless buttons, with a thin progress line. A row of three bordered buttons: \"Send to my phone\", \"Add to Apple Books\", \"Show me where it is\". A row of two toggles with icons: heart \"Add to favourites\", checkmark.circle \"Mark as listened to\". Footnote grey \"A folder with one file for each chapter.\" Floating at the bottom: a regular-material capsule now-playing bar: gobackward.15, pause.fill, goforward.15 on the left; in the middle a small cover with \"Soľ nad zlato · Popolvár\" over a blue progress line with \"6:41\" and \"-15:12\"; on the right list.bullet, a speaker icon with a 160 pt volume slider, and an ellipsis."
+        },
+        {
+          "id": "C04",
+          "name": "A chapter",
+          "source": "ChapterDetailView.swift",
+          "prompt": "Sidebar with \"Soľ nad zlato\" expanded showing chapter rows under it, \"Popolvár\" selected. Detail: top-left link button with chevron.left \"Whole audiobook\". Centred: waveform symbol 46 pt light grey, \"Popolvár\" (title2 medium), \"Chapter 2 of 12\" and \"From “Soľ nad zlato”.\" (callout grey), a bordered prominent \"Play this chapter\" with play.fill, a row of bordered buttons \"Send to my phone\" and \"Show me where it is\", and a checkbox \"Mark this chapter as listened to\". Floating now-playing capsule bar at the bottom."
+        },
+        {
+          "id": "C05",
+          "name": "Choose a voice",
+          "source": "VoiceSheet.swift (Mac)",
+          "prompt": "A sheet over the window titled \"Choose a voice\". Two stacked cards with rounded borders: the chosen one has a 2 pt blue border and a filled blue radio (largecircle.fill.circle): \"Natural\" (headline), \"Sounds like a person reading.\" (grey), \"About 40 minutes for this book\" and a small \"Listen\" button with play.circle; the other has a 1 pt grey border and an empty circle: \"Quick\", \"Clear and fast to make.\", \"About 4 minutes for this book\", \"Listen\". A \"Done\" default button bottom-right."
+        },
+        {
+          "id": "C06",
+          "name": "First run — getting the voice",
+          "source": "SettingUpView.swift",
+          "prompt": "Window with an empty sidebar. Detail centred: \"Getting the Slovak voice ready\" (title3 medium), a determinate blue progress bar 320 pt wide at 38%, and grey \"23 MB of 61 MB\"."
+        }
+      ],
+      "chrome": ""
+    },
+    {
+      "key": "mac-new",
+      "title": "Reading tracker Mac — new (to build)",
+      "device": "mac",
+      "intro": "A second Mac app in the same family as Audiobookify and built like it: NavigationSplitView with a source-list sidebar and a centred detail column, standard bordered buttons, and the floating regular-material capsule bar at the foot of the detail pane (here it carries the current book and a quick log instead of audio). The streak colour is system orange #FF9500, used only for the streak. Passages in New York serif (render with Newsreader).",
+      "screens": [
+        {
+          "id": "D01",
+          "name": "Library — a book",
+          "source": "new — LibrarySidebar + LibraryDetailView pattern",
+          "prompt": "Window title \"Books\". Sidebar: top row sun.max \"Today\" with an orange flame and \"12\" on its right; row blue plus.circle.fill \"Add a book\"; section \"Reading\" with rows (small cover + title) \"Tiché návyky\" (selected), \"Mapa a krajina\", \"Hlboká práca\"; section \"Want to read\" with a count \"14\" collapsed; section \"Finished\" \"41\"; section \"Set aside\" \"2\"; section \"Topics\" with number-icon rows \"Habits\", \"Psychology\", \"Work\". Toolbar search field \"Books and passages\". Detail centred column: a 180 pt deep green cover with soft shadow; \"Tiché návyky\" (title2 medium); \"Jana Kováčová\" and \"Page 142 of 310 · 46%\" (callout grey); a thin blue progress line; a bordered prominent \"Continue reading\" with book.fill. A grouped box \"Where it is\" with rows: headphones \"Audiobook · Made in Audiobookify\" with a \"Play\" button; book \"Paper · Study, top shelf\"; ipad \"E-book · File\" with a \"Make an audiobook\" button. Row of bordered buttons \"Save a passage\" and \"What I took from it\". Floating capsule bar at the bottom: small cover, \"Tiché návyky · page 142\", a stopwatch button and a compact field \"Read up to page [ ]\" with \"Log\"."
+        },
+        {
+          "id": "D02",
+          "name": "What I took from it — writing",
+          "source": "new",
+          "prompt": "Same sidebar, \"Mapa a krajina\" selected. Detail split into two columns. Left (wider): \"Mapa a krajina\" title2 medium, then an editable text area with heading \"In three sentences\" and three serif sentences, and heading \"What changed for me\" with a serif paragraph, a blinking cursor. Right: a list headed \"Passages · 12\" of serif quote cards with grey page numbers and a drag handle; one card is mid-drag toward the left column with a green plus badge. Toolbar: bordered \"Add from a photo\" button with camera icon and \"Export as text\"."
+        },
+        {
+          "id": "D03",
+          "name": "Menu bar",
+          "source": "new — MenuBarExtra",
+          "prompt": "Top of a macOS desktop: the menu bar with system items and, among the status items, an orange flame.fill with \"12\" highlighted. Below it a MenuBarExtra window panel (Liquid Glass, 300 pt): \"12 days in a row\" (headline) with orange flame and grey \"Not read today\"; a row with a 40 pt deep green cover, \"Tiché návyky\", \"Page 142\"; a compact form: \"Read up to page\" field and \"or minutes\" field; a blue prominent \"Log\" button; a divider; \"Open Books\" menu row."
+        },
+        {
+          "id": "D04",
+          "name": "Today",
+          "source": "new — detail column pattern",
+          "prompt": "Sidebar with \"Today\" selected. Detail centred column: \"Today\" (large title); a white rounded card with seven day circles M T W T F S S (Mon, Tue filled orange with checkmarks, Wed dashed orange ring as a spare day, Thu today ring, rest grey) and grey \"12 days in a row · longest 31 · 148 days in all\"; the current book card: 64 pt deep green cover, \"Tiché návyky\", \"Page 142 of 310 · about 4 hours left\", progress line, bordered prominent \"Continue reading\"; a card \"Look back\" with \"What do you remember from Mapa a krajina?\" and a \"Start\" button. Floating capsule bar at the bottom as in D01."
+        }
+      ],
+      "chrome": ""
+    }
+  ]
+}
