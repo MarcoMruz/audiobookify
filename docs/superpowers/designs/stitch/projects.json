@@ -1,166 +1,256 @@
 {
-  "ios-current": {
-    "project": "6946792323975891044",
-    "designSystem": "assets/6742719442331784088",
-    "screens": {
-      "A04": {
-        "screen": "623b431501c3406790c6666ee4566c07",
-        "file": "ios-current/A04-audiobook-page.png"
-      },
-      "A06": {
-        "screen": "21311ddb6d81409a8c4650855226674e",
-        "file": "ios-current/A06-search.png"
-      },
-      "A07": {
-        "screen": "7a40acccb2684430bed1a207a0b48281",
-        "file": "ios-current/A07-make-the-audiobook-confirm.png"
-      },
-      "A02": {
-        "screen": "310934aa7f694e0cb2b61cd95541454c",
-        "file": "ios-current/A02-shelf-page.png"
-      },
-      "A03": {
-        "screen": "9f57a59c5e0545f297c1f705521ac2d4",
-        "file": "ios-current/A03-not-finished-tab.png"
-      },
-      "A01": {
-        "screen": "b8fe91a063b64d24adf856f2a96cd58c",
-        "file": "ios-current/A01-audiobooks-front-page.png"
-      },
-      "A05": {
-        "screen": "cd9b0980bd0d42ad873b111b31d26094",
-        "file": "ios-current/A05-full-player.png"
-      },
-      "A08": {
-        "screen": "6b86a8b63427464f9fad454ebc014754",
-        "file": "ios-current/A08-choose-a-voice.png"
-      },
-      "A09": {
-        "screen": "0e8666134c13436a9a67503a206239a2",
-        "file": "ios-current/A09-first-run-getting-the-voice.png"
-      }
-    }
-  },
-  "ios-new": {
-    "project": "7964971721412974736",
-    "designSystem": "assets/1582486145589324134",
-    "screens": {
-      "B01": {
-        "screen": "7ce45fdc35304eb486a88125921275dc",
-        "file": "ios-new/B01-today.png"
-      },
-      "B04": {
-        "screen": "860745a86c754cc1918b6997daefce82",
-        "file": "ios-new/B04-reminder-set-up.png"
-      },
-      "B03": {
-        "screen": "104ee3bfabe94cb6a8f6e4b941e25c02",
-        "file": "ios-new/B03-log-reading.png"
-      },
-      "B02": {
-        "screen": "05a6314e1c3b47708ce2f8607e8529b6",
-        "file": "ios-new/B02-streak.png"
-      },
-      "B06": {
-        "screen": "82de0ece23ee49ca90f9e3ed0395b24d",
-        "file": "ios-new/B06-books.png"
-      },
-      "B07": {
-        "screen": "19b0147f77d9454f83ac0ae8176fcaba",
-        "file": "ios-new/B07-a-status-shelf.png"
-      },
-      "B08": {
-        "screen": "113440bc8d5c45729b6549c8ed4bca23",
-        "file": "ios-new/B08-book-page.png"
-      },
-      "B09": {
-        "screen": "b205e08bc8124cb2adef09a01a9766b8",
-        "file": "ios-new/B09-add-a-book.png"
-      },
-      "B11": {
-        "screen": "ff2b27db7fae42a3bfc759e573f627f8",
-        "file": "ios-new/B11-choose-the-lines.png"
-      },
-      "B12": {
-        "screen": "7db2edc4b4b446d1b02a3109dea88055",
-        "file": "ios-new/B12-correct-and-save.png"
-      },
-      "B13": {
-        "screen": "5a2e8708a7654282b9babda792cf3d67",
-        "file": "ios-new/B13-topic-page.png"
-      },
-      "B14": {
-        "screen": "8d9bc49c5b244a7180234931b42e43cf",
-        "file": "ios-new/B14-what-i-took-from-it.png"
-      },
-      "B15": {
-        "screen": "26f4d8407f744bd286b4bf5f538b8d7b",
-        "file": "ios-new/B15-look-back.png"
-      },
-      "B16": {
-        "screen": "e2ad2951ece84dee9433e88b92fe76f7",
-        "file": "ios-new/B16-overview.png"
-      },
-      "B10": {
-        "screen": "9e97b8cc8e854e66b28c6578cd178204",
-        "file": "ios-new/B10-photograph-a-page.png"
-      },
-      "B05": {
-        "screen": "1334db8edf8f4d61a67d9298462e5be4",
-        "file": "ios-new/B05-lock-screen-and-widgets.png"
-      }
-    }
-  },
-  "mac-current": {
-    "project": "17470379180049780529",
-    "designSystem": "assets/11696927663221831295",
-    "screens": {
-      "C01": {
-        "screen": "987896ecbec945b891f2242cef168c92",
-        "file": "mac-current/C01-drop-a-book.png"
-      },
-      "C02": {
-        "screen": "43ab9e2767774331bb3ffee23389e0b3",
-        "file": "mac-current/C02-book-ready-choose-and-make.png"
-      },
-      "C03": {
-        "screen": "321561f28955420fb0419565db77c7b3",
-        "file": "mac-current/C03-an-audiobook.png"
-      },
-      "C04": {
-        "screen": "d8202af9a68a496eafd4551d311bb121",
-        "file": "mac-current/C04-a-chapter.png"
-      },
-      "C05": {
-        "screen": "65df2aadd8fe46d89c7b4cca59b55e44",
-        "file": "mac-current/C05-choose-a-voice.png"
-      },
-      "C06": {
-        "screen": "ca0ea00e39e24bc3b4f836a1b702ae4b",
-        "file": "mac-current/C06-first-run-getting-the-voice.png"
-      }
-    }
-  },
-  "mac-new": {
-    "project": "4043126942136142307",
-    "designSystem": "assets/8685189074912980600",
-    "screens": {
-      "D03": {
-        "screen": "fd13bb706ebd4c22b003cf3a73251108",
-        "file": "mac-new/D03-menu-bar.png"
-      },
-      "D01": {
-        "screen": "c864548a5f69441796932fd792f9a7c3",
-        "file": "mac-new/D01-library-a-book.png"
-      },
-      "D02": {
-        "screen": "6f717e6358ef4c68a38da5c75b085a30",
-        "file": "mac-new/D02-what-i-took-from-it-writing.png"
-      },
-      "D04": {
-        "screen": "a78942cf72084537a139440282257319",
-        "file": "mac-new/D04-today.png"
-      }
-    }
+ "ios-current": {
+  "project": "6110453214360779561",
+  "title": "Audiobookify iPhone — current (simulator screenshots)",
+  "screens": {
+   "C01": {
+    "name": "All — front page",
+    "file": "01-all.png",
+    "screen": "projects/6110453214360779561/screens/35d79d468d244cf0a878b640f76ea6fa"
+   },
+   "C02": {
+    "name": "Shelf",
+    "file": "02-shelf.png",
+    "screen": "projects/6110453214360779561/screens/b0db8a5187aa4771bc03e94c3ec145d0"
+   },
+   "C03": {
+    "name": "Book page",
+    "file": "03-book.png",
+    "screen": "projects/6110453214360779561/screens/85f62a7472374933a5c8b6d9000aa916"
+   },
+   "C04": {
+    "name": "Book page — playing",
+    "file": "04-book-playing.png",
+    "screen": "projects/6110453214360779561/screens/9cf65f8ec11f41aeb0740e637ff40290"
+   },
+   "C05": {
+    "name": "Book page — chapters",
+    "file": "05-book-scrolled.png",
+    "screen": "projects/6110453214360779561/screens/9bc60353d56147a6ac1db4f52967a612"
+   },
+   "C06": {
+    "name": "Player",
+    "file": "06-player.png",
+    "screen": "projects/6110453214360779561/screens/aa6f623953434a4cab642aa14082db9c"
+   },
+   "C07": {
+    "name": "Player — chapters menu",
+    "file": "06b-player-chapters.png",
+    "screen": "projects/6110453214360779561/screens/6a627ad3af774c5eb92001529865ad06"
+   },
+   "C08": {
+    "name": "All — while playing",
+    "file": "07-all-playing.png",
+    "screen": "projects/6110453214360779561/screens/556312e1368349c3a52d6433da3d7893"
+   },
+   "C09": {
+    "name": "Not finished tab",
+    "file": "08-tab-not-finished.png",
+    "screen": "projects/6110453214360779561/screens/0306f61881e3440ba24b704c2acf3255"
+   },
+   "C10": {
+    "name": "Listened to tab",
+    "file": "08-tab-listened-to.png",
+    "screen": "projects/6110453214360779561/screens/cd234c9228404a12b486d744a88eb309"
+   },
+   "C11": {
+    "name": "Favourites tab",
+    "file": "08-tab-favourites.png",
+    "screen": "projects/6110453214360779561/screens/4046128c9acb41e2ba72f1f82d76aed8"
+   },
+   "C12": {
+    "name": "Book context menu",
+    "file": "09-book-menu.png",
+    "screen": "projects/6110453214360779561/screens/cd1bbdaf9545459b9f8e07fe9354e435"
+   },
+   "C13": {
+    "name": "Genre menu",
+    "file": "09b-genre-menu.png",
+    "screen": "projects/6110453214360779561/screens/60e1efb5b46c4d34a00cd3cf567b2fcf"
+   },
+   "C14": {
+    "name": "Search",
+    "file": "10-search-empty.png",
+    "screen": "projects/6110453214360779561/screens/8783dcf0d9864f939f97b0e21a78202a"
+   },
+   "C15": {
+    "name": "Search results",
+    "file": "11-search-results.png",
+    "screen": "projects/6110453214360779561/screens/91ecf40d60e74d909c9ac3a0c9975387"
+   },
+   "C16": {
+    "name": "Make — confirm",
+    "file": "12-confirm.png",
+    "screen": "projects/6110453214360779561/screens/d33e1b45667441779c990796444eaadb"
+   },
+   "C17": {
+    "name": "Make — choose a voice",
+    "file": "14-voices.png",
+    "screen": "projects/6110453214360779561/screens/ed515a10403f4d9a958ef6c6bd775af1"
+   },
+   "C18": {
+    "name": "Setup",
+    "file": "00-setup.png",
+    "screen": "projects/6110453214360779561/screens/02b05f93b7ea488b8ee548ef235d0670"
+   },
+   "C19": {
+    "name": "Loading",
+    "file": "16-loading.png",
+    "screen": "projects/6110453214360779561/screens/2e921eebdfa34b2fb14411dd5e40f87b"
+   }
   }
+ },
+ "ios-new": {
+  "project": "669905091017754282",
+  "title": "Audiobookify iPhone — reading tracker (SwiftUI prototype)",
+  "screens": {
+   "N01": {
+    "name": "Reading tab — today",
+    "file": "proto-R01.png",
+    "screen": "projects/669905091017754282/screens/d5a12e1c04b64691a2202bcd5b5e6cec"
+   },
+   "N02": {
+    "name": "Streak",
+    "file": "proto-R02.png",
+    "screen": "projects/669905091017754282/screens/933b0916cafe43d191bcdc25a5f09a77"
+   },
+   "N03": {
+    "name": "Log reading",
+    "file": "proto-R03.png",
+    "screen": "projects/669905091017754282/screens/a00469e6c91d49bd9c91fb9196091a0e"
+   },
+   "N04": {
+    "name": "Reminder set-up",
+    "file": "proto-R04.png",
+    "screen": "projects/669905091017754282/screens/7e2a8aeb143b4e5185a1016b999ce9bc"
+   },
+   "N05": {
+    "name": "Reminder notification",
+    "file": "proto-R05.png",
+    "screen": "projects/669905091017754282/screens/8b53abe92ebb4baca0a465e03e6d05bd"
+   },
+   "N06": {
+    "name": "All — books in every form",
+    "file": "proto-R06.png",
+    "screen": "projects/669905091017754282/screens/a0d00b30a8ee47d590ad5f956a975973"
+   },
+   "N07": {
+    "name": "Paper book page",
+    "file": "proto-R07.png",
+    "screen": "projects/669905091017754282/screens/c4487c5542ec40febdc7c4c57d3679ef"
+   },
+   "N08": {
+    "name": "Paper book — passages and topics",
+    "file": "proto-R07b.png",
+    "screen": "projects/669905091017754282/screens/99d1b876186042ab9ef6e254dbb3e615"
+   },
+   "N09": {
+    "name": "Add a book",
+    "file": "proto-R08.png",
+    "screen": "projects/669905091017754282/screens/5cfde8d5f3d44aa58bc199aec9ca8ff5"
+   },
+   "N10": {
+    "name": "Photograph a page",
+    "file": "proto-R09.png",
+    "screen": "projects/669905091017754282/screens/fd4fa838d11348188f48d2c87d7b93f3"
+   },
+   "N11": {
+    "name": "Choose the lines",
+    "file": "proto-R10.png",
+    "screen": "projects/669905091017754282/screens/9fd6310030e44533bf908f3b74f99123"
+   },
+   "N12": {
+    "name": "Save the passage",
+    "file": "proto-R11.png",
+    "screen": "projects/669905091017754282/screens/c4593a48af5144cfa27b8a69b8914446"
+   },
+   "N13": {
+    "name": "Topics",
+    "file": "proto-R12.png",
+    "screen": "projects/669905091017754282/screens/19810368870f43b5b87c2ac877517657"
+   },
+   "N14": {
+    "name": "Topic page",
+    "file": "proto-R13.png",
+    "screen": "projects/669905091017754282/screens/c9ef053091514b31b5e00a250609504b"
+   },
+   "N15": {
+    "name": "What I took from it",
+    "file": "proto-R14.png",
+    "screen": "projects/669905091017754282/screens/a118dc8d9aaa4e4cb730d2967f1527f8"
+   },
+   "N16": {
+    "name": "Look back",
+    "file": "proto-R15.png",
+    "screen": "projects/669905091017754282/screens/9ab5eb8e99cf4d708eae9218dfd75e90"
+   },
+   "N17": {
+    "name": "Your year",
+    "file": "proto-R16.png",
+    "screen": "projects/669905091017754282/screens/e1ea30b5eaf2467781744ec4370481b2"
+   }
+  }
+ },
+ "mac-current": {
+  "project": "15877329651509232843",
+  "title": "Audiobookify Mac — current (app screenshots)",
+  "screens": {
+   "MC01": {
+    "name": "Library and drop zone",
+    "file": "m01-drop.png",
+    "screen": "projects/15877329651509232843/screens/d435b65f842e47489b9c193e49075fb3"
+   },
+   "MC02": {
+    "name": "Audiobook page",
+    "file": "m02-book.png",
+    "screen": "projects/15877329651509232843/screens/f26265a16a8747e8b1c5b30efbef050e"
+   },
+   "MC03": {
+    "name": "Chapter page",
+    "file": "m03-chapter.png",
+    "screen": "projects/15877329651509232843/screens/3c9a697eb433402fa094c4333a0e7a89"
+   },
+   "MC04": {
+    "name": "Playing",
+    "file": "m04-playing.png",
+    "screen": "projects/15877329651509232843/screens/90dec75e72f6469da1b4a89a0d43df2f"
+   },
+   "MC05": {
+    "name": "Book ready to make",
+    "file": "m05-book-ready.png",
+    "screen": "projects/15877329651509232843/screens/099068ce020841179a3f9ec8939e9bd1"
+   }
+  }
+ },
+ "mac-new": {
+  "project": "11864097484225129962",
+  "title": "Audiobookify Mac — reading tracker (SwiftUI prototype)",
+  "screens": {
+   "MN01": {
+    "name": "Today",
+    "file": "proto-M01.png",
+    "screen": "projects/11864097484225129962/screens/0a278e2cb58049e49be80e0f52cdea46"
+   },
+   "MN02": {
+    "name": "Paper book",
+    "file": "proto-M02.png",
+    "screen": "projects/11864097484225129962/screens/4b085006d65d4405a586c9fc26a5b101"
+   },
+   "MN03": {
+    "name": "What I took from it",
+    "file": "proto-M03.png",
+    "screen": "projects/11864097484225129962/screens/8866f62bf99f4ff39fd3e609cd6c5e8d"
+   },
+   "MN04": {
+    "name": "Menu bar panel",
+    "file": "proto-M04.png",
+    "screen": "projects/11864097484225129962/screens/a5ecec97198545578aae69df8c334487"
+   },
+   "MN05": {
+    "name": "Topic",
+    "file": "proto-M05.png",
+    "screen": "projects/11864097484225129962/screens/90dfc25348a84f98bfdf72704c00a00a"
+   }
+  }
+ }
 }

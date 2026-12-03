@@ -259,13 +259,13 @@ book's own text.
 
 ## Decisions for Marco
 
-1. **Inside Audiobookify, or a second app beside it?** Audiobookify is built for one
-   non-technical reader, with four choices and no settings window. This feature set is
-   for a different reader and brings many controls. *Recommended:* a second iPhone app
-   in the same workspace, built on the kit, that reads the same library and listening
-   marks (same team, shared iCloud folder). Audiobookify stays as simple as it is;
-   the audiobooks still appear in both. The alternative — one more tab in Audiobookify,
-   hidden until switched on — is less work and breaks the "no settings" rule.
+1. ~~Inside Audiobookify, or a second app beside it?~~ **Decided 2026-12-03: inside
+   Audiobookify.** iPhone: a "Reading" tab. The tab bar holds four tabs plus the round
+   search button; a fifth tab pushes the bar into "More" and hides search (seen in the
+   simulator), so "Listened to" leaves the bar and becomes a "Finished" shelf on All.
+   Paper books and e-books sit on the All shelves next to the audiobooks. Mac: a
+   "Reading" section in the sidebar and a menu bar panel. Screens:
+   `docs/superpowers/designs/stitch/README.md`. To confirm: dropping the "Listened to" tab.
 2. **"Rešerš / TL;DR": about my notes, or about the book?** This spec assumes a summary
    built from my own passages. A briefing *about* a book before reading it (what it
    argues, whether it is worth the time) is a different feature and needs a model with
@@ -274,8 +274,7 @@ book's own text.
    as an opt-in "fix this text" or "draft it" step would improve Slovak recognition and
    drafts, at the cost of sending the page or the notes out.
 4. ~~iPhone only at first?~~ **Decided: the Mac app is in scope, same repository.**
-   Decision 1 applies to it equally: a new window in the Mac Audiobookify, or an app
-   beside it.
+   Decision 1 applies to it equally: inside the Mac Audiobookify.
 
 ## Sources
 

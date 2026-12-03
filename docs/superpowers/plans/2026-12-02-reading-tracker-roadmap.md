@@ -10,10 +10,9 @@ with its own results note.
 
 ## Assumed until Marco says otherwise
 
-The three open decisions of the spec are taken at their recommended answer. Stage 0's
-first three pull requests do not depend on them; everything after 0.4 does.
+Decision 1 is taken (2026-12-03); the other two are taken at their recommended answer.
 
-1. Two new apps beside Audiobookify (iPhone and Mac), same repository and workspace.
+1. **Decided:** inside Audiobookify (iPhone "Reading" tab, Mac sidebar section). No new apps.
 2. Summaries come from my own passages, not from the book.
 3. Nothing leaves the device, except looking a book up when adding it.
 
@@ -27,9 +26,10 @@ first three pull requests do not depend on them; everything after 0.4 does.
   only. It does not link the voice or the audio code, so its tests build in seconds and
   the Audiobookify apps are untouched by it. The apps join it to the audiobook library
   through a small adapter.
-- **Every pull request leaves `main` shippable.** The new apps are separate targets, so
-  unfinished stages can merge without touching Audiobookify. No switches needed.
-- **Each stage is a release** and is useful alone. Tag `reader-0.N`; installed the way
+- **Every pull request leaves `main` shippable.** The Reading tab and the Mac sidebar
+  section stay out of the shipped app until Stage 1's release; until then they are only
+  in debug builds.
+- **Each stage is a release** and is useful alone. Released as Audiobookify versions; installed the way
   Audiobookify is today.
 - Repo rules hold: test first, behaviour-named tests, no jargon in what the reader sees,
   `xcodegen generate` after a `project.yml` edit, numbers in docs only from a run.
@@ -53,12 +53,12 @@ any case and are listed per stage.
 | 0.1 | `ReadingKit` target. `Book`, `Form`, `Status` and the book's record as JSON, with field-by-field merge between devices (later change wins), modelled on `ListeningRecord` | kit tests: merge is the same in either order; an old record without a new field still reads |
 | 0.2 | The store: one folder per book, written whole or not at all, names composed as the library's are; finds the iCloud folder or falls back to local | kit tests on a temporary folder |
 | 0.3 | **Measurement:** 50 ISBNs of Slovak and Czech books against Open Library and Google Books. A script and a results note; decides which catalogue is asked first | results note with the counts |
-| 0.4 | Two empty apps in the workspace (`ios/Reader`, `mac/Reader`), four empty tabs / three empty columns, entitlements for the shared iCloud folder, the no-jargon test, commands added to `CLAUDE.md` | both apps build and launch; **on device:** each sees the Audiobookify library folder |
+| 0.4 | Empty "Reading" tab in the iPhone app (debug builds only; "Listened to" becomes a "Finished" shelf on All) and an empty "Reading" sidebar section on the Mac, the no-jargon test | both apps build and launch; tab bar shows four tabs plus search |
 
-Risk settled here: whether a second app of the same team can read Audiobookify's iCloud
-folder and listening marks. If it cannot, decision 1 is reopened before any screen exists.
+Being inside Audiobookify, the tracker reads the library and listening marks directly;
+the earlier risk of a second app reaching Audiobookify's iCloud folder is gone.
 
-## Stage 1 — Books and where they are → `reader-0.1`
+## Stage 1 — Books and where they are → release 0.1
 
 | PR | Contains | Checked by |
 |---|---|---|
@@ -71,7 +71,7 @@ folder and listening marks. If it cannot, decision 1 is reopened before any scre
 | 1.7 | Mac: the three-column window, same rules | app tests |
 | 1.8 | Results note; tag | — |
 
-## Stage 2 — Reading days → `reader-0.2`
+## Stage 2 — Reading days → release 0.2
 
 | PR | Contains | Checked by |
 |---|---|---|
@@ -86,7 +86,7 @@ folder and listening marks. If it cannot, decision 1 is reopened before any scre
 | 2.9 | Mac: Today, the menu-bar item with "I read"; reminders on one device only | **two devices** |
 | 2.10 | Results note; tag | — |
 
-## Stage 3 — Saving a thought → `reader-0.3`
+## Stage 3 — Saving a thought → release 0.3
 
 | PR | Contains | Checked by |
 |---|---|---|
@@ -99,7 +99,7 @@ folder and listening marks. If it cannot, decision 1 is reopened before any scre
 | 3.6 | Mac: passages column; add from a photo taken with the iPhone or from a file | **on device** |
 | 3.7 | Results note; tag | — |
 
-## Stage 4 — Topics → `reader-0.4`
+## Stage 4 — Topics → release 0.4
 
 | PR | Contains | Checked by |
 |---|---|---|
@@ -109,7 +109,7 @@ folder and listening marks. If it cannot, decision 1 is reopened before any scre
 | 4.4 | Mac: topics in the sidebar; several passages to a topic at once; the search field | app tests |
 | 4.5 | Results note; tag | — |
 
-## Stage 5 — What I took from it → `reader-0.5`
+## Stage 5 — What I took from it → release 0.5
 
 | PR | Contains | Checked by |
 |---|---|---|

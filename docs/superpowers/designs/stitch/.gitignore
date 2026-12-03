@@ -1,4 +1,5 @@
-# Exports stay local; Stitch holds the pictures. Re-export with tools/generate.py.
+# Captures stay local; Stitch holds the pictures.
 *.png
+*.jpg
 *.html
 __pycache__/

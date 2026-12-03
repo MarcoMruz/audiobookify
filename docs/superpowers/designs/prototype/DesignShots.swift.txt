@@ -1,0 +1,96 @@
+import XCTest
+
+// Temporary: screenshots of the real screens for the design source of truth. Not committed.
+final class DesignShots: XCTestCase {
+    private let env = ProcessInfo.processInfo.environment
+    private var dir: String { env["SHOTS_DIR"] ?? "/tmp/shots" }
+
+    private func shot(_ name: String, wait: UInt32 = 2) {
+        sleep(wait)
+        let png = XCUIScreen.main.screenshot().pngRepresentation
+        try? png.write(to: URL(fileURLWithPath: "\(dir)/\(name).png"))
+    }
+
+    func testTakeShots() throws {
+        let app = XCUIApplication()
+        app.launch()
+        shot("00-setup", wait: 1)
+        XCTAssertTrue(app.staticTexts["Audiobooks"].waitForExistence(timeout: 120))
+        shot("01-all")
+
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Other")).firstMatch.tap()
+        shot("02-shelf")
+        app.navigationBars.buttons.firstMatch.tap()
+
+        let book = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "Ako sa rozhodujeme")).firstMatch
+        XCTAssertTrue(book.waitForExistence(timeout: 5)); book.tap()
+        XCTAssertTrue(app.staticTexts["Chapters"].waitForExistence(timeout: 5))
+        shot("03-book")
+        app.buttons["Play"].firstMatch.tap()
+        shot("04-book-playing")
+        app.swipeUp(); shot("05-book-scrolled")
+        app.swipeDown(); app.swipeDown()
+
+        let bar = app.otherElements["nowPlayingBar"]
+        XCTAssertTrue(bar.waitForExistence(timeout: 5))
+        bar.tap(); shot("06-player", wait: 3)
+        app.buttons["Chapters"].firstMatch.tap(); shot("06b-player-chapters")
+        app.tap()
+        app.buttons["Close"].firstMatch.tap()
+
+        app.navigationBars.buttons.firstMatch.tap()
+        shot("07-all-playing")
+        book.press(forDuration: 1.2); shot("09-book-menu")
+        app.buttons["Genre"].firstMatch.tap(); shot("09b-genre-menu")
+        app.tap(); app.tap()
+
+        for tab in ["Not finished", "Listened to", "Favourites"] {
+            app.tabBars.buttons[tab].tap(); shot("08-tab-\(tab.replacingOccurrences(of: " ", with: "-").lowercased())")
+        }
+        app.tabBars.buttons["Search"].tap()
+        shot("10-search-empty")
+        app.typeText("ako"); shot("11-search-results")
+    }
+
+    func testConfirmShots() throws {
+        let app = XCUIApplication()
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Audiobooks"].waitForExistence(timeout: 60))
+        if let path = env["BOOK_FILE"] {
+            app.open(URL(fileURLWithPath: path))
+            XCTAssertTrue(app.buttons["Make the audiobook"].waitForExistence(timeout: 30))
+            shot("12-confirm")
+            let row = { (label: String) in app.descendants(matching: .any).matching(NSPredicate(format: "label BEGINSWITH %@", label)).firstMatch }
+            let what = row("What to read")
+            if what.waitForExistence(timeout: 3) { what.tap(); shot("13-chapter-picker"); app.navigationBars.buttons.firstMatch.tap(); sleep(1) }
+            let voice = row("Voice")
+            if voice.waitForExistence(timeout: 3) { voice.tap(); shot("14-voices"); app.swipeDown(); sleep(1) }
+            print(app.debugDescription)
+            app.buttons["Make the audiobook"].tap(); sleep(3)
+            shot("15-making")
+        }
+    }
+}
+
+final class ProtoShots: XCTestCase {
+    func testProtoScreens() throws {
+        let env = ProcessInfo.processInfo.environment
+        let dir = env["SHOTS_DIR"] ?? "/tmp/shots"
+        let screens = (env["PROTO_SCREENS"] ?? "R01").split(separator: ",").map(String.init)
+        for screen in screens {
+            let app = XCUIApplication()
+            app.launchEnvironment["PROTO"] = screen
+            app.launch()
+            if screen == "R05" {
+                let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"]
+                if allow.waitForExistence(timeout: 5) { allow.tap() }
+                XCUIDevice.shared.press(.home)
+                sleep(5)
+            } else {
+                sleep(3)
+            }
+            try? XCUIScreen.main.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: "\(dir)/proto-\(screen).png"))
+            app.terminate()
+        }
+    }
+}

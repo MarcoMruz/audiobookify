@@ -1,0 +1,54 @@
+diff --git a/app/Audiobookify/AudiobookifyApp.swift b/app/Audiobookify/AudiobookifyApp.swift
+index 0d58f0b..444f7f6 100644
+--- a/app/Audiobookify/AudiobookifyApp.swift
++++ b/app/Audiobookify/AudiobookifyApp.swift
+@@ -12,6 +12,9 @@ struct AudiobookifyApp: App {
+ 
+     var body: some Scene {
+         Window("Audiobooks", id: "main") {
++            if let proto = ProcessInfo.processInfo.environment["PROTO"] {
++                MacReadingPrototype(screen: proto, model: model, player: player, listening: listening)
++            } else {
+             ContentView(model: model, player: player, listening: listening)
+                 .task {
+                     Notifier.requestPermission()
+@@ -30,10 +33,19 @@ struct AudiobookifyApp: App {
+                         }
+                     }
+                     model.start()
++                    if let offer = ProcessInfo.processInfo.environment["OFFER"] {
++                        try? await Task.sleep(for: .seconds(2))
++                        model.offer(url: URL(fileURLWithPath: offer))
++                    }
+                 }
+                 .onDisappear { model.shutDown() }
++            }
+         }
+         .windowResizability(.contentMinSize)
++        MenuBarExtra(isInserted: .constant(ProcessInfo.processInfo.environment["PROTO"] == "M04")) {
++            MacMenuBarPanel()
++        } label: { Label("12", systemImage: "flame.fill").labelStyle(.titleAndIcon) }
++        .menuBarExtraStyle(.window)
+         .commands {
+             CommandGroup(replacing: .newItem) { }
+             ListeningCommands(player: player)
+diff --git a/ios/Audiobookify/Sources/AudiobookifyApp.swift b/ios/Audiobookify/Sources/AudiobookifyApp.swift
+index 90d7673..2c4b58e 100644
+--- a/ios/Audiobookify/Sources/AudiobookifyApp.swift
++++ b/ios/Audiobookify/Sources/AudiobookifyApp.swift
+@@ -10,6 +10,7 @@ struct AudiobookifyApp: App {
+ 
+     var body: some Scene {
+         WindowGroup {
++            if let proto = ProcessInfo.processInfo.environment["PROTO"] { ReadingPrototype(screen: proto) } else {
+             WithLaunchAnimation {
+                 Group {
+                     if let model { RootView(model: model) } else { Color("LaunchBackground").ignoresSafeArea() }
+@@ -25,6 +26,7 @@ struct AudiobookifyApp: App {
+                 // opened from Mail during the launch animation must not be dropped.
+                 .onOpenURL { url in opens.receive(url, open: model.map { made in { url in Task { await made.open(url) } } }) }
+             }
++            }
+         }
+     }
+ }

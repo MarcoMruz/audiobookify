@@ -1,0 +1,885 @@
+import AudiobookifyKit
+import Charts
+import SwiftUI
+
+// TEMPORARY design prototype of the reading tracker inside Audiobookify. Not committed.
+// Launched with PROTO=<screen> to screenshot each screen natively.
+
+enum ProtoBooks {
+    static func book(_ title: String, _ author: String, cover: String? = nil) -> LibraryBook {
+        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        let url = cover.map { docs.appendingPathComponent($0).appendingPathComponent("cover.jpg") }
+        return LibraryBook(stableID: title, title: title, author: author, folder: URL(fileURLWithPath: "/tmp/\(title)"),
+                           kind: "chapters", chapterCount: 0, totalSeconds: 0, created: "", chapters: [],
+                           cover: url.flatMap { FileManager.default.fileExists(atPath: $0.path) ? $0 : nil })
+    }
+    static let quiet = book("Tiché návyky", "Jana Kováčová")
+    static let map = book("Mapa a krajina", "Marek Horváth")
+    static let decide = book("Ako sa rozhodujeme", "Jonah Lehrer", cover: "Ako sa rozhodujeme")
+    static let deep = book("Hlboká práca", "Cal Newport")
+    static let want = [book("Sapiens", "Yuval Noah Harari"), book("Malý princ", "Antoine de Saint-Exupéry"),
+                       book("Atómové návyky", "James Clear")]
+    static let passages = [
+        ("Skutočná zmena nevzniká z veľkých rozhodnutí, ale z drobných krokov, ktoré si takmer nevšimneme.", "Tiché návyky · p. 48"),
+        ("Keď sa rozhodujeme pod tlakom, mozog siaha po tom, čo pozná, nie po tom, čo je správne.", "Ako sa rozhodujeme · chapter 3"),
+        ("Pozornosť je jediná mena, ktorú míňame bez toho, aby sme ju videli.", "Hlboká práca · p. 112"),
+    ]
+}
+
+/// Which form a book is in, shown under the title on shelves and the book page.
+enum ProtoForm: String { case paper = "Paper", ebook = "E-book", audiobook = "Audiobook" }
+
+// MARK: - Root
+
+struct ReadingPrototype: View {
+    let screen: String
+
+    var body: some View {
+        switch screen {
+        case "R01": ProtoTabs(selected: 4) { TodayView() }
+        case "R02": ProtoTabs(selected: 4) { TodayView(path: [.streak]) }
+        case "R03": ProtoTabs(selected: 4) { TodayView().sheet(isPresented: .constant(true)) { LogReadingSheet() } }
+        case "R04": ProtoTabs(selected: 4) { TodayView().sheet(isPresented: .constant(true)) { ReminderSheet() } }
+        case "R05": Text("Reminder").task { await ProtoNotice.send() }
+        case "R06": ProtoTabs(selected: 0) { FrontPage() }
+        case "R07": ProtoTabs(selected: 0) { FrontPage(path: [.book]) }
+        case "R07b": ProtoTabs(selected: 0) { FrontPage(path: [.book], scrolled: true) }
+        case "R08": ProtoTabs(selected: 4) { TodayView().sheet(isPresented: .constant(true)) { AddBookSheet() } }
+        case "R09": CaptureView(step: .camera)
+        case "R10": CaptureView(step: .lines)
+        case "R11": NavigationStack { SavePassageView() }
+        case "R12": ProtoTabs(selected: 4) { TodayView(path: [.topics]) }
+        case "R13": ProtoTabs(selected: 4) { TodayView(path: [.topics, .topic]) }
+        case "R14": ProtoTabs(selected: 0) { FrontPage(path: [.book, .took]) }
+        case "R15": ProtoTabs(selected: 4) { TodayView().sheet(isPresented: .constant(true)) { LookBackSheet() } }
+        case "R16": ProtoTabs(selected: 4) { TodayView(path: [.year]) }
+        default: Text("No screen \(screen)")
+        }
+    }
+}
+
+import UserNotifications
+
+enum ProtoNotice {
+    static func send() async {
+        let centre = UNUserNotificationCenter.current()
+        _ = try? await centre.requestAuthorization(options: [.alert, .sound])
+        let content = UNMutableNotificationContent()
+        content.title = "After dinner, 5 minutes"
+        content.body = "Tiché návyky is waiting on page 142. 12 days in a row."
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 4, repeats: false)
+        try? await centre.add(UNNotificationRequest(identifier: "proto", content: content, trigger: trigger))
+    }
+}
+
+enum ProtoRoute: Hashable { case streak, topics, topic, year, book, took }
+
+/// Audiobookify's tab bar with one tab added: Reading.
+struct ProtoTabs<Content: View>: View {
+    @State var selected: Int
+    @ViewBuilder let content: () -> Content
+    @State private var query = ""
+
+    var body: some View {
+        TabView(selection: $selected) {
+            Tab("All", systemImage: "books.vertical", value: 0) { if selected == 0 { content() } }
+            Tab("Reading", systemImage: "book", value: 4) { if selected == 4 { content() } }
+            Tab("Not finished", systemImage: "clock", value: 1) { Color.clear }
+            Tab("Favourites", systemImage: "heart", value: 3) { Color.clear }
+            Tab(value: 5, role: .search) { Color.clear }
+        }
+    }
+}
+
+// MARK: - Today (the Reading tab)
+
+struct TodayView: View {
+    @State var path: [ProtoRoute] = []
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 28) {
+                    Button {} label: {
+                        Label("Continue reading", systemImage: "book.fill")
+                            .font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .padding(.horizontal, 20)
+                    currentBook
+                    week
+                    more
+                }
+                .padding(.vertical, 12)
+            }
+            .navigationTitle("Reading")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {} label: {
+                        HStack(spacing: 4) { Image(systemName: "flame.fill").foregroundStyle(.orange); Text("12").font(.headline).monospacedDigit() }
+                            .padding(.horizontal, 4)
+                    }
+                }
+                ToolbarSpacer(.fixed, placement: .topBarTrailing)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {} label: { Image(systemName: "plus") }.accessibilityLabel("Add a book")
+                }
+            }
+            .navigationDestination(for: ProtoRoute.self) { route in
+                switch route {
+                case .streak: StreakView()
+                case .topics: TopicsView()
+                case .topic: TopicPage()
+                case .year: YearView()
+                default: EmptyView()
+                }
+            }
+        }
+    }
+
+    private var currentBook: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Now reading").font(.headline)
+            VStack(spacing: 0) {
+                currentRow(ProtoBooks.quiet, form: .paper, progress: 0.46, line: "Page 142 of 310 · about 4 hours left")
+                Divider().padding(.leading, 92)
+                currentRow(ProtoBooks.decide, form: .audiobook, progress: 0.62, line: "Chapter 7 of 12 · 2 h 10 min left")
+            }
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private func currentRow(_ book: LibraryBook, form: ProtoForm, progress: Double, line: String) -> some View {
+        HStack(spacing: 14) {
+            CoverArt(book: book, size: 62)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(book.title).font(.headline)
+                Label(form.rawValue, systemImage: form == .audiobook ? "headphones" : "book.closed")
+                    .font(.footnote).foregroundStyle(.secondary)
+                ProgressView(value: progress).tint(.green)
+                Text(line).font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+    }
+
+    private var week: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            NavigationLink(value: ProtoRoute.streak) {
+                HStack(spacing: 6) {
+                    Text("This week").font(.title2.weight(.bold))
+                    Image(systemName: "chevron.right").font(.headline).foregroundStyle(.secondary)
+                }
+            }
+            .buttonStyle(.plain)
+            HStack {
+                ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { index, day in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle().fill(index < 3 ? Color.orange : Color(.tertiarySystemFill))
+                            if index < 3 { Image(systemName: "checkmark").font(.footnote.weight(.bold)).foregroundStyle(.white) }
+                            if index == 3 { Circle().strokeBorder(Color.orange, lineWidth: 2) }
+                        }
+                        .frame(width: 34, height: 34)
+                        Text(day).font(.caption).foregroundStyle(index == 3 ? .primary : .secondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.vertical, 14)
+            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+            Text("Read 5 minutes today to keep 12 days going.").font(.footnote).foregroundStyle(.secondary)
+        }
+        .padding(.horizontal, 20)
+    }
+
+    private var more: some View {
+        VStack(spacing: 0) {
+            row("Topics", "number", value: "6", route: .topics)
+            Divider().padding(.leading, 52)
+            row("Your year", "chart.bar", value: "17 books", route: .year)
+            Divider().padding(.leading, 52)
+            row("Passages", "text.quote", value: "48", route: .topics)
+        }
+        .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+        .padding(.horizontal, 20)
+    }
+
+    private func row(_ title: String, _ icon: String, value: String, route: ProtoRoute) -> some View {
+        NavigationLink(value: route) {
+            HStack(spacing: 14) {
+                Image(systemName: icon).foregroundStyle(.tint).frame(width: 22)
+                Text(title).foregroundStyle(.primary)
+                Spacer()
+                Text(value).foregroundStyle(.secondary)
+                Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+            }
+            .padding(.horizontal, 16).padding(.vertical, 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: - Streak
+
+struct StreakView: View {
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 0) {
+                header
+                VStack(alignment: .leading, spacing: 24) {
+                    month
+                    VStack(alignment: .leading, spacing: 8) {
+                        VStack(spacing: 0) {
+                            LabeledContent("Spare days", value: "1 of 2").padding(16)
+                            Divider().padding(.leading, 16)
+                            LabeledContent("A day counts from", value: "5 minutes").padding(16)
+                            Divider().padding(.leading, 16)
+                            LabeledContent("Reminders", value: "After dinner").padding(16)
+                        }
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
+                        Text("A spare day keeps the streak when you miss one. You earn one every 7 days.")
+                            .font(.footnote).foregroundStyle(.secondary).padding(.horizontal, 16)
+                    }
+                }
+                .padding(20)
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Streak").navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+    }
+
+    private var header: some View {
+        VStack(spacing: 8) {
+            Image(systemName: "flame.fill").font(.system(size: 44))
+            Text("12 days in a row").font(.largeTitle.weight(.bold))
+            Text("Longest 31 · 148 days in all").font(.subheadline).opacity(0.85)
+        }
+        .foregroundStyle(.white).frame(maxWidth: .infinity)
+        .padding(.top, 40).padding(.bottom, 36)
+        .background {
+            LinearGradient(colors: [Color(hue: 0.09, saturation: 0.75, brightness: 0.98), Color(hue: 0.02, saturation: 0.8, brightness: 0.45)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing).padding(.top, -600)
+        }
+    }
+
+    private var month: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("December 2026").font(.headline)
+                Spacer()
+                Image(systemName: "chevron.left").foregroundStyle(.tint)
+                Image(systemName: "chevron.right").foregroundStyle(.tertiary).padding(.leading, 20)
+            }
+            let columns = Array(repeating: GridItem(.flexible(), spacing: 0), count: 7)
+            LazyVGrid(columns: columns, spacing: 8) {
+                ForEach(["M", "T", "W", "T", "F", "S", "S"].indices, id: \.self) { i in
+                    Text(["M", "T", "W", "T", "F", "S", "S"][i]).font(.caption).foregroundStyle(.secondary)
+                }
+                ForEach(0..<1, id: \.self) { _ in Color.clear.frame(height: 36) }
+                ForEach(1...31, id: \.self) { day in dayCell(day) }
+            }
+        }
+        .padding(16)
+        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
+    }
+
+    private func dayCell(_ day: Int) -> some View {
+        let read = day <= 2 || (day >= 4 && day <= 10) || day == 3
+        let spare = day == 9
+        let today = day == 11
+        return ZStack {
+            if read && !spare { Circle().fill(Color.orange) }
+            if spare { Circle().strokeBorder(Color.orange, style: StrokeStyle(lineWidth: 2, dash: [3, 3])) }
+            if today { Circle().strokeBorder(Color.orange, lineWidth: 2) }
+            Text("\(day)").font(.subheadline.weight(read ? .semibold : .regular)).monospacedDigit()
+                .foregroundStyle(read && !spare ? Color.white : (day > 11 ? Color.secondary : Color.primary))
+        }
+        .frame(width: 36, height: 36)
+    }
+}
+
+// MARK: - Sheets
+
+struct LogReadingSheet: View {
+    @State private var mode = 1
+    @State private var page = "156"
+    @State private var minutes = "20"
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack(spacing: 12) {
+                        CoverArt(book: ProtoBooks.quiet, size: 44)
+                        VStack(alignment: .leading) {
+                            Text(ProtoBooks.quiet.title).font(.headline)
+                            Text("Page 142 of 310").font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                Section {
+                    Picker("How", selection: $mode) {
+                        Text("Timer").tag(0)
+                        Text("Pages or minutes").tag(1)
+                    }
+                    .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+                Section {
+                    LabeledContent("Read up to page") { TextField("", text: $page).multilineTextAlignment(.trailing).keyboardType(.numberPad) }
+                    LabeledContent("Or minutes") { TextField("", text: $minutes).multilineTextAlignment(.trailing).keyboardType(.numberPad) }
+                    LabeledContent("Day", value: "Today")
+                }
+                Section {
+                    Button {} label: { Text("Save").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                        .buttonStyle(.borderedProminent).controlSize(.large)
+                        .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+                }
+            }
+            .navigationTitle("Log reading").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") {} } }
+        }
+        .presentationDetents([.large])
+    }
+}
+
+struct ReminderSheet: View {
+    var body: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            Image(systemName: "bell.fill").font(.system(size: 56)).foregroundStyle(.tint)
+            (Text("After ") + Text("dinner").foregroundStyle(.tint) + Text(" I read for ")
+             + Text("5 minutes").foregroundStyle(.tint) + Text(", around ") + Text("8:00 PM").foregroundStyle(.tint) + Text("."))
+                .font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+            Text("Tap the blue words to change them. At most two reminders a day, none once you have read.")
+                .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            Spacer()
+            Button {} label: { Text("Turn on reminders").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+            Button("Not now") {}
+        }
+        .padding(24)
+        .presentationDetents([.large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
+struct AddBookSheet: View {
+    @State private var query = ""
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    row("Scan the barcode", "barcode.viewfinder", "On the back of a paper book")
+                    row("Search by title", "magnifyingglass", "Finds the cover and page count")
+                    row("Enter it yourself", "square.and.pencil", "With a photo of the cover")
+                }
+                Section("Already in Audiobookify") {
+                    ForEach([ProtoBooks.decide, ProtoBooks.map], id: \.id) { book in
+                        HStack(spacing: 12) {
+                            CoverArt(book: book, size: 44)
+                            VStack(alignment: .leading) {
+                                Text(book.title)
+                                Label("Audiobook", systemImage: "headphones").font(.footnote).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Button("Track") {}.buttonStyle(.bordered).buttonBorderShape(.capsule)
+                        }
+                    }
+                }
+            }
+            .navigationTitle("Add a book").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel", systemImage: "xmark") {} } }
+        }
+    }
+
+    private func row(_ title: String, _ icon: String, _ detail: String) -> some View {
+        NavigationLink {} label: {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                    Text(detail).font(.footnote).foregroundStyle(.secondary)
+                }
+            } icon: { Image(systemName: icon).foregroundStyle(.tint) }
+        }
+    }
+}
+
+struct LookBackSheet: View {
+    @State private var text = ""
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing: 20) {
+                CoverArt(book: ProtoBooks.map, size: 140).padding(.top, 12)
+                Text("What do you remember from Mapa a krajina?")
+                    .font(.title2.weight(.semibold)).multilineTextAlignment(.center)
+                TextField("Write what comes to mind", text: $text, axis: .vertical)
+                    .lineLimit(4, reservesSpace: true)
+                    .padding(14)
+                    .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+                Button {} label: { Text("Show 3 passages").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                Spacer()
+            }
+            .padding(.horizontal, 24)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close", systemImage: "xmark") {} } }
+        }
+    }
+}
+
+// MARK: - All tab: books in every form on the shelves
+
+struct FrontPage: View {
+    @State var path: [ProtoRoute] = []
+    var scrolled = false
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 32) {
+                    Button {} label: {
+                        Label("Make an audiobook", systemImage: "plus.circle.fill")
+                            .font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .padding(.horizontal, 20)
+                    shelf("Reading now", [(ProtoBooks.quiet, ProtoForm.paper, "46%"), (ProtoBooks.decide, .audiobook, "62%"),
+                                          (ProtoBooks.deep, .ebook, "30%")])
+                    shelf("Want to read", ProtoBooks.want.map { ($0, ProtoForm.paper, "") })
+                    shelf("Finished", [(ProtoBooks.map, ProtoForm.audiobook, ""), (ProtoBooks.book("Ticho", "Erling Kagge"), .paper, ""),
+                                       (ProtoBooks.book("Pokrok bez povolenia", "Unknown"), .audiobook, "")])
+                }
+                .padding(.vertical, 12)
+            }
+            .searchable(text: .constant(""), prompt: "Title or author")
+            .navigationTitle("Audiobooks")
+            .navigationDestination(for: ProtoRoute.self) { route in
+                switch route {
+                case .book: PaperBookView(scrolled: scrolled)
+                case .took: TookView()
+                default: EmptyView()
+                }
+            }
+        }
+    }
+
+    private func shelf(_ name: String, _ books: [(LibraryBook, ProtoForm, String)]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 6) {
+                Text(name).font(.title2.weight(.bold))
+                Image(systemName: "chevron.right").font(.headline).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 20)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 14) {
+                    ForEach(books, id: \.0.id) { book, form, done in
+                        VStack(alignment: .leading, spacing: 6) {
+                            CoverArt(book: book, size: ShelfBookCard.width)
+                            Text(book.title).font(.subheadline.weight(.semibold)).lineLimit(2)
+                            HStack(spacing: 4) {
+                                if form != .paper { Image(systemName: form == .audiobook ? "headphones" : "ipad") }
+                                Text(book.author).lineLimit(1)
+                            }
+                            .font(.footnote).foregroundStyle(.secondary)
+                            if !done.isEmpty {
+                                Text(done).font(.footnote.weight(.semibold)).foregroundStyle(.green)
+                            }
+                        }
+                        .frame(width: ShelfBookCard.width, alignment: .leading)
+                    }
+                }
+                .padding(.horizontal, 20).padding(.vertical, 8)
+            }
+            .scrollIndicators(.hidden)
+        }
+    }
+}
+
+// MARK: - Book page for a paper book
+
+struct PaperBookView: View {
+    var scrolled = false
+    private let book = ProtoBooks.quiet
+
+    var body: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    CoverArt(book: book, size: 250).frame(maxWidth: .infinity).padding(.top, 8)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(book.title).font(.title2.weight(.bold))
+                        Text(book.author).font(.subheadline)
+                        Text("Paper · page 142 of 310 · 46%").font(.footnote).foregroundStyle(.secondary).monospacedDigit()
+                        Menu {
+                            Button("Reading", systemImage: "bookmark") {}
+                            Button("Want to read", systemImage: "bookmark") {}
+                            Button("Finished", systemImage: "checkmark.circle") {}
+                        } label: {
+                            Label("Reading", systemImage: "bookmark").font(.footnote.weight(.medium))
+                        }
+                        .padding(.top, 4)
+                    }
+                    actions
+                    passages.id("passages")
+                    topics
+                    NavigationLink(value: ProtoRoute.took) {
+                        HStack {
+                            Label("What I took from it", systemImage: "text.book.closed").foregroundStyle(.primary)
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(.tertiary)
+                        }
+                        .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                }
+                .padding(.horizontal, 20).padding(.bottom, 24)
+                .containerRelativeFrame(.horizontal)
+            }
+            .onAppear { if scrolled { reader.scrollTo("passages", anchor: .top) } }
+        }
+        .background(CoverBackdrop(book: book))
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 12) {
+            Group {
+                Button {} label: { Image(systemName: "heart").frame(width: 22, height: 22) }
+                Button {} label: { Image(systemName: "camera").frame(width: 22, height: 22) }
+                Button {} label: { Image(systemName: "square.and.arrow.up").frame(width: 22, height: 22) }
+                Button {} label: { Image(systemName: "ellipsis").frame(width: 22, height: 22) }
+            }
+            .buttonStyle(.glass).buttonBorderShape(.circle)
+            Spacer()
+            Button {} label: { Image(systemName: "plus").font(.title2.weight(.semibold)).frame(width: 44, height: 44) }
+                .buttonStyle(.glassProminent).buttonBorderShape(.circle)
+                .accessibilityLabel("Log reading")
+        }
+    }
+
+    private var passages: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("Passages").font(.headline)
+                Text("12").foregroundStyle(.secondary)
+            }
+            .padding(.bottom, 6)
+            ForEach(Array(ProtoBooks.passages.prefix(2).enumerated()), id: \.offset) { index, passage in
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(passage.0).font(.system(.body, design: .serif))
+                    Text(index == 0 ? "Page 48" : "Page 97").font(.footnote).foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 12)
+                if index == 0 { Divider() }
+            }
+        }
+    }
+
+    private var topics: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Topics").font(.headline)
+            HStack {
+                ForEach(["Habits", "Psychology"], id: \.self) { Button($0) {}.buttonStyle(.bordered).buttonBorderShape(.capsule) }
+                Button {} label: { Image(systemName: "plus") }.buttonStyle(.bordered).buttonBorderShape(.circle)
+            }
+        }
+    }
+}
+
+// MARK: - Capture a passage
+
+enum CaptureStep { case camera, lines }
+
+struct CaptureView: View {
+    let step: CaptureStep
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            page
+            VStack {
+                HStack {
+                    Button {} label: { Image(systemName: step == .camera ? "xmark" : "chevron.left").frame(width: 22, height: 22) }
+                        .buttonStyle(.glass).buttonBorderShape(.circle)
+                    Spacer()
+                    Text(step == .camera ? "Tiché návyky" : "Drag over the lines you want")
+                        .font(.subheadline.weight(.semibold)).padding(.horizontal, 16).padding(.vertical, 10)
+                        .glassEffect(.regular, in: .capsule)
+                    Spacer()
+                    Color.clear.frame(width: 44, height: 44)
+                }
+                .padding(.horizontal, 20)
+                Spacer()
+                if step == .camera {
+                    Text("Fit the whole page").font(.subheadline).padding(.horizontal, 16).padding(.vertical, 10)
+                        .glassEffect(.regular, in: .capsule).padding(.bottom, 16)
+                    ZStack {
+                        Circle().fill(.white).frame(width: 76, height: 76)
+                            .overlay(Circle().strokeBorder(.black.opacity(0.2), lineWidth: 3).padding(4))
+                        HStack {
+                            Button("Type instead") {}.buttonStyle(.glass)
+                            Spacer()
+                        }
+                    }
+                    .padding(.horizontal, 20)
+                } else {
+                    HStack {
+                        Text("3 lines").font(.headline).padding(.leading, 8)
+                        Spacer()
+                        Button("Next") {}.buttonStyle(.glassProminent)
+                    }
+                    .padding(8)
+                    .glassEffect(.regular, in: .capsule)
+                    .padding(.horizontal, 20)
+                }
+            }
+            .padding(.bottom, 8)
+        }
+        .environment(\.colorScheme, .dark)
+    }
+
+    private static let lines = [
+        "Väčšina ľudí verí, že ich život zmení jedno",
+        "veľké rozhodnutie. Lenže keď sa pozrieme",
+        "spätne, vidíme niečo iné. Skutočná zmena",
+        "nevzniká z veľkých rozhodnutí, ale z drob-",
+        "ných krokov, ktoré si takmer nevšimneme.",
+        "Ráno, keď si namiesto telefónu otvoríme",
+        "knihu. Večer, keď vypneme obrazovku o pol",
+        "hodiny skôr. Žiadny z týchto krokov sám",
+        "osebe nič neznamená. Spolu však tvoria",
+        "smer, ktorým sa náš deň uberá.",
+        "",
+        "Návyk je teda menej o vôli a viac o tom,",
+        "čo urobíme ľahkým. Ak je kniha na stole",
+        "a telefón v inej izbe, rozhodnutie je už",
+        "spravené za nás.",
+    ]
+
+    private var page: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("142").font(.system(size: 11, design: .serif)).foregroundStyle(.black.opacity(0.5))
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            ForEach(Array(Self.lines.enumerated()), id: \.offset) { index, line in
+                Text(line).font(.system(size: 15, design: .serif)).foregroundStyle(.black.opacity(0.85))
+                    .padding(.horizontal, 2)
+                    .background(step == .lines && (2...4).contains(index) ? Color.yellow.opacity(0.5) : .clear)
+                    .overlay(alignment: .leading) { if step == .lines && index == 2 { handle } }
+                    .overlay(alignment: .trailing) { if step == .lines && index == 4 { handle } }
+            }
+        }
+        .padding(24)
+        .background(Color(red: 0.96, green: 0.94, blue: 0.89))
+        .overlay { if step == .camera { corners } }
+        .rotationEffect(.degrees(step == .camera ? -2 : 0))
+        .padding(.horizontal, 24)
+        .shadow(radius: 20)
+    }
+
+    private var handle: some View { Circle().fill(Color.blue).frame(width: 12, height: 12).offset(x: -6) }
+
+    private var corners: some View {
+        GeometryReader { geo in
+            let w = geo.size.width + 24, h = geo.size.height + 24
+            Path { p in
+                for (x, y, dx, dy) in [(0.0, 0.0, 1.0, 1.0), (w, 0, -1, 1), (0, h, 1, -1), (w, h, -1, -1)] {
+                    p.move(to: CGPoint(x: x, y: y + dy * 28)); p.addLine(to: CGPoint(x: x, y: y)); p.addLine(to: CGPoint(x: x + dx * 28, y: y))
+                }
+            }
+            .stroke(.white, style: StrokeStyle(lineWidth: 4, lineCap: .round))
+            .offset(x: -12, y: -12)
+        }
+    }
+}
+
+struct SavePassageView: View {
+    @State private var text = "Skutočná zmena nevzniká z veľkých rozhodnutí, ale z drobných krokov, ktoré si takmer nevšimneme."
+    @State private var note = ""
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Passage", text: $text, axis: .vertical).font(.system(.body, design: .serif)).lineLimit(3...8)
+            } footer: { Text("Check the text against the page. Letters with accents are the usual mistakes.") }
+            Section {
+                LabeledContent("Book", value: "Tiché návyky")
+                LabeledContent("Page") { Text("142").monospacedDigit() }
+                TextField("Why it matters to me", text: $note, axis: .vertical)
+            }
+            Section("Topics") {
+                HStack {
+                    ForEach(["Habits", "Psychology"], id: \.self) { Button($0) {}.buttonStyle(.bordered).buttonBorderShape(.capsule) }
+                    Button {} label: { Image(systemName: "plus") }.buttonStyle(.bordered).buttonBorderShape(.circle)
+                }
+            }
+            Section {
+                Button {} label: { Text("Save passage").font(.title3.weight(.semibold)).frame(maxWidth: .infinity, minHeight: 44) }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                    .listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
+        }
+        .navigationTitle("New passage").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Back", systemImage: "chevron.left") {} } }
+    }
+}
+
+// MARK: - Topics
+
+struct TopicsView: View {
+    private let topics = [("Habits", 3, 18), ("Psychology", 2, 11), ("Decisions", 1, 7), ("Work", 2, 6), ("Travel", 1, 4), ("History", 1, 2)]
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(topics, id: \.0) { name, books, passages in
+                    NavigationLink(value: ProtoRoute.topic) {
+                        HStack {
+                            Image(systemName: "number").foregroundStyle(.tint)
+                            Text(name)
+                            Spacer()
+                            Text("\(books) books · \(passages)").foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }
+                }
+            } footer: { Text("Topics are on books and on passages. Tap a passage's topic to add one.") }
+        }
+        .navigationTitle("Topics")
+    }
+}
+
+struct TopicPage: View {
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                VStack(spacing: 8) {
+                    Text("Habits").font(.largeTitle.weight(.bold))
+                    Text("3 books · 18 passages").font(.subheadline).opacity(0.85)
+                }
+                .foregroundStyle(.white).frame(maxWidth: .infinity)
+                .padding(.top, 40).padding(.bottom, 36)
+                .background {
+                    let hues = Shelves.hues(for: "Habits")
+                    LinearGradient(colors: [Color(hue: hues.top, saturation: 0.55, brightness: 0.78),
+                                            Color(hue: hues.bottom, saturation: 0.7, brightness: 0.38)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing).padding(.top, -600)
+                }
+                ScrollView(.horizontal) {
+                    HStack(spacing: 14) {
+                        ForEach([ProtoBooks.quiet, ProtoBooks.decide, ProtoBooks.deep], id: \.id) { CoverArt(book: $0, size: 96) }
+                    }
+                    .padding(.horizontal, 20).padding(.vertical, 16)
+                }
+                .scrollIndicators(.hidden)
+                VStack(spacing: 12) {
+                    ForEach(Array(ProtoBooks.passages.enumerated()), id: \.offset) { _, passage in
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(passage.0).font(.system(.body, design: .serif))
+                            Text(passage.1).font(.footnote).foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(16)
+                        .background(Color(.secondarySystemGroupedBackground), in: .rect(cornerRadius: 16, style: .continuous))
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .background(Color(.systemGroupedBackground))
+        .navigationTitle("Habits").navigationBarTitleDisplayMode(.inline)
+        .toolbar(removing: .title)
+    }
+}
+
+// MARK: - What I took from it
+
+struct TookView: View {
+    private let book = ProtoBooks.map
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                HStack(spacing: 14) {
+                    CoverArt(book: book, size: 64)
+                    VStack(alignment: .leading) {
+                        Text(book.title).font(.title2.weight(.bold))
+                        Text(book.author).font(.subheadline)
+                    }
+                }
+                .padding(.top, 8)
+                card("In three sentences", "Mapa nie je krajina, a čím lepšie mapa vyzerá, tým ľahšie na to zabudneme. Rozhodnutia robím podľa mapy, ktorú som si nakreslil pred rokmi. Raz za čas ju treba prejsť pešo.")
+                card("What changed for me", "Pred každým väčším rozhodnutím si teraz píšem, čo by ma presvedčilo, že sa mýlim.")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack { Text("Passages").font(.headline); Text("12").foregroundStyle(.secondary) }
+                    Text("„Najnebezpečnejšia mapa je tá, o ktorej nevieme, že ju máme.“").font(.system(.body, design: .serif))
+                    Text("Page 31").font(.footnote).foregroundStyle(.secondary)
+                }
+                Button {} label: { Label("Export as text", systemImage: "square.and.arrow.up") }
+                    .buttonStyle(.bordered).controlSize(.large)
+            }
+            .padding(.horizontal, 20).padding(.bottom, 24)
+        }
+        .background(CoverBackdrop(book: book))
+        .navigationTitle("What I took from it").navigationBarTitleDisplayMode(.inline)
+        .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Edit") {} } }
+    }
+
+    private func card(_ title: String, _ text: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(title).font(.headline)
+            Text(text).font(.system(.body, design: .serif))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16, style: .continuous))
+        }
+    }
+}
+
+// MARK: - Your year
+
+struct YearView: View {
+    @State private var span = 1
+    private let months = Array(zip(["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"].indices,
+                                   [1, 2, 1, 2, 1, 1, 2, 3, 1, 2, 1, 0]))
+
+    var body: some View {
+        List {
+            Section {
+                Picker("Span", selection: $span) { Text("Week").tag(0); Text("Year").tag(1) }
+                    .pickerStyle(.segmented).listRowBackground(Color.clear).listRowInsets(EdgeInsets())
+            }
+            Section {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("17 books").font(.largeTitle.weight(.bold))
+                    Text("finished in 2026").foregroundStyle(.secondary)
+                    Chart(months, id: \.0) { month in
+                        BarMark(x: .value("Month", ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"][month.0] + "\(month.0)"),
+                                y: .value("Books", month.1))
+                    }
+                    .chartXAxis {
+                        AxisMarks { value in
+                            AxisValueLabel { Text((value.as(String.self) ?? "").prefix(1)) }
+                        }
+                    }
+                    .chartYAxis(.hidden)
+                    .frame(height: 140).padding(.top, 12)
+                }
+                .padding(.vertical, 8)
+            }
+            Section("By form") {
+                LabeledContent { Text("9") } label: { Label("Paper", systemImage: "book.closed") }
+                LabeledContent { Text("3") } label: { Label("E-book", systemImage: "ipad") }
+                LabeledContent { Text("5") } label: { Label("Audiobook", systemImage: "headphones") }
+            }
+            Section {
+                LabeledContent { Text("212 hours") } label: { Label("Time reading", systemImage: "clock") }
+                LabeledContent { Text("31 days") } label: { Label { Text("Longest streak") } icon: { Image(systemName: "flame.fill").foregroundStyle(.orange) } }
+            }
+        }
+        .navigationTitle("Your year")
+    }
+}

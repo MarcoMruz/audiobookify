@@ -1,77 +1,91 @@
 # Stitch designs — source of truth
 
-**This folder and the four Stitch projects below are the source of truth for the screens.** Plans and code follow them; a design change starts here (edit `screens.json`, regenerate, re-export), then the spec and the roadmap are updated to match.
+**Every screen here is a real screenshot**: the current apps running, or the new screens built as SwiftUI prototypes from the apps' own components and run in the simulator / on the Mac. Nothing is AI-drawn. Plans and code follow these screens.
 
-- **Current** groups recreate what the code draws today, read from the SwiftUI files named per screen. If the code and a current screen disagree, the code wins and the screen is regenerated.
-- **New** groups are the reading tracker, drawn with the same components as the current app. They are a proposal until Marco approves them; then they are binding for implementation.
-- `screens.json` holds every prompt; `projects.json` maps each screen to its Stitch id. Exports `<group>/<id>-<name>.png|html` are local only (not committed); the pictures live in Stitch. Regenerate: delete the screen's entry in `projects.json`, then `python3 tools/generate.py B08` (reads the Stitch key from `~/.claude.json`).
-- Stitch keeps the earlier version of a screen when it is edited. **Only the screen ids in these tables are current**; any other screen in a project is an old draft and can be deleted in Stitch.
-- New screens are in English, like the current apps (all wording lives in `Wording.swift`). Slovak is the language of the books, not of the interface.
-- `superseded-v2/` is the first Stitch pass (2026-12-02), made without the codebase. Do not build from it.
+- Decided 2026-12-03: the reading tracker is **part of Audiobookify**. iPhone gets a "Reading" tab; the bar fits four tabs plus search (a fifth pushes it into "More" and hides search), so "Listened to" becomes a "Finished" shelf on All. Mac gets a "Reading" sidebar section and a menu bar panel.
+- Current = what the code draws today. If code and screen disagree, recapture.
+- New = proposal until Marco approves; then binding. To change a new screen: edit the prototype source, rerun, re-upload (`tools/capture.md`).
+- English UI, like `Wording.swift`. Slovak is the books' language.
+- Earlier Stitch projects (v2 drawn without the code, v3 AI-drawn from the code) are superseded; do not build from them.
 
-## Audiobookify iPhone — current (from code)
+## Audiobookify iPhone — current (simulator screenshots)
 
-Stitch: https://stitch.withgoogle.com/projects/6946792323975891044
+Stitch: https://stitch.withgoogle.com/projects/6110453214360779561
 
-| Id | Screen | Mirrors | Stitch screen | File |
-|---|---|---|---|---|
-| A01 | Audiobooks — front page | ShelvesView.swift, MakingPanel, ShelfRow, MiniPlayer | `b8fe91a063b64d24adf856f2a96cd58c` | `ios-current/A01-audiobooks-front-page.png` |
-| A02 | Shelf page | ShelfView.swift — BooksPage, ShelfHeader, BookTile | `310934aa7f694e0cb2b61cd95541454c` | `ios-current/A02-shelf-page.png` |
-| A03 | Not finished tab | LibraryView.swift — List + BookRow | `9f57a59c5e0545f297c1f705521ac2d4` | `ios-current/A03-not-finished-tab.png` |
-| A04 | Audiobook page | BookView.swift — CoverBackdrop, BookActions | `623b431501c3406790c6666ee4566c07` | `ios-current/A04-audiobook-page.png` |
-| A05 | Full player | PlayerSheet.swift | `cd9b0980bd0d42ad873b111b31d26094` | `ios-current/A05-full-player.png` |
-| A06 | Search | SearchView.swift, MainTabs search role | `21311ddb6d81409a8c4650855226674e` | `ios-current/A06-search.png` |
-| A07 | Make the audiobook (confirm) | ConfirmView.swift — Form | `7a40acccb2684430bed1a207a0b48281` | `ios-current/A07-make-the-audiobook-confirm.png` |
-| A08 | Choose a voice | VoiceSheet.swift | `6b86a8b63427464f9fad454ebc014754` | `ios-current/A08-choose-a-voice.png` |
-| A09 | First run — getting the voice | SetupView.swift | `0e8666134c13436a9a67503a206239a2` | `ios-current/A09-first-run-getting-the-voice.png` |
+Real app in the iPhone 17 simulator (iOS 26), XCUITest screenshots. C16, C17, C19 are the app's own `ScreenSnapshots` renders (no status bar).
 
-## Reading tracker iPhone — new (to build)
+| Id | Screen | Stitch screen | Capture |
+|---|---|---|---|
+| C01 | All — front page | `35d79d468d244cf0a878b640f76ea6fa` | `01-all.png` |
+| C02 | Shelf | `b0db8a5187aa4771bc03e94c3ec145d0` | `02-shelf.png` |
+| C03 | Book page | `85f62a7472374933a5c8b6d9000aa916` | `03-book.png` |
+| C04 | Book page — playing | `9cf65f8ec11f41aeb0740e637ff40290` | `04-book-playing.png` |
+| C05 | Book page — chapters | `9bc60353d56147a6ac1db4f52967a612` | `05-book-scrolled.png` |
+| C06 | Player | `aa6f623953434a4cab642aa14082db9c` | `06-player.png` |
+| C07 | Player — chapters menu | `6a627ad3af774c5eb92001529865ad06` | `06b-player-chapters.png` |
+| C08 | All — while playing | `556312e1368349c3a52d6433da3d7893` | `07-all-playing.png` |
+| C09 | Not finished tab | `0306f61881e3440ba24b704c2acf3255` | `08-tab-not-finished.png` |
+| C10 | Listened to tab | `cd234c9228404a12b486d744a88eb309` | `08-tab-listened-to.png` |
+| C11 | Favourites tab | `4046128c9acb41e2ba72f1f82d76aed8` | `08-tab-favourites.png` |
+| C12 | Book context menu | `cd1bbdaf9545459b9f8e07fe9354e435` | `09-book-menu.png` |
+| C13 | Genre menu | `60e1efb5b46c4d34a00cd3cf567b2fcf` | `09b-genre-menu.png` |
+| C14 | Search | `8783dcf0d9864f939f97b0e21a78202a` | `10-search-empty.png` |
+| C15 | Search results | `91ecf40d60e74d909c9ac3a0c9975387` | `11-search-results.png` |
+| C16 | Make — confirm | `d33e1b45667441779c990796444eaadb` | `12-confirm.png` |
+| C17 | Make — choose a voice | `ed515a10403f4d9a958ef6c6bd775af1` | `14-voices.png` |
+| C18 | Setup | `02b05f93b7ea488b8ee548ef235d0670` | `00-setup.png` |
+| C19 | Loading | `2e921eebdfa34b2fb14411dd5e40f87b` | `16-loading.png` |
 
-Stitch: https://stitch.withgoogle.com/projects/7964971721412974736
+## Audiobookify iPhone — reading tracker (SwiftUI prototype)
 
-This is a second app in the same family as Audiobookify and must look like it: same components (large titles, glass tab bar with a separate round search button, the tab bar's bottom-accessory mini bar, CoverBackdrop gradient on a book's page, rows of small round glass buttons with one larger round blue glass-prominent primary on the right, bordered-prominent full-width button for the main action of a list screen, inset grouped forms for entry, ShelfHeader colour gradient for a collection page, 140 pt cover shelves). Tabs: sun.max "Today", books.vertical "Books", number "Topics", chart.bar "Overview", plus the round glass search button. The streak colour is system orange #FF9500, used only for the streak. Passages are shown in New York serif (render with Newsreader).
+Stitch: https://stitch.withgoogle.com/projects/669905091017754282
 
-| Id | Screen | Mirrors | Stitch screen | File |
-|---|---|---|---|---|
-| B01 | Today | new — ShelvesView + MakingPanel pattern | `7ce45fdc35304eb486a88125921275dc` | `ios-new/B01-today.png` |
-| B02 | Streak | new — ShelfHeader + inset grouped list | `05a6314e1c3b47708ce2f8607e8529b6` | `ios-new/B02-streak.png` |
-| B03 | Log reading | new — ConfirmView Form pattern | `104ee3bfabe94cb6a8f6e4b941e25c02` | `ios-new/B03-log-reading.png` |
-| B04 | Reminder set-up | new — SetupView centred pattern | `860745a86c754cc1918b6997daefce82` | `ios-new/B04-reminder-set-up.png` |
-| B05 | Lock screen and widgets | new — WidgetKit + notification | `1334db8edf8f4d61a67d9298462e5be4` | `ios-new/B05-lock-screen-and-widgets.png` |
-| B06 | Books | new — ShelvesView pattern | `82de0ece23ee49ca90f9e3ed0395b24d` | `ios-new/B06-books.png` |
-| B07 | A status shelf | new — BooksPage + ShelfHeader + BookTile | `19b0147f77d9454f83ac0ae8176fcaba` | `ios-new/B07-a-status-shelf.png` |
-| B08 | Book page | new — BookView pattern | `113440bc8d5c45729b6549c8ed4bca23` | `ios-new/B08-book-page.png` |
-| B09 | Add a book | new — sheet + Form | `b205e08bc8124cb2adef09a01a9766b8` | `ios-new/B09-add-a-book.png` |
-| B10 | Photograph a page | new — PlayerSheet dark pattern | `9e97b8cc8e854e66b28c6578cd178204` | `ios-new/B10-photograph-a-page.png` |
-| B11 | Choose the lines | new | `ff2b27db7fae42a3bfc759e573f627f8` | `ios-new/B11-choose-the-lines.png` |
-| B12 | Correct and save | new — ConfirmView Form pattern | `7db2edc4b4b446d1b02a3109dea88055` | `ios-new/B12-correct-and-save.png` |
-| B13 | Topic page | new — BooksPage + ShelfHeader | `5a2e8708a7654282b9babda792cf3d67` | `ios-new/B13-topic-page.png` |
-| B14 | What I took from it | new — BookView + Form | `8d9bc49c5b244a7180234931b42e43cf` | `ios-new/B14-what-i-took-from-it.png` |
-| B15 | Look back | new — SetupView centred pattern | `26f4d8407f744bd286b4bf5f538b8d7b` | `ios-new/B15-look-back.png` |
-| B16 | Overview | new — inset grouped list | `e2ad2951ece84dee9433e88b92fe76f7` | `ios-new/B16-overview.png` |
+SwiftUI prototype built from the app's own components (`CoverArt`, `CoverBackdrop`, `ShelfBookCard`, glass buttons, `TabView` with search role), run in the simulator and screenshotted. Source: `../prototype/ReadingPrototype-iOS.swift.txt`. N05 is a real local notification.
 
-## Audiobookify Mac — current (from code)
+| Id | Screen | Stitch screen | Capture |
+|---|---|---|---|
+| N01 | Reading tab — today | `d5a12e1c04b64691a2202bcd5b5e6cec` | `proto-R01.png` |
+| N02 | Streak | `933b0916cafe43d191bcdc25a5f09a77` | `proto-R02.png` |
+| N03 | Log reading | `a00469e6c91d49bd9c91fb9196091a0e` | `proto-R03.png` |
+| N04 | Reminder set-up | `7e2a8aeb143b4e5185a1016b999ce9bc` | `proto-R04.png` |
+| N05 | Reminder notification | `8b53abe92ebb4baca0a465e03e6d05bd` | `proto-R05.png` |
+| N06 | All — books in every form | `a0d00b30a8ee47d590ad5f956a975973` | `proto-R06.png` |
+| N07 | Paper book page | `c4487c5542ec40febdc7c4c57d3679ef` | `proto-R07.png` |
+| N08 | Paper book — passages and topics | `99d1b876186042ab9ef6e254dbb3e615` | `proto-R07b.png` |
+| N09 | Add a book | `5cfde8d5f3d44aa58bc199aec9ca8ff5` | `proto-R08.png` |
+| N10 | Photograph a page | `fd4fa838d11348188f48d2c87d7b93f3` | `proto-R09.png` |
+| N11 | Choose the lines | `9fd6310030e44533bf908f3b74f99123` | `proto-R10.png` |
+| N12 | Save the passage | `c4593a48af5144cfa27b8a69b8914446` | `proto-R11.png` |
+| N13 | Topics | `19810368870f43b5b87c2ac877517657` | `proto-R12.png` |
+| N14 | Topic page | `c9ef053091514b31b5e00a250609504b` | `proto-R13.png` |
+| N15 | What I took from it | `a118dc8d9aaa4e4cb730d2967f1527f8` | `proto-R14.png` |
+| N16 | Look back | `9ab5eb8e99cf4d708eae9218dfd75e90` | `proto-R15.png` |
+| N17 | Your year | `e1ea30b5eaf2467781744ec4370481b2` | `proto-R16.png` |
 
-Stitch: https://stitch.withgoogle.com/projects/17470379180049780529
+## Audiobookify Mac — current (app screenshots)
 
-| Id | Screen | Mirrors | Stitch screen | File |
-|---|---|---|---|---|
-| C01 | Drop a book | ContentView.swift, LibrarySidebar.swift, DropZoneView.swift, NowPlayingBar.swift | `987896ecbec945b891f2242cef168c92` | `mac-current/C01-drop-a-book.png` |
-| C02 | Book ready — choose and make | BookReadyView.swift | `43ab9e2767774331bb3ffee23389e0b3` | `mac-current/C02-book-ready-choose-and-make.png` |
-| C03 | An audiobook | LibraryDetailView.swift, PlayerControls.swift, ListeningMarks.swift, NowPlayingBar.swift | `321561f28955420fb0419565db77c7b3` | `mac-current/C03-an-audiobook.png` |
-| C04 | A chapter | ChapterDetailView.swift | `d8202af9a68a496eafd4551d311bb121` | `mac-current/C04-a-chapter.png` |
-| C05 | Choose a voice | VoiceSheet.swift (Mac) | `65df2aadd8fe46d89c7b4cca59b55e44` | `mac-current/C05-choose-a-voice.png` |
-| C06 | First run — getting the voice | SettingUpView.swift | `ca0ea00e39e24bc3b4f836a1b702ae4b` | `mac-current/C06-first-run-getting-the-voice.png` |
+Stitch: https://stitch.withgoogle.com/projects/15877329651509232843
 
-## Reading tracker Mac — new (to build)
+Real Mac app (this branch, debug build), window screenshots with the real iCloud library.
 
-Stitch: https://stitch.withgoogle.com/projects/4043126942136142307
+| Id | Screen | Stitch screen | Capture |
+|---|---|---|---|
+| MC01 | Library and drop zone | `d435b65f842e47489b9c193e49075fb3` | `m01-drop.png` |
+| MC02 | Audiobook page | `f26265a16a8747e8b1c5b30efbef050e` | `m02-book.png` |
+| MC03 | Chapter page | `3c9a697eb433402fa094c4333a0e7a89` | `m03-chapter.png` |
+| MC04 | Playing | `90dec75e72f6469da1b4a89a0d43df2f` | `m04-playing.png` |
+| MC05 | Book ready to make | `099068ce020841179a3f9ec8939e9bd1` | `m05-book-ready.png` |
 
-A second Mac app in the same family as Audiobookify and built like it: NavigationSplitView with a source-list sidebar and a centred detail column, standard bordered buttons, and the floating regular-material capsule bar at the foot of the detail pane (here it carries the current book and a quick log instead of audio). The streak colour is system orange #FF9500, used only for the streak. Passages in New York serif (render with Newsreader).
+## Audiobookify Mac — reading tracker (SwiftUI prototype)
 
-| Id | Screen | Mirrors | Stitch screen | File |
-|---|---|---|---|---|
-| D01 | Library — a book | new — LibrarySidebar + LibraryDetailView pattern | `c864548a5f69441796932fd792f9a7c3` | `mac-new/D01-library-a-book.png` |
-| D02 | What I took from it — writing | new | `6f717e6358ef4c68a38da5c75b085a30` | `mac-new/D02-what-i-took-from-it-writing.png` |
-| D03 | Menu bar | new — MenuBarExtra | `fd13bb706ebd4c22b003cf3a73251108` | `mac-new/D03-menu-bar.png` |
-| D04 | Today | new — detail column pattern | `a78942cf72084537a139440282257319` | `mac-new/D04-today.png` |
+Stitch: https://stitch.withgoogle.com/projects/11864097484225129962
+
+SwiftUI prototype inside the real Mac app window (real sidebar style, real `NowPlayingBar`). Source: `../prototype/ReadingPrototype-Mac.swift.txt`. MN04 is the menu bar panel's content in a window: the status item itself was hidden by a full menu bar.
+
+| Id | Screen | Stitch screen | Capture |
+|---|---|---|---|
+| MN01 | Today | `0a278e2cb58049e49be80e0f52cdea46` | `proto-M01.png` |
+| MN02 | Paper book | `4b085006d65d4405a586c9fc26a5b101` | `proto-M02.png` |
+| MN03 | What I took from it | `8866f62bf99f4ff39fd3e609cd6c5e8d` | `proto-M03.png` |
+| MN04 | Menu bar panel | `a5ecec97198545578aae69df8c334487` | `proto-M04.png` |
+| MN05 | Topic | `90dfc25348a84f98bfdf72704c00a00a` | `proto-M05.png` |

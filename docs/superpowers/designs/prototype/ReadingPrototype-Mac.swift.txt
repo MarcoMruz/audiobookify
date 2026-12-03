@@ -1,0 +1,320 @@
+import AudiobookifyKit
+import SwiftUI
+
+// TEMPORARY design prototype of the reading tracker inside Audiobookify for Mac. Not committed.
+// Launched with PROTO=<screen> to screenshot each screen natively.
+
+enum MacProtoItem: Hashable { case today, topics, topic, year, book(String) }
+
+struct MacReadingPrototype: View {
+    let screen: String
+    @Bindable var model: ConversionModel
+    let player: AudiobookPlayer
+    let listening: ListeningStore
+    @State private var selection: MacProtoItem?
+
+    init(screen: String, model: ConversionModel, player: AudiobookPlayer, listening: ListeningStore) {
+        self.screen = screen
+        self.model = model
+        self.player = player
+        self.listening = listening
+        let first: MacProtoItem = switch screen {
+        case "M02": .book("Tiché návyky")
+        case "M03": .book("Mapa a krajina")
+        case "M05": .topic
+        default: .today
+        }
+        _selection = State(initialValue: first)
+    }
+
+    var body: some View {
+        if screen == "M04" { MacMenuBarPanel().background(.regularMaterial) } else { split }
+    }
+
+    private var split: some View {
+        NavigationSplitView {
+            sidebar.frame(minWidth: 230, idealWidth: 260)
+        } detail: {
+            detail
+                .padding(28)
+                .safeAreaInset(edge: .bottom) {
+                    NowPlayingBar(model: model, player: player, listening: listening)
+                        .padding(.horizontal, 20).padding(.bottom, 14)
+                }
+                .frame(minWidth: 480, minHeight: 600)
+        }
+        .frame(minHeight: 660)
+        .task { model.start() }
+    }
+
+    private var sidebar: some View {
+        List(selection: $selection) {
+            Section {
+                Button {} label: {
+                    Label("Make an audiobook", systemImage: "plus.circle.fill").font(.body.weight(.medium))
+                }
+                .buttonStyle(.plain).padding(.vertical, 2)
+            }
+            Section("Reading") {
+                HStack {
+                    Label("Today", systemImage: "sun.max")
+                    Spacer()
+                    Label("12", systemImage: "flame.fill").labelStyle(.titleAndIcon)
+                        .font(.caption.weight(.semibold)).foregroundStyle(.orange)
+                }
+                .tag(MacProtoItem.today)
+                Label("Topics", systemImage: "number").tag(MacProtoItem.topic)
+                Label("Your year", systemImage: "chart.bar").tag(MacProtoItem.year)
+            }
+            Section("Reading now") {
+                bookRow("Tiché návyky", "Paper · page 142 of 310", icon: "book.closed.fill")
+                bookRow("Hlboká práca", "E-book · 30%", icon: "ipad")
+                bookRow("Ako sa rozhodujeme", "Audiobook · chapter 7 of 12", icon: "headphones")
+            }
+            Section("Finished") {
+                bookRow("Mapa a krajina", "Audiobook · 12 passages", icon: "headphones")
+            }
+            Section("My audiobooks") {
+                ForEach(model.library.prefix(4)) { book in
+                    HStack(spacing: 10) {
+                        Image(systemName: book.isSingleFile ? "book.closed.fill" : "folder.fill").foregroundStyle(.secondary)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(book.title).lineLimit(1)
+                            Text(Phrasing.summary(book)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+        .listStyle(.sidebar)
+        .navigationTitle("Audiobooks")
+    }
+
+    private func bookRow(_ title: String, _ detail: String, icon: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon).foregroundStyle(.secondary).frame(width: 16)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).lineLimit(1)
+                Text(detail).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+        .padding(.vertical, 2)
+        .tag(MacProtoItem.book(title))
+    }
+
+    @ViewBuilder
+    private var detail: some View {
+        switch selection {
+        case .book("Tiché návyky"): MacPaperBook()
+        case .book: MacTook()
+        case .topic: MacTopic()
+        default: MacToday()
+        }
+    }
+}
+
+// MARK: - Today
+
+struct MacToday: View {
+    var body: some View {
+        VStack(spacing: 22) {
+            Spacer()
+            Image(systemName: "flame.fill").font(.system(size: 46, weight: .light)).foregroundStyle(.orange)
+            VStack(spacing: 7) {
+                Text("12 days in a row").font(.title2.weight(.medium))
+                Text("Longest 31 · 148 days in all").font(.callout).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 14) {
+                ForEach(Array(["M", "T", "W", "T", "F", "S", "S"].enumerated()), id: \.offset) { index, day in
+                    VStack(spacing: 6) {
+                        ZStack {
+                            Circle().fill(index < 3 ? Color.orange : Color.secondary.opacity(0.15))
+                            if index < 3 { Image(systemName: "checkmark").font(.caption.weight(.bold)).foregroundStyle(.white) }
+                            if index == 3 { Circle().strokeBorder(Color.orange, lineWidth: 2) }
+                        }
+                        .frame(width: 28, height: 28)
+                        Text(day).font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            GroupBox {
+                HStack(spacing: 12) {
+                    Image(systemName: "book.closed.fill").font(.title2).foregroundStyle(.secondary).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Tiché návyky").font(.headline)
+                        Text("Paper · page 142 of 310 · about 4 hours left").font(.callout).foregroundStyle(.secondary)
+                        ProgressView(value: 0.46).tint(.green)
+                    }
+                }
+                .padding(6)
+            }
+            .frame(maxWidth: 420)
+            HStack(spacing: 12) {
+                Button {} label: { Label("Log reading", systemImage: "plus") }
+                    .buttonStyle(.borderedProminent).controlSize(.large)
+                Button("Save a passage…") {}.controlSize(.large)
+            }
+            Text("Read 5 minutes today to keep the streak. A reminder comes after dinner.")
+                .font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+// MARK: - A paper book
+
+struct MacPaperBook: View {
+    var body: some View {
+        VStack(spacing: 22) {
+            Spacer()
+            Image(systemName: "book.closed").font(.system(size: 46, weight: .light)).foregroundStyle(.secondary)
+            VStack(spacing: 7) {
+                Text("Tiché návyky").font(.title2.weight(.medium))
+                Text("Jana Kováčová").font(.callout).foregroundStyle(.secondary)
+                Text("Paper · page 142 of 310 · 46%").font(.callout).foregroundStyle(.secondary)
+            }
+            ProgressView(value: 0.46).frame(maxWidth: 300)
+            HStack(spacing: 12) {
+                Button {} label: { Label("Log reading", systemImage: "plus") }.buttonStyle(.borderedProminent).controlSize(.large)
+                Button("Save a passage…") {}.controlSize(.large)
+                Button("What I took from it") {}.controlSize(.large)
+            }
+            HStack(spacing: 24) {
+                Button {} label: { Label("Add to favourites", systemImage: "star") }.buttonStyle(.link)
+                Menu { Button("Want to read") {}; Button("Finished") {}; Button("Set aside") {} } label: {
+                    Label("Reading", systemImage: "bookmark")
+                }
+                .menuStyle(.button).buttonStyle(.link).fixedSize()
+            }
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Passages · 12").font(.headline)
+                passage("Skutočná zmena nevzniká z veľkých rozhodnutí, ale z drobných krokov, ktoré si takmer nevšimneme.", "Page 48")
+                passage("Návyk je menej o vôli a viac o tom, čo urobíme ľahkým.", "Page 142")
+            }
+            .frame(maxWidth: 520)
+            Text("Topics: Habits, Psychology").font(.footnote).foregroundStyle(.secondary)
+            Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func passage(_ text: String, _ page: String) -> some View {
+        GroupBox {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(text).font(.system(.body, design: .serif))
+                Text(page).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).padding(4)
+        }
+    }
+}
+
+// MARK: - What I took from it
+
+struct MacTook: View {
+    @State private var three = "Mapa nie je krajina, a čím lepšie mapa vyzerá, tým ľahšie na to zabudneme. Rozhodnutia robím podľa mapy, ktorú som si nakreslil pred rokmi. Raz za čas ju treba prejsť pešo."
+    @State private var changed = "Pred každým väčším rozhodnutím si teraz píšem, čo by ma presvedčilo, že sa mýlim."
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 24) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text("Mapa a krajina").font(.title2.weight(.medium))
+                Text("Marek Horváth · Audiobook · finished 28 November").font(.callout).foregroundStyle(.secondary)
+                Text("In three sentences").font(.headline).padding(.top, 8)
+                TextEditor(text: $three).font(.system(.body, design: .serif)).frame(height: 110)
+                    .scrollContentBackground(.hidden).padding(8)
+                    .background(.background, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                Text("What changed for me").font(.headline)
+                TextEditor(text: $changed).font(.system(.body, design: .serif)).frame(height: 70)
+                    .scrollContentBackground(.hidden).padding(8)
+                    .background(.background, in: .rect(cornerRadius: 8)).overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(.separator))
+                HStack {
+                    Button("Export as text…") {}
+                    Spacer()
+                    Text("Saved").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity)
+            VStack(alignment: .leading, spacing: 10) {
+                Text("Passages · 12").font(.headline)
+                ForEach(["„Najnebezpečnejšia mapa je tá, o ktorej nevieme, že ju máme.“",
+                         "„Krajina sa mení pomalšie, než si myslíme, a mapy rýchlejšie.“",
+                         "„Kto nikdy nezablúdil, nikdy nenakreslil lepšiu mapu.“"], id: \.self) { text in
+                    GroupBox {
+                        Text(text).font(.system(.callout, design: .serif))
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                    }
+                }
+                Text("Drag a passage into your notes to quote it.").font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(width: 240)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .padding(.top, 8)
+    }
+}
+
+// MARK: - A topic
+
+struct MacTopic: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Habits").font(.title2.weight(.medium))
+            Text("3 books · 18 passages").font(.callout).foregroundStyle(.secondary)
+            ForEach([("Skutočná zmena nevzniká z veľkých rozhodnutí, ale z drobných krokov, ktoré si takmer nevšimneme.", "Tiché návyky · page 48"),
+                     ("Keď sa rozhodujeme pod tlakom, mozog siaha po tom, čo pozná, nie po tom, čo je správne.", "Ako sa rozhodujeme · chapter 3"),
+                     ("Pozornosť je jediná mena, ktorú míňame bez toho, aby sme ju videli.", "Hlboká práca · page 112")], id: \.0) { text, source in
+                GroupBox {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(text).font(.system(.body, design: .serif))
+                        Text(source).font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(4)
+                }
+            }
+            Spacer()
+        }
+        .frame(maxWidth: 560, maxHeight: .infinity, alignment: .top)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+}
+
+// MARK: - Menu bar
+
+struct MacMenuBarPanel: View {
+    @State private var page = "156"
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Label("12 days in a row", systemImage: "flame.fill").font(.headline)
+                    .foregroundStyle(.primary).symbolRenderingMode(.multicolor)
+                Spacer()
+                Text("Not read today").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 10) {
+                Image(systemName: "book.closed.fill").font(.title2).foregroundStyle(.secondary)
+                VStack(alignment: .leading) {
+                    Text("Tiché návyky")
+                    Text("Paper · page 142").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Form {
+                TextField("Read up to page", text: $page)
+                TextField("or minutes", text: .constant(""))
+            }
+            .formStyle(.columns)
+            HStack {
+                Spacer()
+                Button("Log") {}.buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction)
+            }
+            Divider()
+            Button("Open Audiobookify") {}.buttonStyle(.plain)
+        }
+        .padding(14)
+        .frame(width: 300)
+    }
+}
